@@ -43,7 +43,7 @@ export function computeStats(hero, equip = hero.equip) {
   { const f = Array.isArray(own.fires) ? own.fires : null; if (f) { const six = [0, 1, 2, 3, 4, 5].map((i) => f[i] | 0), k = Math.min(21, (six.reduce((a, b) => a + b, 0) + Math.min(...six)) * 0.5); s.dmgPct += k; s.lifePct += k; } }
   const lifeMax = Math.round((40 + L * 12 + s.vit * 5 + s.life) * C.life * (1 + s.lifePct / 100));
   const armor = Math.round((s.armor * C.armor + L * 3) * (1 + s.armorPct / 100));
-  const dmgMult = (1 + s.main / 100) * (1 + s.dmgPct / 100);
+  const dmgMult = (1 + s.main / 100) * (1 + s.dmgPct / 100) * (C.dmg || 1);
   const aps = wspd * (1 + s.atkSpd / 100);
   const critC = Math.min(75, s.crit), critD = s.critDmg;
   const avg = ((wmin + wmax) / 2) * dmgMult;

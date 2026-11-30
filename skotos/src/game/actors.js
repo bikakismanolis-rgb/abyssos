@@ -168,7 +168,8 @@ export function spawnMonster(id, x, z, o = {}) {
   const def = MONSTERS[id];
   const D = DIFFS[G.hero.diff];
   const lvl = o.level ?? monsterLevel(G.zone?.level ?? 1);
-  let hp = monsterHP(lvl) * def.hp * D.hp, dmg = monsterDmg(lvl) * def.dmg * D.dmg;
+  // (a boss: the difficulty's own boss life and blows from Nightmare up, data.js DIFFS bossHp / bossDmg)
+  let hp = monsterHP(lvl) * def.hp * (def.boss ? D.bossHp ?? D.hp : D.hp), dmg = monsterDmg(lvl) * def.dmg * D.dmg * (def.boss ? D.bossDmg ?? 1 : 1);
   // (Act V's and Act VI's zones: their creatures' blows by difficulty too, the act's row's dmg, so the act steps up from the
   // one before on each)
   const HZ = HAZ_ACT[zoneAct(G.zone)] || null;

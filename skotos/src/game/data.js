@@ -5,11 +5,17 @@ export const DIFFS = [
   { id: 'wanderer', hp: 0.65, dmg: 0.55, xp: 0.9, gold: 0.9, loot: 0.9, elite: 0.7, leg: 1, color: '#9ec7a0' },
   { id: 'warden', hp: 1, dmg: 1, xp: 1, gold: 1, loot: 1, elite: 1, leg: 1, color: '#d9c58a' },
   { id: 'hero', hp: 1.9, dmg: 1.55, xp: 1.6, gold: 1.6, loot: 1.5, elite: 1.25, leg: 1.4, color: '#e09a50' },
-  { id: 'nightmare', hp: 3.6, dmg: 2.4, xp: 2.6, gold: 2.4, loot: 2.2, elite: 1.5, leg: 2.2, color: '#d0503a', unlock: 'any:hero' },
-  { id: 'ash', hp: 7, dmg: 3.8, xp: 4.2, gold: 3.6, loot: 3.2, elite: 1.8, leg: 3.2, color: '#b04aff', unlock: 'any:nightmare' },
-  { id: 'skotos', hp: 11, dmg: 5.4, xp: 6.5, gold: 5.4, loot: 4.6, elite: 2.1, leg: 4.6, color: '#4a5aa0', unlock: 'act5:ash' }
+  { id: 'nightmare', hp: 3.6, dmg: 2.4, xp: 2.6, gold: 2.4, loot: 2.2, elite: 1.5, leg: 2.2, color: '#d0503a', unlock: 'any:hero', bossHp: 3.0, bossDmg: 0.9 },
+  { id: 'ash', hp: 7, dmg: 3.8, xp: 4.2, gold: 3.6, loot: 3.2, elite: 1.8, leg: 3.2, color: '#b04aff', unlock: 'any:nightmare', bossHp: 4.5, bossDmg: 0.75 },
+  { id: 'skotos', hp: 11, dmg: 5.4, xp: 6.5, gold: 5.4, loot: 4.6, elite: 2.1, leg: 4.6, color: '#4a5aa0', unlock: 'act5:ash', bossHp: 6.0, bossDmg: 0.7 }
 ];
 // (unlock 'any:<diff>': any act finished on that difficulty; 'actN:<diff>': that act)
+// bossHp, bossDmg (v26, 30 November): a boss's life in hp's place, and its blows x bossDmg on top of dmg (actors.js
+// spawnMonster; absent: hp and 1). A hero's power past the last level grows only by Mastery, whose tracks are bounded
+// (Might +100% at most), so a boss at x7 or x11 life outlasted even a hero with 70 Mastery levels: Act VIII's runs had most
+// of the bosses of Ash and Skotos not laid to rest in 15 minutes, and a death in nearly every run (the bot gets up where it
+// fell; a player starts the fight again). The packs keep the difficulty's own numbers
+// (docs/act8-briefs/reports/v26-balance.md)
 // Co-op (net/coop.js), by the players in the zone (index: players - 1). The world: the monsters' life (a boss's apart),
 // their blows, the packs' size, the champion packs' odds. Each player's own rewards: XP, gold, the odds of an item from a
 // common monster (a boss drops one more item per extra player), magic find added to every roll (better rarity). Measured
@@ -90,8 +96,12 @@ export const SAVE_FMT = 4;
 
 // ---------- classes ----------
 // resource: fury builds on hit and fades; energy and mana regenerate
+// dmg: the class's own damage factor (stats.js dmgMult; 1 when absent). The warden's 1.6 (v26, 30 November; 1.4 was measured too and left her at twice the others' time): every balance
+// campaign since Act VII found her two to four times the mage's time at a boss and at a pack, on every difficulty
+// (docs/act7-briefs/balance/report.md, docs/act8-briefs/balance/summary.md); she reaches a foe later and leaves its reach
+// more often, so her blows count for more
 export const CLASSES = {
-  warden: { main: 'str', res: 'fury', resMax: 100, resRegen: -4, resOnHit: 6, life: 1.25, armor: 1.3, speed: 5.4, color: '#c9483a', weapon: 'sword', off: 'shield', range: 2.2, style: 'sword' },
+  warden: { main: 'str', res: 'fury', resMax: 100, resRegen: -4, resOnHit: 6, life: 1.25, armor: 1.3, speed: 5.4, color: '#c9483a', weapon: 'sword', off: 'shield', range: 2.2, style: 'sword', dmg: 1.6 },
   ranger: { main: 'dex', res: 'energy', resMax: 100, resRegen: 16, resOnHit: 0, life: 1.0, armor: 1.0, speed: 5.8, color: '#d8b040', weapon: 'crossbow', off: 'quiver', range: 13, style: 'bow' },
   mage: { main: 'int', res: 'mana', resMax: 100, resRegen: 9, resOnHit: 0, life: 0.9, armor: 0.85, speed: 5.4, color: '#4a8aff', weapon: 'staff', off: 'orb', range: 12, style: 'staff' }
 };
