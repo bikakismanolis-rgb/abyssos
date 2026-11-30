@@ -8,7 +8,7 @@ import { Avatar } from '../gfx/anim.js';
 import { hasPerson, personModel } from '../gfx/people.js';
 import { hasCreature, creatureModel } from '../gfx/creatures.js';
 import { tex } from '../gfx/textures.js';
-import { MONSTERS, DIFFS, HAZ5, HAZ6, HAZ7, HAZ8, HAZ_ACT, zoneAct, monsterHP, monsterDmg, AFFIXES, CLASSES, SKILLS, PACK_DORMANT, PACK_LINE, COOP, RAGNA_DMG } from './data.js';
+import { MONSTERS, DIFFS, HAZ5, HAZ6, HAZ7, HAZ8, HAZ_ACT, zoneAct, monsterHP, monsterDmg, AFFIXES, CLASSES, SKILLS, PACK_DORMANT, PACK_LINE, COOP, RAGNA_DMG, RAGNA_HP } from './data.js';
 import { NET } from '../net/state.js';
 import * as B from '../world/build.js';
 import { G, uid } from './state.js';
@@ -179,7 +179,7 @@ export function spawnMonster(id, x, z, o = {}) {
   // (Act VI's two bosses, every form and echo of them: their own factor, softened after the balance campaign)
   if (HZ === HAZ6 && def.boss) dmg *= HZ[G.hero.diff]?.bossDmg ?? 1;
   // (Ragna on the two top difficulties: her many small blows, data.js RAGNA_DMG; her echo is this body too)
-  if (def.ai === 'ragna') dmg *= RAGNA_DMG[G.hero.diff] ?? 1;
+  if (def.ai === 'ragna') { dmg *= RAGNA_DMG[G.hero.diff] ?? 1; hp *= RAGNA_HP[G.hero.diff] ?? 1; }
   // co-op: the host's monsters stand up to the party (data.js COOP; net/coop.js rescales them as players come and go)
   const ck = NET.mode === 'host' && NET.n > 1 ? (def.boss ? COOP.boss : COOP.hp)[Math.min(4, NET.n) - 1] : 1, cd = ck !== 1 ? COOP.dmg[Math.min(4, NET.n) - 1] : 1;
   if (ck !== 1) { hp *= ck; dmg *= cd; }

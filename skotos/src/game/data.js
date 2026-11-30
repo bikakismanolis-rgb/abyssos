@@ -563,6 +563,9 @@ export const HAZ8 = HAZ7.map((r) => ({ ...r, hp: +(r.hp * 1.4).toFixed(2), dmg: 
 // Ragna's blows by difficulty (actors.js spawnMonster), on top of DIFFS' bossDmg: her harm is hundreds of small blows a fight
 // (the Lesson's rings, the Rod, her students), twice Aithon's toll on Ash and Skotos with the same table (v26-balance.md)
 export const RAGNA_DMG = [1, 1, 1, 1, 0.6, 0.55];
+// her life on top of DIFFS' bossHp: on Skotos 12 runs of the warden class left her standing at 900 s in six (the ranger
+// and the mage 7-8 minutes); her moves keep a melee hero walking more than any other boss (v26-balance.md, section 5)
+export const RAGNA_HP = [1, 1, 1, 1, 1, 0.8];
 export const HAZ_ACT = { 5: HAZ5, 6: HAZ6, 7: HAZ7, 8: HAZ8 };
 export const actHaz = (act, diff) => { const H = HAZ_ACT[act] || HAZ5; return H[diff ?? 1] || H[1]; };
 // a zone object's own act for those rows (world.js sets z.act5 / z.act6 / z.act7 as it dresses the zone), 0 before Act V

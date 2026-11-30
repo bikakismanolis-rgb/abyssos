@@ -80,3 +80,24 @@ Runs N5 (three a cell). Deaths in the nine runs: Ash 29 -> 4 (warden 0, ranger 0
 left, 2-8 deaths each). Whether that is the bot or the class wants more runs a cell (six at least) and a look at
 whether the bot fights her in the daylight pools as a player would.
 Tests: `act8.mjs ragna echo8 play8`, `coop.mjs act8`: pass; both builds; the strict CSP check, desktop and phone: clean.
+
+## 5. v29, the same evening: Ragna's life on Skotos (`RAGNA_HP`), and the daylight in the bot
+
+The owner asked for the long count. Runs S (12 warden runs on Skotos, 6 of the ranger, the mage and the warden on Ash),
+L (the same with the bot fighting her in the daylight pools, `job.sun`) and H (Skotos after the change).
+
+| Ragna, Skotos | S (v28) | L (v28, the bot in the light) | H (v29) |
+|---|---|---|---|
+| warden: median s; not rested in 900 s | 830; 6 of 12 | 836; 5 of 12 | 772; 4 of 12 |
+| ranger | 483 | 582 | 436 |
+| mage | 426 | 561 | 359 |
+
+- **The daylight (`job.sun`):** the bot walked about 300 s of a fight to the pools and she stood in daylight about 100 s of
+  800: no gain, so it stays an option of the bot, off by default.
+- **v29:** her life x0.8 on Skotos only (`RAGNA_HP`). The warden class gained less than the ranged: even in her first phase
+  (no students yet) it takes two to three times the mage's time, and it spends 90-230 s of a fight out of her telegraphs
+  (the mage 35-75). That is how she fights a melee hero (the Rule's 24 m line and push, the rings, the Rod), not a number.
+  Deaths are few now (the warden: none in six runs of twelve). 900 s is the bot's limit, not the game's.
+- **Left for the owner:** if the warden's 13-16 minutes at her on Skotos is too long, the lever is one of her moves
+  against a hero at her side (the Rod's cadence, the Rule's push), not her life again.
+Tests: `act8.mjs ragna echo8 play8`, `coop.mjs act8`: pass; both builds; the strict CSP check, desktop and phone: clean.

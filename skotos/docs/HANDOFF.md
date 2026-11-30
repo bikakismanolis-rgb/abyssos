@@ -311,3 +311,8 @@ of her fight, not she: section 4 of `v26-balance.md`, which also corrects sectio
 τα αυτά»: the artifact (version 49, id 1796050510-f87a) and `main`. Ash is mended; open: the warden class at Ragna on
 Skotos (no rest in 900 s in three runs; times there are noise at three runs a cell). **A lesson for the bot's reports:
 `src` names the nearest busy foe, not the blow's owner.**
+
+**v29 (30 November, night):** Ragna's life x0.8 on Skotos (`RAGNA_HP`; section 5 of `v26-balance.md`); the bot can fight
+her in the daylight pools (`job.sun`, off by default: no gain measured). Published on the owner's «Ναι» to the long count:
+the artifact (version 50, id 1796060173-1c56) and `main`. The warden class at her on Skotos: 13 minutes median, few
+deaths; a move of hers is the lever if the owner wants it shorter.

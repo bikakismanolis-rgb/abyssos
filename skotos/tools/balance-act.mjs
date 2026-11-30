@@ -595,6 +595,16 @@ async function installBot(cfg) {
         } else { st.leverOf = null; goal = { x: s.x, z: s.z, near: 0.6 }; }
       } else st.leverOf = null;
     }
+    // Act VIII, Ragna: a pool of daylight under a fallen shutter (world.js sun8) slows her and her moves and lays her open
+    // (ai.js RAGNA tick), so the bot fights her in the open pool nearest her, as a player who has read her would: to its
+    // middle, fighting on the way; she follows. Not in her Long Night (the pools go out), never with a pool still shut
+    // (job.sun: opt-in. Measured on 30 November, 30 runs each way: she stood in daylight about 100 s of 800, the walk to the pools cost more than her drowse gave back, so the default bot does not seek them)
+    if (!goal && st.job.sun && b && !b.dead && b.kind === 'ragna' && b.awake && !b.floored && !(b.nightT > 0)) {
+      const P = G.zone.lvl?.act8; let pool = null, pd = 1e9;
+      for (const sh of P?.shutters || []) { if (!sh.open) continue; const d = Math.hypot(sh.x - b.x, sh.z - b.z) + Math.hypot(sh.x - pl.x, sh.z - pl.z) * 0.5; if (d < pd) { pd = d; pool = sh; } }
+      if (pool && Math.hypot(pool.x - pl.x, pool.z - pl.z) > pool.r * 0.45 && !danger(T, pool.x, pool.z)) { goal = { x: pool.x, z: pool.z, near: pool.r * 0.35, fight: true, fightIn: 99 }; st.sunS = (st.sunS || 0) + dt; }
+      if (b.sun) st.bossSunS = (st.bossSunS || 0) + dt;
+    }
     // Act VII, Kallisto (the bait): her charge nearly ready and she 6.5 m off or more, she stands with a boulder of the bowl (or
     // a rock of hers) 3.3 m behind her on the charge's line; the line's own telegraph moves her out of it (the red escape)
     // (nearer than 5 m she wheels away 9 m first and charges the moment she is there: the bait is read from where she wheels to)
@@ -1101,7 +1111,7 @@ async function installBot(cfg) {
       takenPerMin: Math.round(st.taken / min), lifePerMin: +(st.takenN / min).toFixed(2), dealtPerMin: Math.round(st.dealt / min), killsPerMin: +(st.kills / min).toFixed(2),
       kills: st.kills, eliteKills: st.eliteKills, potions: st.potions, dodges: st.dodges, evadingS: +st.evading.toFixed(1), touches: st.touches, stuck: st.stuck, hits: st.hits, maxHit: +st.maxHit.toFixed(3), lifeTaken: +st.takenN.toFixed(2),
       ...(light.fireOn?.() ? { fire: { outs: light.FIRE_LOG.outs, dims: light.FIRE_LOG.dims, relit: light.FIRE_LOG.relit, outS: +(st.outS || 0).toFixed(1), drains: Object.fromEntries(Object.entries(light.FIRE_LOG.drains).map(([k, v]) => [k, +v.toFixed(1)])) } } : {}), ...(st.resets ? { resets: st.resets } : {}),
-      ...(job.trace ? { trace: st.trace } : {}), casts: st.casts, src: Object.fromEntries(Object.entries(st.src).sort((a, b) => b[1].life - a[1].life).slice(0, 14).map(([k, v]) => [k, { n: v.n, life: +v.life.toFixed(2) }])),
+      ...(job.trace ? { trace: st.trace } : {}), casts: st.casts, ...(st.sunS != null || st.bossSunS != null ? { sunS: +(st.sunS || 0).toFixed(1), bossSunS: +(st.bossSunS || 0).toFixed(1) } : {}), src: Object.fromEntries(Object.entries(st.src).sort((a, b) => b[1].life - a[1].life).slice(0, 14).map(([k, v]) => [k, { n: v.n, life: +v.life.toFixed(2) }])),
       ...(st.bossSrc ? { bossSrc: Object.fromEntries(Object.entries(st.bossSrc).sort((p, q) => q[1] - p[1]).slice(0, 15)) } : {}),
       ...(job.boss ? { killed: !!st.killed, killS: st.killed ? +st.ct.toFixed(1) : null, bossLvl: st.bossLvl, bossHp: st.bossHp, bossDmg: st.bossDmg, bossLeft: b && !b.dead ? +(b.hp / b.hpMax).toFixed(3) : 0, phases: st.phases, byPhase: st.byPhase.map((v) => +(v || 0).toFixed(3)) } : { route: st.route, packList: st.packs, packsDone: st.packs.length + (st.passed || 0), walk: !!job.walk, walkS: +(st.walkS || 0).toFixed(1), passed: st.passed || 0 })
     };
