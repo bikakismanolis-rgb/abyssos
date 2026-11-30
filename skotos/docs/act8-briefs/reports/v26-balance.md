@@ -49,3 +49,15 @@ wants a look at her own rules on those two difficulties (the shutters' pace, the
 not a third cut of the table. The bot has no Names and gets up where it fell; a player starts the fight again.
 
 Not measured: Acts I-VII's bosses on the three top difficulties (they take the same factors), co-op, the zones.
+
+## 3. v27, the same day: Ragna's own blows on Ash and Skotos (`RAGNA_DMG`, actors.js spawnMonster)
+
+The owner: «πάμε στα επόμενα». With the table above she took twice Aithon's toll of life a minute (300-900 hits a
+fight against his 50-120), so her blows are x0.6 on Ash and x0.55 on Skotos, on top of `bossDmg`; nothing below Ash
+and none of her rules changed. Runs N4 (three a cell), deaths in the nine runs: Ash 69 -> 29, Skotos 98 -> 66.
+Medians s: Ash 664 / 278 / 452 (warden / ranger / mage), Skotos 679 / 546 / 576.
+**Still open:** the warden class on Skotos has no death for the first 6-8 minutes and then dies over and over at the
+floor (her last twentieth, by the Flame; the bot stops at 12 deaths). Likely the fight's length (potions spent before
+the end), not her blows: not confirmed. Left for the owner's play before another change.
+Tests after it: `act8.mjs ragna echo8 play8`, `coop.mjs act8`, `scenario.mjs combat`: pass; both builds; the strict CSP
+check, desktop and phone: clean.

@@ -301,3 +301,7 @@ The owner's word on the campaign's findings: «Διόρθωσε δυσκολία
   folder must be given (no `/tmp`). `git` needs `http.sslBackend schannel` and `core.longpaths true` on that machine.
 - **Next:** the owner plays (the warden's feel, the top difficulties); Ragna on Ash and Skotos; the phone's report
   (still none: the phone has not opened the game since 22 November).
+
+**v27 (30 November, later):** Ragna's blows x0.6 on Ash and x0.55 on Skotos (`RAGNA_DMG`; section 3 of
+`v26-balance.md`). Published on the owner's «πάμε στα επόμενα»: the artifact updated in place (version 48, id
+1796041918-25e0: 18 files sent, 18 removed). Still open: the warden class at Ragna's floor on Skotos.
