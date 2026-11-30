@@ -280,3 +280,24 @@ push `main`). Every detail: the last two sections of `docs/act8-briefs/reports/s
 **Next:** the owner's word on the campaign's findings and on publishing these fixes (both builds, the strict CSP and the
 regression set first, as always); the owner plays Act VIII; the phone's report once the phone opens the game.
 
+
+## v26: the warden's damage and the top difficulties' bosses (30 November)
+
+The owner's word on the campaign's findings: «Διόρθωσε δυσκολία και ανέβασέ τα». Read
+`docs/act8-briefs/reports/v26-balance.md` (the numbers, every measured row, what is not mended).
+- The warden class deals x1.6 (`CLASSES.warden.dmg`, the whole game). Bosses from Nightmare up have their own life and
+  blows (`DIFFS[d].bossHp`, `bossDmg`: 3.0 / 4.5 / 6.0 and x0.9 / x0.75 / x0.7). Co-op protocol 9; the save format stays 4.
+- With them go the 24 November fixes of `claude/confident-knuth-ydsr4d` (the swimmers' edge, no "!" over a sleeper).
+- **Known, not mended: Ragna on Ash and Skotos** still kills the bot in nearly every run (many small blows: her fire,
+  her bolts). It wants her own rules looked at on those two difficulties, with the owner's word.
+- Checked before publishing: `scenario.mjs panels combat ranger mage lord king amaranthe karthax skotos save15 save16
+  shop progpanel kallisto kelados`, `act8.mjs aithon ragna echo8 play8`, `coop.mjs join bosses act8`: all pass; both
+  builds; the artifact build wrapped as the publisher wraps it under the strict CSP, desktop and touch phone (title,
+  Whitecliff, the Tindergrass, the House): no violation, no page error. Not run: the rest of the set.
+- **Published:** the artifact updated in place (version 47, id 1796028949-ac49: 18 changed files sent, 18 removed, the
+  capabilities kept), from the commit before this note.
+- This session worked on the owner's Windows laptop, not the sandbox: the tools' Playwright path
+  (`/opt/node22/...`) does not exist there; untracked `tools/*.local.mjs` copies point at a local Playwright, and an out
+  folder must be given (no `/tmp`). `git` needs `http.sslBackend schannel` and `core.longpaths true` on that machine.
+- **Next:** the owner plays (the warden's feel, the top difficulties); Ragna on Ash and Skotos; the phone's report
+  (still none: the phone has not opened the game since 22 November).
