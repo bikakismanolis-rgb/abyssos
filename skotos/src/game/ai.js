@@ -1,7 +1,7 @@
 // Monster, pet and boss behaviour.
 import * as THREE from 'three';
 import { G, later } from './state.js';
-import { MONSTERS, HAZ5, HAZ6, LOUD, actHaz } from './data.js';
+import { MONSTERS, HAZ5, HAZ6, LOUD, actHaz, DIFFS, RAGNA_DMG } from './data.js';
 import { FIRE, fireOn, fireDrain, removeLightPool as dropPool6, ringOf } from './light.js';
 import { rebuildHash, foes, near, spawnMonster, restoreRim, spawnNpc, lieDown } from './actors.js';
 import { damage, kill, tickStatus, moveMul, heroHit, seeHero, clingHero, shakeOff, rootHero, REMAINS, remainsNear, takeRemains, addVuln, clearVuln, vuln, vulnOf } from './combat.js';
@@ -2431,6 +2431,10 @@ const RAGNA = {
         for (let k = 0; k < n && a.calls.length < 4; k++) {
           const f = rimAt(c, arenaR(15) - 2, Math.random() * 6.28); if (!f) continue;
           const m = spawnMonster(k === 1 ? 'wakefulBow' : 'wakeful', f.x, f.z, { level: Math.max(1, a.level - 2) });
+          // (her students are her fight: from Nightmare up they take the bosses' life and blows, not the packs', and her own
+          // factor on Ash and Skotos. With a pack's numbers there they outlived her phase and their arrows and fire were
+          // most of the harm of the fight: docs/act8-briefs/reports/v26-balance.md, section 4)
+          { const D = DIFFS[G.hero.diff] || DIFFS[1], kh = (D.bossHp ?? D.hp) / D.hp; m.hpMax *= kh; m.hp = m.hpMax; m.dmg *= (D.bossDmg ?? 1) * (RAGNA_DMG[G.hero.diff] ?? 1); }
           m.aggro = true; G.actors.push(m); a.calls.push(m); puff(f.x, 0.4, f.z, 6, 0xe8e0d0, 0.8, 0.8, 0.8);
         }
       }, after: 0.6 };

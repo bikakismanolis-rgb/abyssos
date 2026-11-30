@@ -61,3 +61,22 @@ floor (her last twentieth, by the Flame; the bot stops at 12 deaths). Likely the
 the end), not her blows: not confirmed. Left for the owner's play before another change.
 Tests after it: `act8.mjs ragna echo8 play8`, `coop.mjs act8`, `scenario.mjs combat`: pass; both builds; the strict CSP
 check, desktop and phone: clean.
+
+## 4. v28, the same day: Ragna's students take the bosses' numbers (ai.js RAGNA `rollcall`)
+
+The owner: «φτιάξε τα αυτά» (the warden at Ragna on Skotos, the deaths on Ash). **Section 3's reading was wrong:** the
+deaths do not come at her floor. On Skotos the warden had no death in her first phase and died from the moment the
+second began, the Roll-call. And the bot's `src` names the nearest foe at work, not the one whose blow it was: the rows
+"ragna @projectiles updateProjs" and "ragna @projectiles updateAreas" (most of the fight's harm) are her students'
+arrows and their fire. The students were spawned as a pack's creatures: full `DIFFS.hp` and `dmg` (x11 and x5.4 on
+Skotos, and `HAZ8`'s on top), none of the bosses' factors, up to four of them standing.
+Now a student she calls takes `bossHp` in `hp`'s place, `bossDmg`, and `RAGNA_DMG` (so: from Nightmare up). The same
+creatures in the House's halls are untouched.
+Runs N5 (three a cell). Deaths in the nine runs: Ash 29 -> 4 (warden 0, ranger 0, mage 4 in one run), Skotos 66 -> 35
+(warden 17, ranger 1, mage 17), Nightmare 12 (was 16 at v26).
+**Times at Ragna are noise at three runs a cell for the warden class:** the same three Nightmare jobs gave 527 / 630 /
+620 s with the change (N6) and 191 / 243 / 666 s without it (N7). So nothing is claimed of her times here.
+**Still open:** the warden class on Skotos did not lay her to rest in 900 s in any of three runs (17-28% of her life
+left, 2-8 deaths each). Whether that is the bot or the class wants more runs a cell (six at least) and a look at
+whether the bot fights her in the daylight pools as a player would.
+Tests: `act8.mjs ragna echo8 play8`, `coop.mjs act8`: pass; both builds; the strict CSP check, desktop and phone: clean.

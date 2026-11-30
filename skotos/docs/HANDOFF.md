@@ -305,3 +305,9 @@ The owner's word on the campaign's findings: «Διόρθωσε δυσκολία
 **v27 (30 November, later):** Ragna's blows x0.6 on Ash and x0.55 on Skotos (`RAGNA_DMG`; section 3 of
 `v26-balance.md`). Published on the owner's «πάμε στα επόμενα»: the artifact updated in place (version 48, id
 1796041918-25e0: 18 files sent, 18 removed). Still open: the warden class at Ragna's floor on Skotos.
+
+**v28 (30 November, evening):** Ragna's called students take the bosses' numbers from Nightmare up (they were the harm
+of her fight, not she: section 4 of `v26-balance.md`, which also corrects section 3). Published on the owner's «φτιάξε
+τα αυτά»: the artifact (version 49, id 1796050510-f87a) and `main`. Ash is mended; open: the warden class at Ragna on
+Skotos (no rest in 900 s in three runs; times there are noise at three runs a cell). **A lesson for the bot's reports:
+`src` names the nearest busy foe, not the blow's owner.**
