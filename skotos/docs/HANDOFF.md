@@ -334,10 +334,7 @@ done). On `claude/sleepy-tesla-4030vd` (restarted from `main` at 415edc0), pushe
 - **The release commit is made** (d0e4aee): `SAVE_FMT` 5, co-op `VER` 10. Publishing: both builds, the strict CSP (both
   passed on d0e4aee's parent; rebuild), then the artifact in place with the `files` map, then `main`.
 - **How to run it on the owner's laptop:** the tools' `/opt/node22/lib/node_modules/playwright` is reached by a junction
-  `D:\opt
-ode22\lib
-ode_modules` → `D:\App\pwtools
-ode_modules` (Playwright 1.57.0, the installed chromium-1200);
+  `D:\opt\node22\lib\node_modules` → `D:\App\pwtools\node_modules` (Playwright 1.57.0, the installed chromium-1200);
   run the tools from a folder on drive D. The dev server: `npx vite --config .nohmr.local.mjs --port 5321 --strictPort`
   (**5311 is held by an older session's server** left running from 30 November, its clone in a claude scratch folder: not
   touched). `BASE=http://localhost:5321/ node tools/act9.mjs <folds|burrows|road|raid|seeds|lids|lame|stoicheio|play9|
