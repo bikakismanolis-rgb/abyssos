@@ -98,6 +98,16 @@ the zones' packs in about 2 s (Act VIII's were 1-3 s): under Act VII's 8-14 s ba
   to the Great Hole on his own legs (his rest clip `hit`, his run animated). The Folds' snow whiter (it read as sand by the
   hero's warm light).
 
+## Before 17:00 («συνέχισε μη σταματάς, μέχρι τις 5»)
+
+- **Continue in the act's zones** (`act9.mjs wake`, new): a save in the Folds and in the Burrows writes where she stands,
+  and Continue (its button names the zone) wakes her there with what she did kept: passes. (A hero above level 50 is
+  refused as a newer version's: the tests' heroes for it are level 50.)
+- **A rough weight check** (not `perf7`: one sample each, the software renderer, 960 x 540, no packs; frames a second):
+  q0 the Field of Ash 1.0 (still loading its pack, likely), the Folds 3.3, the Burrows 5.8; q1 the Field 2.5, the Folds
+  2.5, the Burrows 3.8. The Folds about as heavy as the Field, the Burrows lighter. The real gate (`perf7`'s method, many
+  cycles, alone) was not run.
+
 ## Not done, known
 
 - **The owner has not seen it.** Every check is a test's or the bot's; nothing was played by hand.

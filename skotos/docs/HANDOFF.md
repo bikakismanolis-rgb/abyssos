@@ -356,6 +356,9 @@ done). On `claude/sleepy-tesla-4030vd` (restarted from `main` at 415edc0), pushe
   (a shepherd at each held hut's hearth, six lines); Halda's word at the Shepherds' Camp; the coils a serpent's body; the
   Stoicheio sinks to sleep, the Lame One runs to the hole; a crack's reach (and its gold ring) no wider than the crack.
   Every Act IX test and coop act9 passed again after them.
+  Then: `act9.mjs wake` (Continue in both zones: passes; its heroes are level 50, as a hero above 50 is refused as a
+  newer version's), and a rough frame-rate check (the Folds about as heavy as the Field of Ash at q1, the Burrows lighter;
+  the real perf gate not run).
 - **Next:** the owner's word on publishing; the owner plays (the night's look, the raids' length, the two bosses); the
   phone; the other difficulties' campaign. Still open from before: the warden class at Ragna on Skotos (his decision on a
   move of hers), the phone's report.
