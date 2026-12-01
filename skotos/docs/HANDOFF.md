@@ -350,6 +350,12 @@ done). On `claude/sleepy-tesla-4030vd` (restarted from `main` at 415edc0), pushe
 - **Balance:** three passes of the bot on Warden (90 runs). The Lame One 97-155 s (lowest life 34-73%), the Stoicheio
   133-210 s, no death; a pack in the Folds 9.4 s for the warden class, 2 s for the ranged (as Act VIII's). One Stoicheio
   run had a 21% blow (the rule says 20%). Not run: the other difficulties, co-op parties, the raids.
+- **The same evening** (the owner: «συνέχισε», «ό,τι προτείνεις αυτό να κάνεις»; the last section of the report): the
+  Stoicheio's Bite and Tail x1.05; the act's two bosses x0.75 on Wanderer (`BOSS9_DMG`); runs on Wanderer, Hero and
+  Nightmare; the raid's ring round the hearth (gold, red as they snuff it) and the seconds to the crow; the twelve keepers
+  (a shepherd at each held hut's hearth, six lines); Halda's word at the Shepherds' Camp; the coils a serpent's body; the
+  Stoicheio sinks to sleep, the Lame One runs to the hole; a crack's reach (and its gold ring) no wider than the crack.
+  Every Act IX test and coop act9 passed again after them.
 - **Next:** the owner's word on publishing; the owner plays (the night's look, the raids' length, the two bosses); the
   phone; the other difficulties' campaign. Still open from before: the warden class at Ragna on Skotos (his decision on a
   move of hers), the phone's report.

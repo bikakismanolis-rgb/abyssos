@@ -82,7 +82,12 @@ the zones' packs in about 2 s (Act VIII's were 1-3 s): under Act VII's 8-14 s ba
   the Stoicheio 112-276 s, lowest life 20-58%, no death; a pack in the Folds 9.7 s for the warden, 1.5-2.7 s for the
   ranged. Wanderer (level 52/54, no Mastery): a mage took a blow of 27% of her life at the Stoicheio, so the two bosses'
   blows are x0.75 on Wanderer (`BOSS9_DMG`, actors.js); after it: the Lame One 62-122 s, the Stoicheio 86-217 s, lowest
-  life 80-87%, the biggest blow 15%. Not run: Nightmare, Ash, Skotos.
+  life 80-87%, the biggest blow 15%. Nightmare (one run a cell, level 55/57 with Mastery 14, `runs6.jsonl`): every
+  boss laid to rest, 5.5-15 minutes; the ranger died 10 times at the Lame One, the warden 5 at the Stoicheio (891 s, near
+  the bot's 900 s limit); the biggest blow 34%. Like Act VIII's campaign, this says the profile is under-levelled there, as
+  a player who has really reached Nightmare has far more Mastery; no number was changed for it. Not run: Ash, Skotos.
+- **The Sootface** now snuffs a raid's hearth from 6 m in sight, half as fast as one at the hearth (the contract said
+  so; it did nothing before).
 - **The raid reads better:** a ring round the hearth, warm gold while it holds and red as they snuff it; a word the first
   time one is at the hearth («Σβήνουν τη φωτιά!»); the seconds to the crow every five (and the last three). A guest sees
   the ring too.

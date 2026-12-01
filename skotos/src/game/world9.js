@@ -252,8 +252,9 @@ function raidTick(z, R0, dt) {
   }
   // the snuff: a καλικάντζαρος at the hearth (or a Sootface casting at it from 6 m) fills its bar; none there, it drains
   let at = 0;
-  for (const a of R0.foes) { if (a.counting > 0 || a.dormant) continue; const d = Math.hypot(a.x - it.x, a.z - it.z); if ((a.def?.snuffs && d < 1.7) || (a.kind === 'kalikSoot' && d < 6 && a.casting)) at++; }
-  R0.snuff = clamp(R0.snuff + (at ? dt * Math.min(2, 0.75 + at * 0.25) : -dt), 0, RAID9.snuff);
+  // (a Sootface snuffs from 6 m, half as fast, if it can see the hearth)
+  for (const a of R0.foes) { if (a.counting > 0 || a.dormant || a.fleeHole) continue; const d = Math.hypot(a.x - it.x, a.z - it.z); if (a.def?.snuffs && d < 1.7) at++; else if (a.kind === 'kalikSoot' && d < 6 && z.map.los(a.x, a.z, it.x, it.z)) at += 0.5; }
+  R0.snuff = clamp(R0.snuff + (at ? dt * (at >= 1 ? Math.min(2, 0.75 + at * 0.25) : at) : -dt), 0, RAID9.snuff);
   // what she sees: the ring going red as they snuff it (and a word the first time a raid is snuffed at), the seconds left
   // to the crow every five
   it.ring?.userData.set?.(true, R0.snuff / RAID9.snuff, R0.t);

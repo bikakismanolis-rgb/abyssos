@@ -270,5 +270,7 @@ packs, stage D the music. Each stage's report lists what still stands in.
 - The Stoicheio and its brood: the `deepworm` body (the creature key of the worm GLB); radius 1.6.
 - The καλικάντζαροι's sleep in a lidded cave: `a.dormant` with their `def.wake` (d 3.5 m, `loud` 9-10 m); Act VII's
   `loudWakes` now runs in Act IX's zones too.
+- The Sootface throws the goblin shaman's hex (no soot pools); it snuffs a raid's hearth from 6 m in sight, half as
+  fast as one at the hearth.
 - Tests run with `&sim=6` (tools/act9.mjs `SIM`): on the owner's laptop the software renderer gives 3-4 frames a second
   in every zone of Acts VIII and IX alike, and the game's clock runs at a fifth of the wall's without it.

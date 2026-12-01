@@ -1,0 +1,68 @@
+[
+ {
+  "id": "lame-warden-d3-p6-r0",
+  "cls": "warden",
+  "lvl": 55,
+  "diff": 3,
+  "mlvl": 14,
+  "mast": true,
+  "seed": 6000,
+  "boss": "lame",
+  "zone": "folds"
+ },
+ {
+  "id": "stoicheio-warden-d3-p6-r0",
+  "cls": "warden",
+  "lvl": 57,
+  "diff": 3,
+  "mlvl": 14,
+  "mast": true,
+  "seed": 6000,
+  "boss": "stoicheio",
+  "zone": "burrows"
+ },
+ {
+  "id": "lame-ranger-d3-p6-r0",
+  "cls": "ranger",
+  "lvl": 55,
+  "diff": 3,
+  "mlvl": 14,
+  "mast": true,
+  "seed": 6000,
+  "boss": "lame",
+  "zone": "folds"
+ },
+ {
+  "id": "stoicheio-ranger-d3-p6-r0",
+  "cls": "ranger",
+  "lvl": 57,
+  "diff": 3,
+  "mlvl": 14,
+  "mast": true,
+  "seed": 6000,
+  "boss": "stoicheio",
+  "zone": "burrows"
+ },
+ {
+  "id": "lame-mage-d3-p6-r0",
+  "cls": "mage",
+  "lvl": 55,
+  "diff": 3,
+  "mlvl": 14,
+  "mast": true,
+  "seed": 6000,
+  "boss": "lame",
+  "zone": "folds"
+ },
+ {
+  "id": "stoicheio-mage-d3-p6-r0",
+  "cls": "mage",
+  "lvl": 57,
+  "diff": 3,
+  "mlvl": 14,
+  "mast": true,
+  "seed": 6000,
+  "boss": "stoicheio",
+  "zone": "burrows"
+ }
+]
