@@ -149,7 +149,7 @@ const T = {
         const G = window.__G, z = G.zone, A = await import('/src/game/actors.js'), it = z.act9.cracks.find((c) => c.k === k), C = z.L.caves.find((q) => q.k === k);
         window.__k = [];
         for (let j = 0; j < 4; j++) { const f = z.map.nearestFloor(C.cx + (j - 1.5) * 5, C.cz + (j % 2 ? 8 : -8), 4); if (!f) continue; const m = A.spawnMonster('kalik', f.x, f.z, {}); G.actors.push(m); window.__k.push(m); }
-        const p = z.map.nearestFloor(it.x, it.z + it.crack.len / 2 + 1.4, 2); G.player.x = p.x; G.player.z = p.z; G.player.act = null;
+        const p = z.map.nearestFloor(it.x + Math.sin(it.crack.dir - Math.PI / 2) * 1.7, it.z + Math.cos(it.crack.dir - Math.PI / 2) * 1.7, 1.5); G.player.x = p.x; G.player.z = p.z; G.player.act = null;
         window.__k = window.__k.filter((m) => Math.hypot(m.x - p.x, m.z - p.z) > 5.5); for (const m of window.__k) { m.aggro = false; m.cd = 99; m.speed = 0; }
         it.use(); return { at: !!p };
       }, k);
@@ -262,7 +262,7 @@ const T = {
     for (const k of [1, 2, 3]) {
       await calm();
       for (let i = 0; i < 80 && !(await ev((k) => !!window.__G.hero.flags['crack' + k], k)); i++) {
-        await ev((k) => { const G = window.__G, z = G.zone, it = z.act9.cracks.find((c) => c.k === k), pl = G.player; pl.iframes = 3; for (const m of G.actors) if (m.team === 'foe' && !m.prop && !m.dead && Math.hypot(m.x - pl.x, m.z - pl.z) < 9) window.__C.kill(m, pl); if (!pl.act || pl.act.name !== 'touch') { const p = z.map.nearestFloor(it.x, it.z + it.crack.len / 2 + 1.4, 2); pl.x = p.x; pl.z = p.z; pl.act = null; it.use(); } }, k);
+        await ev((k) => { const G = window.__G, z = G.zone, it = z.act9.cracks.find((c) => c.k === k), pl = G.player; pl.iframes = 3; for (const m of G.actors) if (m.team === 'foe' && !m.prop && !m.dead && Math.hypot(m.x - pl.x, m.z - pl.z) < 9) window.__C.kill(m, pl); if (!pl.act || pl.act.name !== 'touch') { const p = z.map.nearestFloor(it.x + Math.sin(it.crack.dir - Math.PI / 2) * 1.7, it.z + Math.cos(it.crack.dir - Math.PI / 2) * 1.7, 1.5); pl.x = p.x; pl.z = p.z; pl.act = null; it.use(); } }, k);
         await pg.waitForTimeout(500);
       }
       await pg.waitForTimeout(2500);

@@ -1684,7 +1684,7 @@ const SC = {
       const { host, guests: [g] } = await party('burrows', 1, { lvl: 55, glvl: 55, hq: '&flags=' + F9 + ',fold1,fold2,fold3,lameRest&quest=61&nopacks&nostory' });
       await ev(host, () => { window.__immortal = true; }); await ev(g, () => { window.__immortal = true; });
       await sleep(2500);
-      const c1 = await ev(host, () => { const it = window.__G.zone.act9.cracks[0]; return { x: it.x, z: it.z + it.crack.len / 2 + 1.4, k: it.k }; });
+      const c1 = await ev(host, () => { const it = window.__G.zone.act9.cracks[0], u = it.crack.dir - Math.PI / 2; return { x: it.x + Math.sin(u) * 1.7, z: it.z + Math.cos(u) * 1.7, k: it.k }; });
       await put(g, c1.x, c1.z);
       await until(host, async (w) => { const N = await import('/src/net/state.js'), a = N.NET.remotes[0]; return a && Math.hypot(a.x - w.x, a.z - w.z) < 4; }, c1, 25000, 'stand-in by crack');
       await ev(g, () => { const G = window.__G, it = G.zone.act9.cracks[0]; G.player.act = null; it.use(); });

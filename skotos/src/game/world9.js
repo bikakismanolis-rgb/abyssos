@@ -78,7 +78,7 @@ export function act9Zone(z) {
   }
   if (z.id === 'burrows') {
     for (const c of S.cracks || []) {
-      const it = { kind: 'crack9', k: c.k, x: c.x, z: c.z, r: c.len / 2 + 1.8, prompt: 'crack9.lid', crack: c, mesh: P9.cracks?.find((q) => q.k === c.k)?.mesh };
+      const it = { kind: 'crack9', k: c.k, x: c.x, z: c.z, r: Math.min(3.2, c.len / 2 + 0.6), prompt: 'crack9.lid', crack: c, mesh: P9.cracks?.find((q) => q.k === c.k)?.mesh };
       it.use = () => { if (it.used) return; touch(2.0, it, 0.3, () => emit('crack9', it, z), { take: true }); };
       z.act9.cracks.push(it); z.interact.push(it);
     }
