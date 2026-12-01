@@ -55,7 +55,7 @@ export function act9Zone(z) {
   for (const s of S.sacks || []) z.act9.sacks.push({ ...s, a: null });
   if (z.id === 'folds') {
     for (const h of S.huts || []) {
-      const hz = h.hearth, it = { kind: 'hearth9', k: h.k, great: h.great, hut: h, x: hz.x, z: hz.z, r: 2.4, prompt: 'hearth9.wake', mesh: P9.hearths?.find((q) => q.k === h.k)?.mesh };
+      const hz = h.hearth, H9 = P9.hearths?.find((q) => q.k === h.k), it = { kind: 'hearth9', k: h.k, great: h.great, hut: h, x: hz.x, z: hz.z, r: 2.4, prompt: 'hearth9.wake', mesh: H9?.mesh, ring: H9?.ring };
       it.use = () => emit('hearth9', it, z);
       z.act9.hearths.push(it); z.interact.push(it);
     }
@@ -100,10 +100,12 @@ export function act9Zone(z) {
 // ---------- every entry: the zone as the flags have it ----------
 export function act9Enter(z) {
   const F = G.hero.flags, S = z.L.spots, P9 = z.lvl?.act9 || {};
+  if (z.act9.raid) z.act9.raid.it.ring?.userData.set?.(false);
   z.act9.raid = null;
   remakeSacks(z);
   if (z.id === 'folds') {
     for (const it of z.act9.hearths) hearthLook(z, it, !!F[hutKey(it.hut)]);
+    keepers9(z);
     for (const it of z.act9.roosters) { it.used = true; it.ready = false; it.rooster.setAwake(false); }
     for (const T of P9.torches || []) T.setLit(true);
     const dawn = !!F.lameRest && !!F.act9;
@@ -133,9 +135,13 @@ export function act9Tick(z, dt) {
   // draws it where a.x, a.z say)
   const b = z.boss; if (b?.runHole && !b.removed) {
     const h = b.runHole, d = Math.hypot(h.x - b.x, h.z - b.z);
+    b.deadT = 0;
     if (d > 0.6) { const k = Math.min(1, dt * 5.5 / d); b.x += (h.x - b.x) * k; b.z += (h.z - b.z) * k; b.rot = Math.atan2(h.x - b.x, h.z - b.z); if (b.avatar && b.avatar.anim.actName !== 'run') b.avatar.play('run', 1, { loop: true }); }
     else { puff(h.x, 0.5, h.z, 24, 0xe8e4e0, 2, 2, 1.4); Audio.sfx('slam', { x: h.x, z: h.z, vol: 0.6 }); b.runHole = null; b.remove?.(); if (b.avatar) R.scene.remove(b.avatar.group); b.removed = true; emit('toast', t('q.lameRest'), 'big'); }
   }
+  // the Stoicheio asleep: it sinks into the floor round the Great Crack as a snake into its hole, its head last (a resting
+  // boss's body is drawn at a.y, ai.js restBody)
+  if (b?.sinkRest && !b.removed) { b.y = Math.max(-2.4, (b.y || 0) - dt * 0.6); if (b.y <= -2.4) b.sinkRest = false; }
   // the Snuff: her light out for a while; the fold's torches out longer
   if (A.snuffT > 0 && (A.snuffT -= dt) <= 0) setAtmosphere(F9atmos(z));
   if (A.torchT > 0 && (A.torchT -= dt) <= 0) for (const T of z.lvl?.act9?.torches || []) T.setLit(true);
@@ -248,10 +254,15 @@ function raidTick(z, R0, dt) {
   let at = 0;
   for (const a of R0.foes) { if (a.counting > 0 || a.dormant) continue; const d = Math.hypot(a.x - it.x, a.z - it.z); if ((a.def?.snuffs && d < 1.7) || (a.kind === 'kalikSoot' && d < 6 && a.casting)) at++; }
   R0.snuff = clamp(R0.snuff + (at ? dt * Math.min(2, 0.75 + at * 0.25) : -dt), 0, RAID9.snuff);
+  // what she sees: the ring going red as they snuff it (and a word the first time a raid is snuffed at), the seconds left
+  // to the crow every five
+  it.ring?.userData.set?.(true, R0.snuff / RAID9.snuff, R0.t);
+  if (at && !R0.warned) { R0.warned = true; emit('toast', t('raid9.snuffing'), 'quest'); }
+  { const left = Math.ceil(R0.len - R0.t); if (left !== R0.shown && left > 0 && (left % 5 === 0 || left <= 3)) { R0.shown = left; number(it.x, 2.8, it.z, String(left), 'text', left <= 3 ? '#fff0c0' : '#ffc870'); } }
   const m = it.mesh; if (m) { m.userData.setRank?.(R0.snuff > 0.05 ? Math.max(1, Math.round(3 * (1 - R0.snuff / RAID9.snuff))) : 3); }
   if (at && Math.random() < 0.4) puff(it.x + rand.range(-0.4, 0.4), 0.9, it.z + rand.range(-0.4, 0.4), 2, 0x2a2420, 0.6, 0.7, 0.9);
   if (R0.snuff >= RAID9.snuff) {
-    z.act9.raid = null; hearthLook(z, it, false);
+    z.act9.raid = null; hearthLook(z, it, false); it.ring?.userData.set?.(false);
     Audio.sfx('fireOut', { x: it.x, z: it.z }); puff(it.x, 0.8, it.z, 20, 0x1a1816, 1.4, 1.6, 1.2);
     emit('toast', t('raid9.snuffed'), 'quest'); emit('raid9Snuff', it, z);
     for (const a of R0.foes) a.snuffAt = null;
@@ -262,7 +273,7 @@ function raidTick(z, R0, dt) {
 // the crow: the hut's rooster flaps and calls; every καλικάντζαρος near runs for its hole and goes under
 function crow(z, R0) {
   const it = R0.it, F = G.hero.flags, key = hutKey(it.hut), first = !F[key];
-  z.act9.raid = null;
+  z.act9.raid = null; it.ring?.userData.set?.(false);
   F[key] = true; hearthLook(z, it, true);
   const r = z.lvl?.act9?.roosters?.find((q) => q.k === it.k); if (r) (z.act9.flaps ||= []).push({ r, t: 0 });
   crowFx(z, it.hut.rooster || it);
@@ -310,6 +321,23 @@ on('thief9', (a) => {
   if (!h.flags.thiefSeen) { h.flags.thiefSeen = true; emit('toast', t('q.thief'), 'quest'); }
 });
 on('kill', (a) => { if (a?.stolen && G.zone?.act9) { dropGold(a.x, a.z, Math.round(a.stolen * 1.5)); a.stolen = 0; } });
+
+// ---------- the twelve keepers: a hut whose fire she held has a shepherd at its hearth on her next visit, who keeps a night
+// of the twelve (one line each, story.js talk9; a boot villager's body, as Act VII's keepers) ----------
+function keepers9(z) {
+  if (z.id !== 'folds' || NET.mode === 'guest') return;
+  const F = G.hero.flags;
+  z.act9.keepers ||= {};
+  for (const it of z.act9.hearths) {
+    if (!F[hutKey(it.hut)] || z.act9.keepers[it.k] || (z.act9.raid && z.act9.raid.it === it)) continue;
+    const h = it.hut, side = Math.atan2(h.door.x - h.x, h.door.z - h.z) + Math.PI / 2;
+    const p = z.map.nearestFloor(it.x + Math.sin(side) * 1.8, it.z + Math.cos(side) * 1.8, 1.5); if (!p) continue;
+    let a; try { a = spawnNpc('villager', p.x, p.z, Math.atan2(it.x - p.x, it.z - p.z)); } catch (e) { continue; }
+    a.home = a.rot; a.keeper9 = it.k; z.actors.push(a); if (G.zone === z && a.avatar) R.scene.add(a.avatar.group);
+    z.act9.keepers[it.k] = a;
+    z.interact.push({ kind: 'npc', npc: 'villager', actor: a, x: p.x, z: p.z, r: 2, prompt: 'talk', use: () => emit('talk', 'villager', a) });
+  }
+}
 
 // ---------- Mechanic 2: the Seeds ----------
 function remakeSacks(z) {
@@ -442,14 +470,14 @@ on('great9', (it, z) => {
 on('bossRest', (kind, a) => {
   const z = G.zone; if (!z?.act9 || a?.echo) return;
   if (kind === 'lame') { const h = z.L.spots.greatHole; if (h && a) a.runHole = { x: h.x, z: h.z }; scatter(z, z.L.spots.arena.x, z.L.spots.arena.z, 60); setAtmosphere(ATMOS.foldsDawn); for (const it of z.act9.roosters) { it.used = true; it.ready = false; it.rooster.setAwake(false); } Audio.mood({ rest: 1 }); later(9, () => { Audio.mood({ rest: 0 }); if (G.zone?.id === 'folds') Audio.music('folds'); }); }
-  if (kind === 'stoicheio') { z.act9.fightAtmos = false; Audio.mood({ rest: 1 }); later(10, () => { Audio.mood({ rest: 0 }); if (G.zone?.id === 'burrows') Audio.music('burrows'); }); }
+  if (kind === 'stoicheio') { if (a) a.sinkRest = true; z.act9.fightAtmos = false; Audio.mood({ rest: 1 }); later(10, () => { Audio.mood({ rest: 0 }); if (G.zone?.id === 'burrows') Audio.music('burrows'); }); }
 });
 // (co-op, on a guest: what the host's snapshot says of the fights: the roosters ready, the side cracks lidded, the Great
 // Crack bare; a raid's hearth burning while it lasts)
 export function guest9(z, c9) {
   if (!z?.act9) return;
   const [rk, , rr, sl, gb] = c9;
-  for (const it of z.act9.hearths || []) if (it.k === rk && !it.awake) { const m = it.mesh; m?.userData.setLit?.(true); m?.userData.setRank?.(3); it.used = true; }
+  for (const it of z.act9.hearths || []) { if (it.k === rk && !it.awake) { const m = it.mesh; m?.userData.setLit?.(true); m?.userData.setRank?.(3); it.used = true; } it.ring?.userData.set?.(it.k === rk, (c9[1] || 0) / 20, G.time || 0); }
   for (const it of z.act9.roosters || []) { const on = !!(rr & (1 << it.k)); if (on !== !!it.ready) { it.ready = on; it.used = !on; it.rooster.setAwake(on); } }
   const up = G.actors.some((a) => a.kind === 'stoicheio' && !a.dead);
   for (const it of z.act9.sides || []) { const on = !!(sl & (1 << it.k)); if (on && !it.lidded) { it.lidded = true; it.used = true; it.mesh?.userData.setLid?.(true); dropLight(z, 's9_' + it.k); } else if (!on && !it.lidded) it.used = !up; }

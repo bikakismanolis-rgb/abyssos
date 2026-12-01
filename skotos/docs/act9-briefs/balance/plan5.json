@@ -1,0 +1,134 @@
+[
+ {
+  "id": "lame-warden-d0-p5-r0",
+  "cls": "warden",
+  "lvl": 52,
+  "diff": 0,
+  "mlvl": 0,
+  "mast": false,
+  "seed": 5000,
+  "boss": "lame",
+  "zone": "folds"
+ },
+ {
+  "id": "lame-warden-d0-p5-r1",
+  "cls": "warden",
+  "lvl": 52,
+  "diff": 0,
+  "mlvl": 0,
+  "mast": false,
+  "seed": 5001,
+  "boss": "lame",
+  "zone": "folds"
+ },
+ {
+  "id": "stoicheio-warden-d0-p5-r0",
+  "cls": "warden",
+  "lvl": 54,
+  "diff": 0,
+  "mlvl": 0,
+  "mast": false,
+  "seed": 5000,
+  "boss": "stoicheio",
+  "zone": "burrows"
+ },
+ {
+  "id": "stoicheio-warden-d0-p5-r1",
+  "cls": "warden",
+  "lvl": 54,
+  "diff": 0,
+  "mlvl": 0,
+  "mast": false,
+  "seed": 5001,
+  "boss": "stoicheio",
+  "zone": "burrows"
+ },
+ {
+  "id": "lame-ranger-d0-p5-r0",
+  "cls": "ranger",
+  "lvl": 52,
+  "diff": 0,
+  "mlvl": 0,
+  "mast": false,
+  "seed": 5000,
+  "boss": "lame",
+  "zone": "folds"
+ },
+ {
+  "id": "lame-ranger-d0-p5-r1",
+  "cls": "ranger",
+  "lvl": 52,
+  "diff": 0,
+  "mlvl": 0,
+  "mast": false,
+  "seed": 5001,
+  "boss": "lame",
+  "zone": "folds"
+ },
+ {
+  "id": "stoicheio-ranger-d0-p5-r0",
+  "cls": "ranger",
+  "lvl": 54,
+  "diff": 0,
+  "mlvl": 0,
+  "mast": false,
+  "seed": 5000,
+  "boss": "stoicheio",
+  "zone": "burrows"
+ },
+ {
+  "id": "stoicheio-ranger-d0-p5-r1",
+  "cls": "ranger",
+  "lvl": 54,
+  "diff": 0,
+  "mlvl": 0,
+  "mast": false,
+  "seed": 5001,
+  "boss": "stoicheio",
+  "zone": "burrows"
+ },
+ {
+  "id": "lame-mage-d0-p5-r0",
+  "cls": "mage",
+  "lvl": 52,
+  "diff": 0,
+  "mlvl": 0,
+  "mast": false,
+  "seed": 5000,
+  "boss": "lame",
+  "zone": "folds"
+ },
+ {
+  "id": "lame-mage-d0-p5-r1",
+  "cls": "mage",
+  "lvl": 52,
+  "diff": 0,
+  "mlvl": 0,
+  "mast": false,
+  "seed": 5001,
+  "boss": "lame",
+  "zone": "folds"
+ },
+ {
+  "id": "stoicheio-mage-d0-p5-r0",
+  "cls": "mage",
+  "lvl": 54,
+  "diff": 0,
+  "mlvl": 0,
+  "mast": false,
+  "seed": 5000,
+  "boss": "stoicheio",
+  "zone": "burrows"
+ },
+ {
+  "id": "stoicheio-mage-d0-p5-r1",
+  "cls": "mage",
+  "lvl": 54,
+  "diff": 0,
+  "mlvl": 0,
+  "mast": false,
+  "seed": 5001,
+  "boss": "stoicheio",
+  "zone": "burrows"
+ }
+]

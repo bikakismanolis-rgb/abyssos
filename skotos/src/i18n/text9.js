@@ -30,6 +30,7 @@ export const TEXT9 = {
   // ---- Hold till the Crow ----
   'hearth9.wake': ['Ξύπνα τη φωτιά', 'Wake the fire'],
   'raid9.start': ['Έρχονται από τις τρύπες! Κράτα τη φωτιά ως το λάλημα', 'They are coming out of the holes! Hold the fire till the cock crows'],
+  'raid9.snuffing': ['Σβήνουν τη φωτιά! Διώξε τους από την εστία', 'They are snuffing the fire! Drive them off the hearth'],
   'raid9.snuffed': ['Σου έσβησαν τη φωτιά. Ξύπνα την ξανά', 'They put your fire out. Wake it again'],
   'raid9.done': ['Ο πετεινός λάλησε. Η φωτιά κράτησε ({0} από 3)', 'The cock crowed. The fire held ({0} of 3)'],
   'raid9.all': ['Οι τρεις μεγάλες φωτιές κρατούν', 'The three great fires hold'],
@@ -69,6 +70,8 @@ export const TEXT9 = {
   'd.halda9.3': ['Και φέτος είναι ασκέρι ολόκληρο. Κάτω από τα βουνά φέγγει πια: η φωτιά που άναψες κάτω από τον πάγο. Κάπου έπρεπε να πάνε.', 'And this year they are a whole host. Under the mountains it is light now: the fire you lit under the ice. They had to go somewhere.'],
   'd.halda9.4': ['Δεν θα ξαγρυπνήσει κανείς δώδεκα νύχτες. Δώδεκα νύχτες, δώδεκα φύλακες. Ο καθένας κοιμάται τις έντεκα.', 'Nobody is sitting up twelve nights. Twelve nights, twelve keepers. Each sleeps eleven.'],
   'd.halda9.5': ['Οι βοσκοί κατέβηκαν και άφησαν τα Χειμαδιά σκοτεινά. Ξεκίνα από εκεί. Πάρε και τα καπάκια μου, κάτι μου λέει θα τα χρειαστείς. Και φέρε μου πίσω το σφυρί μου.', 'The shepherds came down and left the Winter Folds dark. Start there. Take my lids too, something tells me you will need them. And bring me back my hammer.'],
+  'd.halda9.camp': ['Τρία μεγάλα καλύβια, τρεις πετεινοί. Ξύπνα τις φωτιές τους και μην τις αφήσεις να σβήσουν ως το λάλημα.', 'Three great huts, three cocks. Wake their fires and do not let them die before the crow.'],
+  'd.halda9.camp2': ['Κατέβηκε στην τρύπα, ε; Πάρε τα καπάκια και πήγαινε. Το σφυρί μου είναι κάπου εκεί κάτω.', 'Went down the hole, did he? Take the lids and go. My hammer is somewhere down there.'],
   // ---- the Folds ----
   'd.folds.1': ['Τα Χειμαδιά. Οι βοσκοί κατέβηκαν στο χωριό για τις δώδεκα νύχτες και άφησαν τις φωτιές τους σκεπασμένες.', 'The Winter Folds. The shepherds went down to the village for the twelve nights and left their fires banked.'],
   'd.folds.2': ['Τρία μεγάλα καλύβια, με πετεινό στη στέγη. Ξύπνα τις φωτιές τους και κράτα τες ως το λάλημα.', 'Three great huts, a rooster on each roof. Wake their fires and hold them till the cock crows.'],
@@ -101,6 +104,13 @@ export const TEXT9 = {
   'd.end9.1': ['Από τις στοές κατέβηκαν οι καλικάντζαροι, χωρίς φασαρία για πρώτη φορά, και βρήκε ο καθένας τη γωνιά του.', 'Down the passages came the kalikantzaroi, quiet for the first time, and each found his own corner.'],
   'd.end9.2': ['Τελευταίος ήρθε ο Κουτσός. Άφησε μπροστά σου το σφυρί της Χάλντα. Ύστερα κάθισε, μ\' ένα σακί σπόρους στην αγκαλιά.', 'Last came the Lame One. He laid Halda\'s hammer at your feet. Then he sat down with a sack of seed in his lap.'],
   'd.end9.3': ['«...ένα... δύο... ένα...» Πριν φτάσει στο τρία, κοιμόταν.', '"...one... two... one..." Before he got to three, he was asleep.'],
+  // the twelve keepers (world9 keepers9): six lines between twelve huts
+  'd.keeper9.1': ['Την πρώτη νύχτα την κρατάω εγώ. Εσύ πήγαινε να κοιμηθείς.', 'The first night is mine. You go and sleep.'],
+  'd.keeper9.2': ['Η τρίτη νύχτα είναι δική μου. Κι η όγδοη, αν δεν ξυπνήσει ο ξάδερφος.', 'The third night is mine. And the eighth, if my cousin does not wake.'],
+  'd.keeper9.3': ['Μια νύχτα ξύπνιος, έντεκα κοιμισμένος. Καλή μοιρασιά.', 'One night awake, eleven asleep. A fair share.'],
+  'd.keeper9.4': ['Αν έρθουν, έχω σπόρους στην τσέπη. Θα κάθονται να μετράνε ως το πρωί.', 'If they come, I have seed in my pocket. They will sit counting till morning.'],
+  'd.keeper9.5': ['Ο πετεινός μου δεν χάνει πρωί. Κι εγώ δεν χάνω τη φωτιά μου.', 'My cock never misses a morning. And I never miss my fire.'],
+  'd.keeper9.6': ['Μετά τη δωδέκατη νύχτα θα κοιμηθούμε όλοι ως το μεσημέρι. Κι εσύ μαζί.', 'After the twelfth night we will all sleep till noon. You too.'],
   'd.home9': ['Το σφυρί μου! Σου το \'λεγα πως μου το πήραν. Δώδεκα νύχτες, δώδεκα φύλακες. Απόψε κρατάω εγώ. Εσύ πήγαινε να κοιμηθείς.', 'My hammer! I told you they took it. Twelve nights, twelve keepers. Tonight the watch is mine. You go and sleep.'],
   // ---- the blessing, the legendaries, the echoes, the Twelve Fires ----
   'boon.h9': ['Οι δώδεκα νύχτες', 'The twelve nights'],

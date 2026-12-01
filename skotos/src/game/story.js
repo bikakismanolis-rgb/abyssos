@@ -3485,6 +3485,10 @@ const tell9 = (lines, who = 'narrator', end) => { if (NOSTORY || G.hero.__real) 
 // Halda in Whitecliff at the hook, and her hammer back after the act
 function talk9(kind, actor) {
   const h = G.hero, F = h.flags, zid = G.zone?.id;
+  // (a keeper at a held hut's hearth in the Folds: which night is theirs, world9 keepers9)
+  if (kind === 'villager' && zid === 'folds' && actor?.keeper9) { emit('dialog', { who: 'villager', lines: ['d.keeper9.' + (((actor.keeper9 - 1) % 6) + 1)] }); return true; }
+  // (Halda at the Shepherds' Camp while the act lasts: a word, then her anvil)
+  if (kind === 'smith' && zid === 'folds' && h.quest >= 57 && !F.act9) { emit('dialog', { who: 'smith', lines: [F.lameRest ? 'd.halda9.camp2' : 'd.halda9.camp'], end: () => emit('openPanel', 'smith') }); return true; }
   if (kind !== 'smith' || zid !== 'town') return false;
   if (h.quest === 56 && !F.lids9) { emit('dialog', { who: 'smith', lines: ['d.halda9.1', 'd.halda9.2', 'd.halda9.3', 'd.halda9.4', 'd.halda9.5'], end: () => { F.lids9 = true; setQuest(57); writeSave(); } }); return true; }
   if (F.act9 && !F.home9) { emit('dialog', { who: 'smith', lines: ['d.home9'], end: () => { F.home9 = true; writeSave(); emit('openPanel', 'smith'); } }); return true; }

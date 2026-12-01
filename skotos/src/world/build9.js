@@ -81,11 +81,26 @@ function crackMesh(len, seed) {
 // a coil of the Stoicheio's body across a passage: a thick tube along a loop that rises and falls, dark stone-grey with a
 // paler belly. setGone(b, anim): it slides down into the floor (anim: over 2.5 s, world9 drives k through userData.sink)
 function coilMesh(width, seed) {
-  const rr = RNG(seed), pts = [];
-  for (let i = 0; i <= 14; i++) { const u = i / 14, a = u * Math.PI * 2.4; pts.push(new THREE.Vector3(Math.sin(a) * width * 0.42 + (u - 0.5) * 0.6, 0.55 + 0.35 * Math.sin(a * 0.5) + rr.range(-0.05, 0.05), (u - 0.5) * 2.4 + Math.cos(a) * 0.6)); }
-  const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 72, 0.85, 10, false);
-  const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color();
-  for (let i = 0; i < pos.count; i++) { const y = pos.getY(i), k = y < 0.35 ? 1 : 0, sp = hash2(Math.round(pos.getX(i) * 6), Math.round(pos.getZ(i) * 6)); c.set(k ? 0x5a5246 : sp < 0.35 ? 0x1e1b18 : sp < 0.7 ? 0x2e2a25 : 0x3a342c); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+  const rr = RNG(seed), pts = [], N = 16;
+  for (let i = 0; i <= N; i++) {
+    const u = i / N, a = u * Math.PI * 2.4, end = Math.min(u, 1 - u) < 0.08;
+    pts.push(new THREE.Vector3(Math.sin(a) * width * 0.42 + (u - 0.5) * 0.6, end ? -0.5 : 0.5 + 0.35 * Math.sin(a * 0.5) + rr.range(-0.05, 0.05), (u - 0.5) * 2.4 + Math.cos(a) * 0.6));
+  }
+  const curve = new THREE.CatmullRomCurve3(pts), TS = 84, RS = 10;
+  const geo = new THREE.TubeGeometry(curve, TS, 0.85, RS, false);
+  const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color(), ctr = new THREE.Vector3();
+  // a body that thins toward both ends (it goes into the floor there), and a pattern of scales: dark diamonds on grey,
+  // the belly pale
+  for (let i = 0; i <= TS; i++) {
+    const u = i / TS, k = 0.45 + 0.55 * Math.sin(Math.PI * u); curve.getPointAt(u, ctr);
+    for (let j = 0; j <= RS; j++) {
+      const v = i * (RS + 1) + j;
+      pos.setXYZ(v, ctr.x + (pos.getX(v) - ctr.x) * k, ctr.y + (pos.getY(v) - ctr.y) * k, ctr.z + (pos.getZ(v) - ctr.z) * k);
+      const belly = pos.getY(v) < ctr.y - 0.25 * k, dia = ((i + Math.floor(j * 1.5)) % 6 < 3) !== (Math.floor(j / 3) % 2 === 0);
+      c.set(belly ? 0x6a6050 : dia ? 0x22201c : 0x3e3830); const sp = 0.9 + 0.2 * hash2(i, j); col[v * 3] = c.r * sp; col[v * 3 + 1] = c.g * sp; col[v * 3 + 2] = c.b * sp;
+    }
+  }
+  pos.needsUpdate = true; geo.computeVertexNormals();
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const m = new THREE.Mesh(geo, mat9()); m.castShadow = true; m.receiveShadow = true;
   const g = new THREE.Group(); g.add(m);
@@ -114,7 +129,11 @@ export function act9Level(L, lvl) {
       const hz = h.hearth, hm = act7Prop('lookHearth', {}); hm.position.set(hz.x, gy(hz.x, hz.z), hz.z); hm.rotation.y = hash2(hz.x, hz.z) * 6.28; if (!h.great) hm.scale.setScalar(0.8);
       hm.userData.setLit?.(false);
       const lid = mesh9([{ geo: jitter(G.cyl(0.62, 0.7, 0.14, 8), 0.04, 811), color: STONE[3], o: { y: 0.72 } }]); hm.add(lid); hm.userData.lid = lid;
-      add(hm); A.hearths.push({ k: h.k, x: hz.x, z: hz.z, great: h.great, mesh: hm });
+      // the raid's ring round the hearth (world9 raids): warm gold while it holds, going red as they snuff it
+      const rg = new THREE.Mesh(new THREE.RingGeometry(h.great ? 2.42 : 2.0, h.great ? 2.55 : 2.1, 48), glow9(0xffa040, 0.5)); rg.rotation.x = -Math.PI / 2; rg.position.set(hz.x, gy(hz.x, hz.z) + 0.06, hz.z); rg.renderOrder = 3; rg.visible = false; add(rg);
+      const _c0 = new THREE.Color(0xffc060), _c1 = new THREE.Color(0xff2010);
+      rg.userData.set = (on, k = 0, t = 0) => { rg.visible = !!on; if (!on) return; rg.material.color.copy(_c0).lerp(_c1, Math.min(1, k)); rg.material.opacity = 0.3 + 0.3 * (k > 0.05 ? Math.abs(Math.sin(t * 9)) : Math.abs(Math.sin(t * 2.2))); };
+      add(hm); A.hearths.push({ k: h.k, x: hz.x, z: hz.z, great: h.great, mesh: hm, ring: rg });
       // the rooster: on the great hut's ridge; a small hut's cock on a post by its hearth
       const rm = roosterMesh(h.great ? 1.25 : 1);
       if (h.great) { rm.position.set(0, 2.55, 0); rm.rotation.y = Math.PI / 2; m.add(rm); }

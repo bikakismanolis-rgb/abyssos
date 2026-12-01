@@ -75,6 +75,24 @@ No death in any run on Warden. The biggest single blow: 17% at the Lame One, 18-
 the zones' packs in about 2 s (Act VIII's were 1-3 s): under Act VII's 8-14 s band, the same open item as Act VIII's.
 **Not run:** the other five difficulties, co-op parties, the raids (the bot fights packs and bosses, not a raid).
 
+## The same evening, after the owner's «συνέχισε» («ό,τι προτείνεις αυτό να κάνεις»)
+
+- **The Stoicheio's Bite and Tail** x1.15 / x1.2 → x1.05 / x1.05 (the 21% blow of pass 3 came from them).
+- **The other difficulties** (`runs4.jsonl`, `runs5.jsonl`). Hero (level 55/57, Mastery 6/8): the Lame One 159-277 s,
+  the Stoicheio 112-276 s, lowest life 20-58%, no death; a pack in the Folds 9.7 s for the warden, 1.5-2.7 s for the
+  ranged. Wanderer (level 52/54, no Mastery): a mage took a blow of 27% of her life at the Stoicheio, so the two bosses'
+  blows are x0.75 on Wanderer (`BOSS9_DMG`, actors.js); after it: the Lame One 62-122 s, the Stoicheio 86-217 s, lowest
+  life 80-87%, the biggest blow 15%. Not run: Nightmare, Ash, Skotos.
+- **The raid reads better:** a ring round the hearth, warm gold while it holds and red as they snuff it; a word the first
+  time one is at the hearth («Σβήνουν τη φωτιά!»); the seconds to the crow every five (and the last three). A guest sees
+  the ring too.
+- **The twelve keepers:** a hut whose fire she held has a shepherd at its hearth on her next visit (a boot villager), who
+  says which night of the twelve is theirs (six lines). Halda at the Shepherds' Camp has her own word while the act lasts.
+- **The look:** the coils are a serpent's body now (thinner to both ends, which go into the floor, dark diamond scales,
+  a pale belly); the Stoicheio at rest sinks into the floor round the Great Crack instead of standing; the Lame One runs
+  to the Great Hole on his own legs (his rest clip `hit`, his run animated). The Folds' snow whiter (it read as sand by the
+  hero's warm light).
+
 ## Not done, known
 
 - **The owner has not seen it.** Every check is a test's or the bot's; nothing was played by hand.

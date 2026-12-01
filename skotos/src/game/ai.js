@@ -2692,12 +2692,12 @@ const STOICHEIO = {
     { id: 'tail', when: (a, d) => d < 5.5, cd: 5, run(a, pl) {
       a.rot = angleTo(a.x, a.z, pl.x, pl.z);
       a.tele = teleCone(a.x, a.z, a.rot, 5.5, 1.3, 0.7, 0xffc060); a.avatar?.play('attack2', 1, { hitIn: 0.7 });
-      return { t: 0.7, fn() { Audio.sfx('swingHeavy', { x: a.x, z: a.z }); for (const p of heroes()) if (!p.dead && inCone(a.x, a.z, a.rot, 5.5, 1.3, p)) hitHero(a, p, 1.2, { target: p, push: 5 }); }, after: 0.5 };
+      return { t: 0.7, fn() { Audio.sfx('swingHeavy', { x: a.x, z: a.z }); for (const p of heroes()) if (!p.dead && inCone(a.x, a.z, a.rot, 5.5, 1.3, p)) hitHero(a, p, 1.05, { target: p, push: 5 }); }, after: 0.5 };
     } },
     { id: 'bite', basic: true, when: (a, d) => d < 4.8, cd: 1.6, run(a, pl) {
       a.rot = angleTo(a.x, a.z, pl.x, pl.z);
       a.tele = teleCone(a.x, a.z, a.rot, 4.8, 0.8, 0.55, 0xffc060); a.avatar?.play('bite', 1, { hitIn: 0.55 });
-      return { t: 0.55, fn() { Audio.sfx('swingHeavy', { x: a.x, z: a.z }); if (meleeLands(a, pl, 4.8, 0.9)) hitHero(a, pl, 1.15, { push: 3 }); }, after: 0.45 };
+      return { t: 0.55, fn() { Audio.sfx('swingHeavy', { x: a.x, z: a.z }); if (meleeLands(a, pl, 4.8, 0.9)) hitHero(a, pl, 1.05, { push: 3 }); }, after: 0.45 };
     } }
   ]
 };
