@@ -1210,7 +1210,7 @@ function ground9(type) {
   }
   const A = lay4('rime/snow', 'snow', 'leaves'), own = A === 'rime/snow', snowy = own || A === 'snow';
   const trod = lay4('rime/snowTrod', 'snow', 'trail'), W = lay4('rime/seaCliff', 'cliff', 'wall');
-  return { A, B: trod, P: trod, W: W || undefined, s: [3.2, trod === 'rime/snowTrod' ? 3.4 : 4.6, trod === 'rime/snowTrod' ? 2.6 : 4.6], r: [0.6, 0.85, 0.85], ns: 1.5, tint: own ? 0xcfc2b4 : 0xc0b4a8, dual: [1, 0], ws: 5.6, sat: own ? 0.7 : snowy ? 0.6 : 0.3,
+  return { A, B: trod, P: trod, W: W || undefined, s: [3.2, trod === 'rime/snowTrod' ? 3.4 : 4.6, trod === 'rime/snowTrod' ? 2.6 : 4.6], r: [0.6, 0.85, 0.85], ns: 1.5, tint: own ? 0xdcd8d2 : 0xccc8c2, dual: [1, 0], ws: 5.6, sat: own ? 0.55 : snowy ? 0.5 : 0.3,
     hueW: W === 'rime/seaCliff' ? [1.6, 1.58, 1.62] : null, hueP: [1.04, 1.0, 0.96], fake: !snowy, glint: true };
 }
 function ground8(type) {
