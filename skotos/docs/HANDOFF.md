@@ -320,3 +320,34 @@ deaths; a move of hers is the lever if the owner wants it shorter.
 **1 December:** the warden measured at every boss of Acts I-VII on Ash and Skotos (section 6 of `v26-balance.md`): all
 laid to rest with few deaths; Act VII's two are long for every class. No change, nothing published. The next phase is
 Act IX, from its story (as `act8-design.md` began), on the owner's word.
+
+
+## Act IX: where it stands (1 December, kept up as the work goes)
+
+The owner's word (1 December): «μπορείς σε παρακαλώ να συνεχίσεις το σκότος;». Act VIII's standing rule holds: do not
+stop to ask, build the recommendation, list his choices after, publish when the act plays whole and the tests pass.
+This session's branch is `claude/bold-keller-iub3hj` (from `main` at a9c9535); nothing of Act IX is on `main` or in the
+artifact.
+
+**Read first:** `docs/act9-design.md` (the story scene by scene, the slots, the act's rules, the quests 56-63, the three
+mechanics, both bosses, foes, the ninth Name, the Twelve Hearths, blessings, audio, stages), then
+`docs/act9-briefs/reports/stage0.md`. The owner's six questions, in plain Greek: `docs/act9-briefs/owner-questions-el.md`.
+
+**The act:** «Οι Δώδεκα Νύχτες» / "The Twelve Nights", midwinter. The καλικάντζαροι come up for their twelve nights in a
+host because a salamander of living fire, strayed up from the First's hearth, lights and heats their warren. Zones
+`hamlets` «Τα Κατωχώρια» (52, three snowed-in villages at night down Whitecliff's stream) and `warren` «Η Φωλιά» (55).
+Bosses: the Lame One (boot goblin x2.0, caught by the great sieve, `spare`) and the Salamander (code-built, cooled until
+she fits in the Cradle, `spare`). Mechanics: keep the hearths awake against Snuffers; the sieve (they cannot count past
+two); the warren's hot mouths closed with Halda's lids (Act VIII's banking inside out). No church, no one else's winter,
+nobody dies, the host goes home: «Του χρόνου.»
+
+**Stage 0 done (1 December):** the design, the questions, the look gate. The goblin x2.0 passes as the Lame One and the
+troll x0.75 as the Fat One; no shipped body passes as the Salamander (`ashwing` glides with its wings out, `icemaw` is a
+seal), so she is built in code: `src/gfx/salamander9.js` (a tube bent along a travelling-wave spine, four legs, glowing
+gold blotches on a code canvas), shown by `?cview&only=goblin&ref&sal9=6:1&glow=1.5`. The only game-code change is that
+viewer option; nothing in play changed.
+
+**Next, in order:** stage A (`gen9.js` both layouts and `check-act9`, `ground9`, `build9.js`, the zones plumbed with
+`?auto=hamlets` / `?auto=warren`, the Stream Road out of Whitecliff, the light kind `'hearth'`), starting with the
+night-hamlet perf spike (12 houses, 30 lit windows, three pools, q1 against the Field of Ash); then B-E as the design's
+stages. The owner's answers may change the ninth Name (question 4) and nothing else structural.

@@ -60,6 +60,18 @@ export async function startCreatureView(q) {
     for (let k = 0; k < steps; k++) a.update(dur / steps, { speed: +(q.get('speed') || 0), runSpeed: 5 });
     a.label = (m === 'ref' ? 'warden 1.8m' : m) + (clip ? ' · ' + clip : '') + (ft != null ? ' @' + ft : '');
   });
+  // &sal9=2.4:0,2.4:1 Act IX's code-built Salamander (stage 0's spike, gfx/salamander9.js): scale:speed per copy, after the row
+  if (q.get('sal9')) {
+    const { buildSalamander } = await import('../gfx/salamander9.js');
+    const sals = q.get('sal9').split(','), n0 = items.length, all = n0 + sals.length;
+    sals.forEach((v, j) => {
+      const [sc, sp] = v.split(':').map(Number), s = buildSalamander({ scale: sc || 2.4, seed: 7 + j, glow: +(q.get('glow') ?? 0.9) });
+      s.group.position.set((n0 + j - (all - 1) / 2) * gap, 0, (sc || 2.4) * 0.5); s.group.rotation.y = +(q.get('srot') ?? 0.9);
+      for (let k = 0; k < 30; k++) s.update(0.033, sp || 0);
+      R.scene.add(s.group); avs.push({ group: s.group, label: 'sal9 · ' + (sp ? 'walk' : 'idle') });
+    });
+    avs.forEach((a, i) => { if (i < n0) a.group.position.x = (i - (all - 1) / 2) * gap; });
+  }
   if (!lit) addLight({ x: 0, y: 4, z: 4, color: 0xffa860, intensity: 50, range: 24 }); else R.heroLight.intensity = 0;
   R.cam.dist = +(q.get('dist') || items.length * gap * 0.75 + 4); R.cam.pitch = +(q.get('pitch') || 0.3); R.cam.lookY = +(q.get('lookY') || 1);
   updateCamera(0, 0, 0, true);

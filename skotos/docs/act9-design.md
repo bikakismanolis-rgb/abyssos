@@ -106,7 +106,7 @@ Act VIII had its fire rules (`act8-design.md`). These are Act IX's, for a folk a
 | Zone 1 | `hamlets`, «Τα Κατωχώρια» / "The Lower Villages", level 52, a winter night. Down Whitecliff's stream (Act VII's `stream7`) to a valley of three snowed-in hamlets on terraces above a frozen river: stone houses with lit windows, sheepfolds of dry-stone wall (Act VIII's), bare walnuts, two arched stone bridges, the Plane-tree Square at the lower end by the Old Bridge |
 | Zone 2 | `warren`, «Η Φωλιά» / "The Warren", level 55. Down the Hole under the Old Bridge: the καλικάντζαροι's home under the valley, low earthen halls with small doors, shelves of stolen spoons and shoes, lit orange from three hot mouths in the floor; each mouth closed darkens its hall; at the bottom the Warm Heart |
 | Boss 1 | **Ο Κουτσός** / "The Lame One", the host's chief («ο μεγάλος κουτσός» of the folk tales), on the boot goblin at about x2.0 with code dressing (a horned hood of stolen sheepskin, a necklace of spoons, a great iron fire-shovel, a limp). Caught by the great sieve (`spare`): he sits and counts till dawn |
-| Boss 2 | **Η Σαλαμάνδρα** / "The Salamander", a salamander of living fire strayed up from the First's hearth: black with glowing gold spots like the real fire salamander of the Greek mountains, on a shipped quadruped body chosen at the look gate (first candidate `ashwing`, wings hidden). Cooled, not killed (`spare`): she shrinks to a palm's length and climbs into the Cradle |
+| Boss 2 | **Η Σαλαμάνδρα** / "The Salamander", a salamander of living fire strayed up from the First's hearth: black with glowing gold spots like the real fire salamander of the Greek mountains, on a **code-built body** (`src/gfx/salamander9.js`: stage 0's look gate found no shipped body that reads as one, `act9-briefs/reports/stage0.md`). Cooled, not killed (`spare`): she shrinks to a palm's length and climbs into the Cradle |
 | Mechanic 1 | **Keep it awake** («Ξύπνια φωτιά»): the hamlets' great hearths. A lit hearth is a pool of light and warmth the καλικάντζαροι fear; Snuffers run for it and put it out; she relights it by hand and holds it till the twelve-night log catches |
 | Mechanic 2 | **The Sieve** («Το κόσκινο»): a sieve hangs at every door in the hamlets. Set one down and every καλικάντζαρος near it sits to count its holes (Dazed) until a loud blow breaks the count |
 | Mechanic 3 | **The hot mouths** («Τα ζεστά στόματα»): in the Warren the First's warmth comes up through cracks in the floor. Each closed with one of Halda's lids darkens and cools its hall, and the καλικάντζαροι in it lie down to sleep (Act VII's sleepers); noise wakes them, grumpy |
@@ -114,7 +114,7 @@ Act VIII had its fire rules (`act8-design.md`). These are Act IX's, for a folk a
 | Optional | **The Twelve Hearths** («Οι δώδεκα φωτιές»): twelve hearths the host snuffed this winter, six in the Lower Villages and six across the shipped world; relight them all and the act's blessing counts x1.25 (Act VIII's Good Nights pattern) |
 | Post-game | Two echoes (the Lame One at the Square's hearth, the Salamander at the Warm Heart's great mouth), two first-fall legendaries |
 | Later patch | Vows on the Shadow Gates (still waiting since Act VII) |
-| Download | **None on the plan of record.** Every body is shipped; the Salamander's look gate names a fallback |
+| Download | **None on the plan of record.** Every body is shipped but the Salamander's, which is built in code |
 
 Levels 52 and 55 follow Act VIII's 46 and 49. The damage anchor, the boss law and the difficulty rules are Act VIII's as
 shipped at v29 (`act8-briefs/reports/v26-balance.md`): a boss fight lands 4-10 heavy blows, each 12-18% of her life on
@@ -477,15 +477,16 @@ Web Audio, as every act. Three themes and a motif:
   the dry-stone kit, sieves, lids, small doors, spoon strings, shoe heaps, the plane tree from the shipped trees).
 - **Cost to watch:** many lit windows and three pools on a phone at night. Stage 0's spike: a grey-box hamlet of 12
   houses, 30 windows and three pools, frame time at q1 against the Field of Ash (Act VII's bar: no dearer than the Field).
-- **Bodies:** the goblin (boot), troll (boot), wolf, bat (shipped groups); the Salamander's body at the look gate.
+- **Bodies:** the goblin (boot), troll (boot), wolf, bat (shipped groups); the Salamander code-built (stage 0's spike, made an actor in stage C).
 - **Saves and co-op:** `SAVE_FMT` 5 and co-op `VER` 10 in stage E's last commit, one bump each (Act VIII's rule); the
   new flags and hero fields (`act9`, the Twelve Hearths' flags, the ninth Name) go through the migration with defaults.
 
 ## Stages
 
-- **0** this file; the owner's questions (`act9-briefs/owner-questions-el.md`); the look gate of the Lame One (goblin
-  x2.0 dressed) and the Salamander (first candidate `ashwing`, wings hidden, black-and-gold regrade; fallback: the
-  `magmahound` regraded to a newt's colours, or the `worm` given four code legs); the night-hamlet perf spike.
+- **0** (done 1 December) this file; the owner's questions (`act9-briefs/owner-questions-el.md`); the look gate
+  (`act9-briefs/reports/stage0.md`): the Lame One passes on the goblin at x2.0, the Fat One on the troll at x0.75; no
+  shipped body passes as the Salamander (`ashwing` glides with its wings out, `icemaw` is a seal), a code-built body
+  does. The night-hamlet perf spike moves to stage A's first day.
 - **A** the ground: `gen9.js` (both layouts; `check-act9` over many seeds), `ground9`, props `build9.js`, the zones
   plumbed and walkable (`?auto=hamlets`, `?auto=warren`), the Stream Road out of Whitecliff, the light kind `'hearth'`.
 - **B** the foes and the three mechanics (keep it awake, the sieve, the mouths); the zones' danger measured at G2.
@@ -504,6 +505,6 @@ retired by name at the stage that outdates them (Act VII's rule 5); `play9` walk
 | A winter night reads as Act V | the look rules above; the look gate shoots the hamlets beside a frozen-coast shot and the owner judges |
 | The sieve as a touch is fiddly on a phone | one sieve at a time, the touch button only while a foe is near; if it still reads badly, sieves become props that trigger by themselves when a καλικάντζαρος passes (no carrying) |
 | "Keep it awake" turns into a tower-defence chore | three hearths, one hold each, 45 s; the rest of the zone is fighting and walking. The hold is the zone's beat, as the Race was Act VII's |
-| The Salamander's body reads as a dragon | the look gate decides; a dragon silhouette is acceptable only with the wings gone and a long low gait |
+| The Salamander's code-built body looks cheaper than the scanned bodies beside it | stage 0's spike already reads as a fire salamander at play distance; stage C adds planted feet, toes and the poses, and the look is judged in the Warm Heart's own light |
 | December | the act is good to ship before the year's end, but the bar is the owner's: the act plays whole and the tests pass |
 | A goblin's Name among the keepers' | the owner's call (question 4); the default is built |
