@@ -1,7 +1,7 @@
 // Co-op scenarios: node tools/coop.mjs <name> <outdir>   (BASE=http://localhost:<port>/, a private no-HMR server)
 // One headless browser, two to four pages in one context (LocalTransport: BroadcastChannel), each with its own save
 // (?slot=). Every page is ?net=local&norender: the game runs, nothing is drawn (but for the screenshots).
-// Names: join, pack, boss1..boss5, loot, revive, churn, hostleave, cheat, world, act5, scaling, four, ui, ux, access
+// Names: join, pack, boss1..boss5, loot, revive, churn, hostleave, cheat, world, act5, scaling, four, ui, ux, access, act8, act9
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 const require = createRequire(import.meta.url);
@@ -1662,6 +1662,37 @@ const SC = {
   // Act VII, protocol 6 (docs/act7-contract.md, Co-op): the Race's level, a guest's weir and lookout touched through the
   // host, the clouds' clock, the host's chutes falling on the guest, a guest's loud skill asking for a kick, the hold's
   // rank on the guest's own record, the guest's Names in its look
+  async act9() {
+    // Act IX with a friend: a guest's hand on a great hut's banked fire starts the raid on the host and the guest sees its
+    // fire burn; a guest's hand on a crack of the Burrows lids it on the host, and the coil is gone on both pages
+    const F9 = 'act7,act8,aithonRest,ember1,ember2,ember3,bank1,bank2,bank3,ragnaRest,flameWoken,call8,home8,call9,lids9';
+    const put = async (pg, x, z) => { for (let k = 0; k < 4; k++) { const f = await place(pg, x, z); await sleep(1200); const p = await ev(pg, () => ({ x: window.__G.player.x, z: window.__G.player.z })); if (Math.hypot(p.x - f.x, p.z - f.z) < 1.5) return true; } return false; };
+    {
+      const { host, guests: [g] } = await party('folds', 1, { lvl: 52, glvl: 52, hq: '&flags=' + F9 + '&quest=58&nopacks&nostory' });
+      await ev(host, () => { window.__immortal = true; }); await ev(g, () => { window.__immortal = true; });
+      await sleep(2500);
+      const h1 = await ev(host, () => { const it = window.__G.zone.act9.hearths.find((h) => h.great === 1); return { x: it.x, z: it.z, k: it.k }; });
+      await put(g, h1.x + 1.4, h1.z);
+      await until(host, async (w) => { const N = await import('/src/net/state.js'), a = N.NET.remotes[0]; return a && Math.hypot(a.x - w.x, a.z - w.z) < 3; }, h1, 25000, 'stand-in by hearth');
+      await ev(g, (k) => { const G = window.__G, it = G.zone.act9.hearths.find((h) => h.k === k); G.player.act = null; it.use(); }, h1.k);
+      const raid = await until(host, (k) => window.__G.zone.act9.raid?.it?.k === k, h1.k, 30000, 'raid on host');
+      const seen = raid && await until(g, (k) => !!window.__G.zone.act9.hearths.find((h) => h.k === k).mesh?.userData.lit, h1.k, 20000, 'fire on guest');
+      ok(raid && seen, 'the guest\'s hand on a great fire starts the raid on the host, and the guest sees it burn (o.c9)', { why: await ev(host, () => window.__NET.S.stats.why) });
+      for (const pg of pages.splice(0)) await pg.close().catch(() => {});
+    }
+    {
+      const { host, guests: [g] } = await party('burrows', 1, { lvl: 55, glvl: 55, hq: '&flags=' + F9 + ',fold1,fold2,fold3,lameRest&quest=61&nopacks&nostory' });
+      await ev(host, () => { window.__immortal = true; }); await ev(g, () => { window.__immortal = true; });
+      await sleep(2500);
+      const c1 = await ev(host, () => { const it = window.__G.zone.act9.cracks[0]; return { x: it.x, z: it.z + it.crack.len / 2 + 1.4, k: it.k }; });
+      await put(g, c1.x, c1.z);
+      await until(host, async (w) => { const N = await import('/src/net/state.js'), a = N.NET.remotes[0]; return a && Math.hypot(a.x - w.x, a.z - w.z) < 4; }, c1, 25000, 'stand-in by crack');
+      await ev(g, () => { const G = window.__G, it = G.zone.act9.cracks[0]; G.player.act = null; it.use(); });
+      const lid = await until(host, () => !!window.__G.hero.flags.crack1, null, 40000, 'crack1 on host');
+      const gone = lid && await until(g, () => { const z = window.__G.zone, c = z.L.spots.coils[0]; return !!window.__G.hero.flags.crack1 && c.cells.every(([x, zz]) => z.map.walkable(x + 0.5, zz + 0.5)) && !!z.act9.cracks[0].mesh?.userData.lidded; }, null, 30000, 'coil on guest');
+      ok(lid && gone, 'the guest\'s hand on a crack lids it on the host; on the guest the lid is on and the coil\'s way open', { why: await ev(host, () => window.__NET.S.stats.why) });
+    }
+  },
   async act8() {
     // Act VIII with a friend: the Burn on the guest's page, a guest's hand on a banked fire, a hall's fire and its door,
     // the Great Hall's shutters and the Flame bare

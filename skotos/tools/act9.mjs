@@ -295,6 +295,55 @@ const T = {
     await ev(() => { const G = window.__G, it = G.zone.interact.find((i) => i.kind === 'npc' && i.npc === 'smith'); G.player.x = it.x + 1.5; G.player.z = it.z; it.use(); });
     beat('at home Halda takes her hammer back (home9)', await W(() => !!window.__G.hero.flags.home9, null, 60000));
   }
+  ,
+  async echo9() {
+    const FA = F8 + ',call9,lids9,fold1,fold2,fold3,lameRest,crack1,crack2,crack3,stoicheioRest,act9,home9';
+    const fight = async (zone, kind, endFn) => {
+      await open(`auto=${zone}&lvl=55&flags=${FA}&quest=63&q=0&nopacks`);
+      await ev(async () => { window.__C = await import('/src/game/combat.js'); window.__immortal = true; });
+      const has = await ev((kind) => { const G = window.__G, it = G.zone.interact.find((i) => i.kind === 'echo' && i.boss === kind); if (!it) return false; G.player.x = it.x + 1; G.player.z = it.z; it.use(); return true; }, kind);
+      beat('after the act, the echo of the ' + kind + ' is there and rises', has && !!(await until((kind) => { const b = window.__G.zone.boss; return b && b.kind === kind && b.echo ? true : null; }, kind, 30000)));
+      await until(() => window.__G.zone.boss?.awake ? true : null, null, 60000);
+      for (let i = 0; i < 40 && !(await ev(() => !!window.__G.zone.boss?.floored)); i++) { await ev(() => { const G = window.__G, b = G.zone.boss; if (b && !b.dead) { b.hidden = false; b.invuln = 0; window.__C.damage(G.player, b, b.hpMax * 0.2, { pure: true }); } }); await pg.waitForTimeout(400); }
+      for (let i = 0; i < 80 && !(await ev(() => !!window.__G.zone.boss?.dead)); i++) { await ev(endFn); await pg.waitForTimeout(500); }
+      const r = await ev((kind) => { const G = window.__G, b = G.zone.boss, F = G.hero.flags, legs = G.pickups.filter((p) => p.item?.leg).map((p) => p.item.leg); return { dead: !!b?.dead, echo: !!b?.echo, rest: !!F[kind + 'Rest'], q: G.hero.quest, legs, legFrom: !!F['legFrom_' + kind] }; }, kind);
+      beat('the echo of the ' + kind + ' is laid down; the story untouched; its first fall drops its legendary', r.dead && r.echo && r.rest && r.q === 63 && r.legFrom && r.legs.length > 0, r);
+      return r;
+    };
+    await fight('folds', 'lame', () => { const G = window.__G, z = G.zone, b = z.boss, it = z.act9.roosters.find((r) => r.k === 3), pl = G.player; pl.iframes = 3; if (!it?.ready) return; if (b && !b.dead) b.dazed = Math.max(b.dazed || 0, 3); for (const m of G.actors) if (m.team === 'foe' && !m.boss && !m.prop && !m.dead) window.__C.kill(m, pl); if (!pl.act || pl.act.name !== 'touch') { const A = z.L.spots.arena, p = z.map.nearestFloor(it.x + (A.x - it.x) * 0.12, it.z + (A.z - it.z) * 0.12, 2); pl.x = p.x; pl.z = p.z; pl.act = null; it.use(); } });
+    await fight('burrows', 'stoicheio', () => { const G = window.__G, z = G.zone, b = z.boss, it = z.act9.great, pl = G.player; pl.iframes = 3; if (it.used) return; if (b && !b.dead) { b.dazed = Math.max(b.dazed || 0, 3); b.hidden = false; } for (const m of G.actors) if (m.team === 'foe' && !m.boss && !m.prop && !m.dead) window.__C.kill(m, pl); if (!pl.act || pl.act.name !== 'touch') { const p = z.map.nearestFloor(it.x, it.z - 1.5, 2); pl.x = p.x; pl.z = p.z; pl.act = null; it.use(); } });
+    await pg.waitForTimeout(3500);
+    const back = await ev(() => { const z = window.__G.zone; return { sides: z.act9.sides.every((s) => s.lidded), great: z.act9.great.mesh?.userData.lidded }; });
+    beat('after the Stoicheio\'s echo its cave is dark again (the lids back on)', back.sides && back.great, back);
+    // the Sieve and Scaleskin do what they say
+    const leg = await ev(async () => {
+      const G = window.__G, C = window.__C, A = await import('/src/game/actors.js'), S = await import('/src/game/stats.js'), pl = G.player;
+      const f = G.zone.map.nearestFloor(pl.x + 3, pl.z, 3), m = A.spawnMonster('kalik', f.x, f.z, {}); G.actors.push(m); m.cd = 99;
+      const hit = () => { m.hp = m.hpMax; m.dmgTaken = null; const h0 = m.hp; C.damage(pl, m, 100, { pure: true, crit: false }); return h0 - m.hp; };
+      G.stats.legs.delete('sieve'); m.dazed = 0; const plain = hit(); m.dazed = 3; const dz0 = hit();
+      G.stats.legs.add('sieve'); const dz1 = hit(); G.stats.legs.delete('sieve');
+      const hurt = (on, buff) => { if (on) G.stats.legs.add('scaleskin'); else G.stats.legs.delete('scaleskin'); pl.buffs.scale = buff ? 2 : 0; pl.hp = pl.hpMax; pl.iframes = 0; const h0 = pl.hp; C.damage(m, pl, 200, { pure: true }); const d = h0 - pl.hp; pl.hp = pl.hpMax; return d; };
+      const s0 = hurt(false), s1 = hurt(true), s2 = hurt(true, true); G.stats.legs.delete('scaleskin'); m.dead = true; m.removed = true;
+      return { plain, dz0, dz1, s0, s1, s2 };
+    });
+    beat('the Sieve: +15% on a dazed foe', leg.dz0 > 0 && Math.abs(leg.dz1 / leg.dz0 - 1.15) < 0.03, leg);
+    beat('Scaleskin: a tenth less, and less again after a dodge', leg.s0 > 0 && Math.abs(leg.s1 / leg.s0 - 0.9) < 0.03 && leg.s2 < leg.s1, leg);
+  },
+  async twelve() {
+    await open('auto=folds&lvl=52&flags=' + F8 + ',call9,lids9,fold1,fold2,fold3,lameRest,crack1,crack2,crack3,stoicheioRest,act9&quest=63&q=0&nopacks');
+    await ev(async () => { window.__C = await import('/src/game/combat.js'); window.__immortal = true; const G = window.__G; G.hero.boons = G.hero.boons || []; G.hero.boons[8] = 'log12'; (await import('/src/game/stats.js')).refreshStats(); window.__life0 = G.stats.lifePct; });
+    const smalls = await ev(() => window.__G.zone.act9.hearths.filter((h) => !h.great).map((h) => h.k));
+    beat('nine small huts, their fires banked', smalls.length === 9, smalls);
+    for (const k of smalls) {
+      for (let i = 0; i < 200 && !(await ev((k) => !!window.__G.hero.flags['hut9_' + k], k)); i++) {
+        await ev((k) => { const G = window.__G, z = G.zone, it = z.act9.hearths.find((h) => h.k === k), pl = G.player; pl.iframes = 3; if (!z.act9.raid && !it.awake && (!pl.act || pl.act.name !== 'touch')) { const p = z.map.nearestFloor(it.x + 1.4, it.z, 2); pl.x = p.x; pl.z = p.z; pl.act = null; it.use(); } if (z.act9.raid && z.act9.raid.len > 6) z.act9.raid.len = 6; for (const a of G.actors) if (a.raid && !a.dead && Math.hypot(a.x - it.x, a.z - it.z) < 10) window.__C.kill(a, pl); }, k);
+        await pg.waitForTimeout(300);
+      }
+    }
+    const r = await ev(() => { const G = window.__G, F = G.hero.flags; return { n: Object.keys(F).filter((k) => /^hut9_/.test(k) && F[k]).length, twelve: !!F.twelve9, life: G.stats.lifePct, life0: window.__life0 }; });
+    beat('the nine small fires held: twelve fires, twelve9', r.n === 9 && r.twelve, r);
+    beat('the act\'s blessing counts x1.25 (the Log: life 12% → 15%)', r.life - r.life0 === 3, r);
+  }
 };
 try { await T[name](); } catch (e) { beat('ran to its end', false, { error: String(e).slice(0, 400) }); }
 const fatal = await ev(() => document.querySelector('#fatal')?.textContent || '').catch(() => '');
