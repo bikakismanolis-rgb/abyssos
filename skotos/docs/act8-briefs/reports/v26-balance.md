@@ -101,3 +101,29 @@ L (the same with the bot fighting her in the daylight pools, `job.sun`) and H (S
 - **Left for the owner:** if the warden's 13-16 minutes at her on Skotos is too long, the lever is one of her moves
   against a hero at her side (the Rod's cadence, the Rule's push), not her life again.
 Tests: `act8.mjs ragna echo8 play8`, `coop.mjs act8`: pass; both builds; the strict CSP check, desktop and phone: clean.
+
+## 6. 1 December: the warden at every boss of Acts I-VII on Ash and Skotos (no change)
+
+`balance/v26/mkA.mjs`, `runs-A.jsonl`: the warden, level 52, Mastery 70 on Ash and 100 on Skotos, two runs a boss and
+difficulty; the mage once on Skotos to compare. Seconds to rest / deaths:
+
+| Boss | Warden, Ash | Warden, Skotos | Mage, Skotos |
+|---|---|---|---|
+| weaver | 29 / 41 (0, 0) | 42 / 63 (1, 1) | 38 (2) |
+| barrowLord | 46 / 113 (0, 0) | 44 / 86 (0, 1) | 67 (4) |
+| stonewarden | 60 / 50 (0, 0) | 64 / 63 (0, 0) | 32 (1) |
+| moltenKing | 106 / 42 (2, 1) | 143 / 178 (3, 4) | 28 (1) |
+| silverhorn | 43 / 74 (0, 0) | 68 / 97 (0, 0) | 39 (1) |
+| amaranthe | 91 / 97 (0, 0) | 122 / 92 (1, 0) | 72 (3) |
+| ivar | 66 / 67 (0, 0) | 79 / 64 (1, 0) | 35 (0) |
+| karthax | 51 / 57 (0, 0) | 76 / 114 (1, 2) | 47 (0) |
+| tower | 150 / 87 (0, 0) | 135 / 131 (0, 0) | 88 (0) |
+| skotos | 308 / 275 (0, 0) | 321 / 632 (0, 0) | 243 (0) |
+| ketos | 149 / 149 (0, 0) | 174 / 166 (0, 0) | 239 (1) |
+| shade | 313 / 252 (0, 1) | 457 / 275 (1, 0) | 300 (1) |
+| kallisto | 491 / 632 (0, 0) | 292 / 685 (0, 0) | 358 (0) |
+| kelados | 763 / 322 (0, 0) | 269 / 825 (0, 0) | 492 (3) |
+
+Every boss laid to rest, deaths few (the Molten King's 3-4 on Skotos the most). Act VII's two are the longest
+(4.5-14 minutes, noisy), but long for the mage too: the size of those fights on the top difficulties, not the warden.
+Ragna (section 5) stays the one fight where the warden falls far behind the other classes. Nothing changed.

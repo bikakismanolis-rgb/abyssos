@@ -316,3 +316,7 @@ Skotos (no rest in 900 s in three runs; times there are noise at three runs a ce
 her in the daylight pools (`job.sun`, off by default: no gain measured). Published on the owner's «Ναι» to the long count:
 the artifact (version 50, id 1796060173-1c56) and `main`. The warden class at her on Skotos: 13 minutes median, few
 deaths; a move of hers is the lever if the owner wants it shorter.
+
+**1 December:** the warden measured at every boss of Acts I-VII on Ash and Skotos (section 6 of `v26-balance.md`): all
+laid to rest with few deaths; Act VII's two are long for every class. No change, nothing published. The next phase is
+Act IX, from its story (as `act8-design.md` began), on the owner's word.
