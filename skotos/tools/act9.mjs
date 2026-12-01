@@ -344,6 +344,33 @@ const T = {
     beat('the nine small fires held: twelve fires, twelve9', r.n === 9 && r.twelve, r);
     beat('the act\'s blessing counts x1.25 (the Log: life 12% → 15%)', r.life - r.life0 === 3, r);
   }
+  ,
+  async wake() {
+    // Continue wakes her where she saved, in the Folds and in the Burrows (wake.js WAKE), with what she did there kept
+    const one = async (zone, q, pick) => {
+      await open(q);
+      const at = await ev((pick) => { const G = window.__G, z = G.zone, p = pick === 'hut' ? z.act9.hearths.find((h) => h.great === 1) : z.act9.cracks[0]; const f = z.map.nearestFloor(p.x + 2.2, p.z + 1.2, 2); G.player.x = f.x; G.player.z = f.z; return { x: f.x, z: f.z }; }, pick);
+      await pg.waitForTimeout(1500);
+      await ev(() => window.dispatchEvent(new Event('pagehide')));
+      await pg.waitForTimeout(800);
+      const st = await ev(() => { const d = JSON.parse(localStorage.getItem('skotos.save.v1') || 'null'), h = d?.heroes?.find((x) => x && x.id === d.last); return h ? { visit: h.visit && { id: h.visit.id, x: h.visit.x, z: h.visit.z }, quest: h.quest } : null; });
+      beat('in the ' + zone + ', a save writes where she stands', st?.visit?.id === zone && Math.hypot(st.visit.x - at.x, st.visit.z - at.z) < 2, st);
+      await pg.goto(BASE + '?q=0&sim=4', { waitUntil: 'load' });
+      await pg.waitForFunction(() => window.__ready && window.__G?.save, null, { timeout: 240000 });
+      await pg.click('#screen'); await pg.waitForSelector('#m-cont', { timeout: 60000 }); await pg.waitForTimeout(600);
+      const label = await ev(() => document.getElementById('m-cont').textContent);
+      await pg.click('#m-cont');
+      await pg.waitForFunction(() => window.__G?.zone && window.__G.mode === 'play' && window.__G.player && !document.getElementById('fade').classList.contains('on'), null, { timeout: 300000 });
+      await pg.waitForTimeout(1500);
+      const w = await ev(() => { const G = window.__G; return { zone: G.zone.id, x: G.player.x, z: G.player.z, F: { fold1: !!G.hero.flags.fold1, crack1: !!G.hero.flags.crack1 } }; });
+      beat('Continue (' + label.replace(/\s+/g, ' ').trim().slice(0, 40) + ') wakes her in the ' + zone + ' where she was', w.zone === zone && Math.hypot(w.x - at.x, w.z - at.z) < 3, { at, w });
+      return w;
+    };
+    const w1 = await one('folds', 'auto=folds&lvl=50&flags=' + F8 + ',call9,lids9,fold1&quest=58&q=0&nopacks', 'hut');
+    beat('the Folds as she left them (the first great fire held)', w1.F.fold1, w1.F);
+    const w2 = await one('burrows', 'auto=burrows&lvl=50&flags=' + F8 + ',call9,lids9,fold1,fold2,fold3,lameRest,crack1&quest=61&q=0&nopacks', 'crack');
+    beat('the Burrows as she left them (the first crack lidded)', w2.F.crack1, w2.F);
+  }
 };
 try { await T[name](); } catch (e) { beat('ran to its end', false, { error: String(e).slice(0, 400) }); }
 const fatal = await ev(() => document.querySelector('#fatal')?.textContent || '').catch(() => '');
