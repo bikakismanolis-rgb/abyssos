@@ -195,6 +195,10 @@ function hurtHero(src, amount, o) {
   if (s.legs.has('stoneborn') && p.hp < p.hpMax * 0.5) amount *= 0.8;
   // Blacksoles: fire on the ground (a blow that carries a burn) a third less, nearly
   if (o.burn > 0 && s.legs.has('blacksoles')) amount *= 0.7;
+  // Scaleskin (Act IX): a tenth less, always; and +40% armour for 2 s after a dodge (player.js sets buffs.scale)
+  if (s.legs.has('scaleskin')) amount *= p.buffs.scale > 0 ? 0.78 : 0.9;
+  // Act IX: a Pilferer's touch takes 3% of her gold (most 400) and it runs for its hole (world9 'thief9')
+  if (src?.def?.thief && !src.stolen && !src.dead && !o.dot) emit('thief9', src);
   // Seen by the dead (a Lampless alarm, Ivar's lantern): +15%
   if (p.buffs.seen > 0) amount *= 1.15;
   // Act VI: no boss blow takes more than 11% of her life at once (the act's rule, no blow over 12% of max life: the

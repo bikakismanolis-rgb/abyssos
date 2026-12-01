@@ -559,7 +559,7 @@ function ambient(dt, cx, cz) {
   let rate = k === 'forest' ? 0.06 : k === 'town' ? 0.05 : k === 'snow' ? 0.012 : k === 'halls' ? 0.07 : k === 'weep' ? 0.07 : k === 'weepAutumn' ? 0.045 : k === 'heart' || k === 'heartAutumn' ? 0.08
     : k === 'ashfall' ? 0.022 : k === 'ashfieldStars' ? 0.16 : k === 'ashfieldDawn' ? 0.07 : k === 'forge' ? 0.045 : k === 'forgeCold' ? 0.08
       : k === 'coast' ? 0.028 : k === 'coastFrozen' ? 0.03 : k === 'farlight' ? 0.034 : k === 'blizzard' ? 0.0045
-        : k === 'drained' ? 0.045 : k === 'bottom' ? 0.055 : k === 'thaw' ? 0.05 : k === 'melt' ? 0.07 : k === 'tinder' ? 0.04 : k === 'vigil' ? 0.11 : k === 'vigilDark' ? 0.075 : 0.09;
+        : k === 'drained' ? 0.045 : k === 'bottom' ? 0.055 : k === 'thaw' ? 0.05 : k === 'melt' ? 0.07 : k === 'tinder' ? 0.04 : k === 'vigil' ? 0.11 : k === 'vigilDark' ? 0.075 : k === 'folds' ? 0.016 : k === 'burrows' ? 0.07 : k === 'burrowsDark' ? 0.1 : 0.09;
   // (Act VI's: half as many on quality 0)
   if (FX.q < 1 && AMB6.has(k)) rate *= 2;
   while (FX.ambAcc > rate) {
@@ -580,6 +580,19 @@ function ambient(dt, cx, cz) {
       if (q < 0.62) P({ add: false, x, y: rr(0.3, 2.8), z: z + 3, vx: rr(-0.25, 0.25), vy: rr(-0.1, 0.12), vz: rr(-1.5, -0.7) * (0.6 + g), life: rr(3, 5.5), size: rr(0.07, 0.12), size1: 0.06, color: Math.random() < 0.6 ? 0xfaf0c8 : 0x8a6c34, alpha: 0.95, alpha1: 0 });
       else if (q < 0.8) P({ leaf: true, x, y: rr(0.5, 2.2), z: z + 4, vx: rr(-0.3, 0.3), vy: rr(-0.35, 0.1), vz: rr(-2.0, -1.1) * (0.6 + g), life: rr(3, 5), size: rr(0.22, 0.34), size1: 0.24, color: Math.random() < 0.5 ? 0xf0dc98 : 0x94742e, alpha: 1, alpha1: 0 });
       else P({ add: false, x, y: rr(0.15, 0.5), z: z + 5, vx: rr(-0.2, 0.2), vy: 0.03, vz: rr(-2.4, -1.3) * g, life: rr(2, 3.5), size: rr(1.2, 1.8), size1: rr(3, 4.2), color: 0xe4d6ac, alpha: 0.17 * g, alpha1: 0 });
+    } else if (k === 'folds') {
+      // (Act IX, the Winter Folds at night: snow coming down slow and nearly straight, no wind (the twelve nights are still),
+      // the flakes a warm white where the fires light them; a low cold haze in the hollows)
+      if (Math.random() < 0.95) P({ add: false, x, y: rr(4, 9), z, vx: rr(-0.15, 0.15), vy: rr(-1.0, -0.6), vz: rr(-0.1, 0.2), life: rr(6, 10), size: rr(0.05, 0.1), size1: 0.06, color: Math.random() < 0.7 ? 0xfaf2ec : 0xffe6d0, alpha: 0.9, alpha1: 0 });
+      else P({ add: false, x, y: rr(0.2, 0.6), z, vx: rr(-0.1, 0.1), vy: 0, vz: rr(-0.1, 0.1), life: rr(6, 9), size: 2.4, size1: 3.8, color: 0x8a8090, alpha: 0.08, alpha1: 0 });
+    } else if (k === 'burrows') {
+      // (the Burrows while the cracks are open: gold motes rising slow in the warm air out of the deep, a warm haze)
+      if (Math.random() < 0.75) P({ x, y: rr(0, 2.5), z, vx: rr(-0.05, 0.05), vy: rr(0.1, 0.3), vz: rr(-0.05, 0.05), life: rr(4, 7), size: rr(0.03, 0.06), size1: 0.02, color: 0xffe0a0, color1: 0xffb050, alpha: 0.85, alpha1: 0 });
+      else P({ add: false, x, y: rr(0.6, 1.6), z, vx: rr(-0.05, 0.05), vy: 0, vz: rr(-0.05, 0.05), life: rr(5, 8), size: 2.2, size1: 3.2, color: 0x8a6a38, alpha: 0.08, alpha1: 0 });
+    } else if (k === 'burrowsDark') {
+      // (a lidded cave: dust settling in the dark, a little straw; nothing glows)
+      if (Math.random() < 0.8) P({ add: false, x, y: rr(0.5, 3.5), z, vx: rr(-0.03, 0.03), vy: rr(-0.08, -0.02), vz: rr(-0.03, 0.03), life: rr(5, 8), size: rr(0.03, 0.05), size1: 0.03, color: 0x6a5a48, alpha: 0.6, alpha1: 0 });
+      else P({ add: false, x, y: rr(0.2, 0.6), z, vx: rr(-0.03, 0.03), vy: 0, vz: rr(-0.03, 0.03), life: rr(6, 9), size: 2.6, size1: 4, color: 0x0a0806, alpha: 0.12, alpha1: 0 });
     } else if (k === 'vigil') {
       // (the Vigil House by day, the Yard and a hall let into daylight: a little dust turning slowly in still air, pale in
       // the sun; the wind does not come in here)

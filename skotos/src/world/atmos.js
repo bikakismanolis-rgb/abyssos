@@ -88,6 +88,16 @@ ATMOS.tarnGold = { ...ATMOS.tarn, moon: 0xffd49a, moonI: 1.7, sky: 0xe8c8a0 };
 // leaf litter and cobble, its plaster pale)
 ATMOS.townMorning = { ...ATMOS.town, fog: 0xa8b8c4, density: 0.012, sky: 0xc4d8ee, ground: 0x5a5440, hemi: 1.15, moon: 0xffe8c4, moonI: 2.0, exposure: 1.0, heroI: 0, sun: [-20, 20, 8], day: true };
 ATMOS.townDusk = { ...ATMOS.town, fog: 0xb09a84, density: 0.013, sky: 0xe8c8a0, ground: 0x4a3c30, hemi: 1.0, moon: 0xffc888, moonI: 1.8, exposure: 1.0, heroI: 0, sun: [-26, 13, 6], day: true };
+// Act IX (docs/act9-design.md, The look): a warm night. The Winter Folds under a moonless sky with snow coming down:
+// the sky a dark warm violet-grey, the moon weak and lilac, the fog close and dark; the light that matters is fire (the
+// hero's warm pool, the woken hearths, the lit doorways). The dawn at the last crow: grey-rose. The Burrows: gold while
+// the cracks of Pherousa's fire are open, black-brown once lidded (world9 dark9 mixes the two by the hero's cave)
+ATMOS.folds = { fog: 0x0e0b10, density: 0.024, sky: 0x342e40, ground: 0x141218, hemi: 0.42, moon: 0x9a90b4, moonI: 0.38, exposure: 1.15, heroI: 22, heroRange: 12, zoom: 1.05, heroColor: 0xffb878 };
+ATMOS.foldsFight = { ...ATMOS.folds, zoom: 1.2 };
+ATMOS.foldsDawn = { ...ATMOS.folds, fog: 0x3a3038, density: 0.016, sky: 0xb89aa8, ground: 0x3a3434, hemi: 1.0, moon: 0xffd0c0, moonI: 1.2, exposure: 1.15, heroI: 12 };
+ATMOS.burrows = { fog: 0x2a1c0a, density: 0.03, sky: 0x8a6a30, ground: 0x24180c, hemi: 0.6, moon: 0xffd890, moonI: 0.5, exposure: 1.3, heroI: 22, heroRange: 12, zoom: 1, heroColor: 0xffd0a0 };
+ATMOS.burrowsDark = { fog: 0x050403, density: 0.04, sky: 0x2a2018, ground: 0x0c0806, hemi: 0.22, moon: 0x806040, moonI: 0, exposure: 1.3, heroI: 30, heroRange: 13, zoom: 1, heroColor: 0xffc890 };
+ATMOS.burrowsFight = { ...ATMOS.burrows, zoom: 1.2 };
 // an atmosphere between a and b (k 0-1): colours in linear light, numbers straight (world.js eases with it)
 const _ca = new THREE.Color(), _cb = new THREE.Color();
 export function mixAtmos(a, b, k) {

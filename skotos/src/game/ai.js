@@ -131,6 +131,10 @@ export function updateActors(dt) {
     let speed = 0;
     if (a.rising > 0) a.rising -= dt;
     else if (a.status.freeze > 0 || a.status.stun > 0) { if (a.state === 'song') songBreak(a); a.state = HELD.has(a.state) ? 'chase' : a.state; if (a.lurk && (a.state === 'surface' || a.state === 'lunge')) { a.state = 'up'; a.lurk.upT = 3; killTele(a.lurk.arrow); } a.interrupted = true; if (a.tele) { killTele(a.tele); a.tele = null; } }
+    // Act IX: counting spilt seed (world9 seeds9): sat down, open to blows (x1.3), until it has counted
+    else if (a.counting > 0) speed = countTick(a, dt);
+    // Act IX: running for its hole at a rooster's crow, or a Pilferer off with her gold (world9 scatter)
+    else if (a.fleeHole) speed = holeTick(a, dt);
     else if (a.pet) speed = petAI(a, dt);
     // (the Skuas scatter their own way: up and away, skua)
     else if (a.status.fear > 0 && !a.def.lightShy && !a.def.shadeShy) { if (a.def.heavy) a.interrupted = true; speed = flee(a, dt, pl); }
@@ -141,7 +145,9 @@ export function updateActors(dt) {
     // Act VI: the names falling, a listening Faded stands face up (listens)
     else if (a.listenT > 0) { a.listenT -= dt; a.state = HELD.has(a.state) ? 'chase' : a.state; if (a.tele) { killTele(a.tele); a.tele = null; } }
     else {
-      speed = (AI[a.def.ai] || AI.melee)(a, dt, pl, d);
+      // (Act IX: in a raid, a καλικάντζαρος sent for the hearth goes for it unless she is at its side: world9 raids)
+      if (a.snuffAt && d > 3.2) speed = hearthRun9(a, dt);
+      else speed = (AI[a.def.ai] || AI.melee)(a, dt, pl, d);
       // no affix from what cannot be struck yet: a rootling still underground, an archer in the trees, a Rootwarden asleep,
       // an Ember Tick on her back, an Ashwing on the wing
       if (a.affixes.length && !(a.under && a.def.burst) && !a.hidden && !a.cling && !a.airborne && !(a.def.ai === 'rooted' && !a.awake)) elite(a, dt, pl, d);
@@ -1929,6 +1935,31 @@ const SHRIEK = new Map();
 
 // (a hazard that Dazes a foe asks by the bus: forge.js's slide, Act VII)
 on('dazeFoe', (a, t) => { if (a && !a.dead && !a.removed) { if (a.def?.snowOnly && a.under) wormUp(a, false); daze(a, t); } });
+// ---------- Act IX: the καλικάντζαροι (docs/act9-contract.md §6-7) ----------
+// counting spilt seed: sat down where it stood, no move and no blow, open to blows (x1.3, world9 SEEDS9.k); «ένα», «δύο»
+// float up over it by turns. A blow does not stop the counting
+function countTick(a, dt) {
+  a.counting -= dt; a.dmgTaken = 1.3; a.state = 'counting'; a.move = null; a.dash = null;
+  if (a.tele) { killTele(a.tele); a.tele = null; }
+  if (!a.countPose) { a.countPose = true; a.avatar?.play('idle', 0.35, { loop: true }); }
+  if ((a.countT = (a.countT || 0) - dt) <= 0) { a.countT = 0.75; const n = a.countN = (a.countN || 0) + 1; number(a.x, headH(a) + 0.35, a.z, t(n % 2 ? 'seeds9.one' : 'seeds9.two'), 'text', '#f0d070'); }
+  if (a.counting <= 0) { a.counting = 0; a.dmgTaken = null; a.countPose = false; a.state = 'chase'; a.cd = Math.max(a.cd, 0.3); a.avatar?.anim.stop?.(0.2); }
+  return 0;
+}
+// running for its hole (a rooster's crow, a Pilferer with gold): there, or out of time, it goes under (world9 'kalikUnder')
+function holeTick(a, dt) {
+  const h = a.fleeHole; h.t -= dt;
+  if (a.tele) { killTele(a.tele); a.tele = null; }
+  if (Math.hypot(h.x - a.x, h.z - a.z) < 0.9 || h.t <= 0) { a.fleeHole = null; emit('kalikUnder', a); return 0; }
+  return seek(a, h.x, h.z, a.speed * 1.25, dt);
+}
+// sent for the hearth in a raid: it runs there and crouches at it (world9 fills the snuff bar while it is there)
+function hearthRun9(a, dt) {
+  const s = a.snuffAt, d = Math.hypot(s.x - a.x, s.z - a.z);
+  if (a.tele) { killTele(a.tele); a.tele = null; }
+  if (d < 1.4) { a.state = 'snuff'; a.rot = angleTo(a.x, a.z, s.x, s.z); if (a.avatar && a.avatar.anim.actName !== 'attack') a.avatar.play('attack', 0.6, { loop: true }); return 0; }
+  return seek(a, s.x, s.z, a.speed, dt);
+}
 // knocked senseless by a wall, a standing stone or sap: open to every blow (x1.5) for t seconds
 function daze(a, t) {
   a.dazed = Math.max(a.dazed || 0, t); a.dmgTaken = 1.5; a.dazeLast = t;
@@ -5933,7 +5964,7 @@ function dryWalk(a, dt) {
 }
 // something loud within a sleeper's hearing (def.wake.loud metres) wakes it: it comes at the noise
 function loudWakes(x, z) {
-  if (!G.zone?.act7 || NET.mode === 'guest') return;
+  if (!(G.zone?.act7 || G.zone?.act9) || NET.mode === 'guest') return;
   for (const a of G.actors) { const W = a.def?.wake; if (!a.dormant || a.dead || !W?.loud || a.wakeIn != null || Math.hypot(a.x - x, a.z - z) > W.loud) continue; a.wakeIn = rand.range(0.05, 0.3); tally(a, 'loudWake'); }
 }
 on('loud', (x, z) => loudWakes(x, z));

@@ -35,7 +35,11 @@ const STORY_TEARS = ['planting', 'sorrow', 'breaking'];
 const tearsSeen = () => STORY_TEARS.filter((id) => G.hero.flags['tear_' + id]).length;
 const wallsDown = () => [0, 1, 2].filter((i) => G.hero.flags['thorn' + i]).length;
 export function questText() {
-  const q = Math.min(G.hero.quest, 55), F = G.hero.flags;
+  const q = Math.min(G.hero.quest, 63), F = G.hero.flags;
+  // Act IX: the great fires held and the cracks lidded, counted; the Great Crack bare at the Stoicheio's floor
+  if (q === 58) return t('q.58', [1, 2, 3].filter((i) => F['fold' + i]).length);
+  if (q === 61) return t('q.61', [1, 2, 3].filter((i) => F['crack' + i]).length);
+  if (q === 62) return t(G.great9Bare ? 'q.62b' : 'q.62');
   // Act VIII: the three fires counted
   if (q === 49) return t('q.49', [1, 2, 3].filter((i) => F['ember' + i]).length);
   if (q === 52) return t('q.52', [1, 2, 3].filter((i) => F['bank' + i]).length);

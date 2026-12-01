@@ -242,6 +242,20 @@ export const MONSTERS = {
   // Order's: slideShare % of his life and a daze, so his own furrows are the hero's weapon.
   aithon: { model: 'aithon', hp: 2000, dmg: 2.3, speed: 6.2, radius: 1.4, ai: 'aithon', reach: 4.6, atk: 'smash', atkTime: 1.6, flesh: 'flesh', xp: 320, boss: true, big: true, spare: true, sfx: 'hart', slideShare: 9, slideDaze: 4, look: { scale: 1.35, tint: 0x2a2018, tintAmt: 0.75, rim: 0xffffff, rimI: 0.45 } },
   hillWolf: { model: 'warg', hp: 1.1, dmg: 0.9, speed: 6.6, radius: 0.65, ai: 'pounce', reach: 1.6, atk: 'bite', atkTime: 1.1, flesh: 'flesh', xp: 1.6, sfx: 'wolf', heavy: 'longPounce', wake: { d: 5, clip: 'hit', sleep: 'die', loud: 12, sfx: 'wolfHowl', t: 0.9, speed: 1 }, look: { scale: 1.15, tint: 0x8a7a66, tintAmt: 0.5 } },
+  // Act IX (docs/act9-contract.md §5): the καλικάντζαροι on the shared goblin, wolf and troll, in soot-black shaggy coats
+  // with a warm rim so they read on snow at night. `counts`: spilt seed sits them down to count (world9 seeds9, ai.js
+  // countTick); `snuffs`: in a raid it runs for the hearth (world9 raids); `wake`: asleep in a lidded cave of the Burrows
+  // (world9 layDown9), woken by the sleepers' rule
+  kalik: { model: 'goblin', hp: 1.3, dmg: 1.05, speed: 5.0, radius: 0.45, ai: 'melee', reach: 1.4, atk: 'stab', atkTime: 0.85, flesh: 'flesh', xp: 1.8, weapon: 'dagger', style: 'sword', hunch: 0.3, sfx: 'goblin', counts: true, snuffs: true, wake: { d: 3.5, clip: 'hit', sleep: 'die', loud: 9, sfx: 'goblin', t: 0.8, speed: 1 }, look: { tint: 0x16120e, tintAmt: 0.9, rim: 0xffb070, rimI: 0.3 } },
+  kalikSling: { model: 'goblinArcher', hp: 0.8, dmg: 0.95, speed: 4.4, radius: 0.45, ai: 'ranged', reach: 11, atk: 'shoot', atkTime: 1.6, flesh: 'flesh', xp: 1.6, weapon: 'crossbow', style: 'bow', hunch: 0.25, proj: 'arrow', sfx: 'goblin', counts: true, wake: { d: 3.5, clip: 'hit', sleep: 'die', loud: 9, sfx: 'goblin', t: 0.8, speed: 1 }, look: { tint: 0x16120e, tintAmt: 0.9, rim: 0xffb070, rimI: 0.3 } },
+  kalikSoot: { model: 'goblinShaman', hp: 0.9, dmg: 0.9, speed: 4.0, radius: 0.45, ai: 'caster', reach: 10, atk: 'cast', atkTime: 2.2, flesh: 'flesh', xp: 2.2, weapon: 'staffSkull', style: 'staff', hunch: 0.3, proj: 'hex', sfx: 'goblin', counts: true, snuffs: true, soot: true, wake: { d: 3.5, clip: 'hit', sleep: 'die', loud: 9, sfx: 'goblin', t: 0.8, speed: 1 }, look: { tint: 0x0e0c0a, tintAmt: 1.0, rim: 0xff9a50, rimI: 0.35 } },
+  kalikThief: { model: 'goblin', hp: 0.6, dmg: 0.5, speed: 6.2, radius: 0.4, ai: 'melee', reach: 1.3, atk: 'stab', atkTime: 0.8, flesh: 'flesh', xp: 1.4, weapon: 'dagger', style: 'sword', hunch: 0.35, sfx: 'goblin', counts: true, thief: true, wake: { d: 3.5, clip: 'hit', sleep: 'die', loud: 9, sfx: 'goblin', t: 0.8, speed: 1 }, look: { scale: 0.75, tint: 0x16120e, tintAmt: 0.9, rim: 0xffd890, rimI: 0.5 } },
+  lykokantz: { model: 'warg', hp: 1.6, dmg: 1.2, speed: 6.0, radius: 0.65, ai: 'pounce', reach: 1.6, atk: 'bite', atkTime: 1.1, flesh: 'flesh', xp: 2.0, sfx: 'wolf', counts: true, wake: { d: 4, clip: 'hit', sleep: 'die', loud: 10, sfx: 'wolfHowl', t: 0.9, speed: 1 }, look: { scale: 1.15, tint: 0x0c0a0a, tintAmt: 0.85, rim: 0xff4020, rimI: 0.35 } },
+  kalikBig: { model: 'troll', hp: 5.0, dmg: 2.2, speed: 3.6, radius: 1.05, ai: 'brute', reach: 2.8, atk: 'smash', atkTime: 2.1, flesh: 'flesh', xp: 8, weapon: 'club', style: 'heavy', hunch: 0.25, sfx: 'troll', big: true, counts: true, wake: { d: 4, clip: 'hit', sleep: 'die', loud: 10, sfx: 'trollRoar', t: 1.2, speed: 1 }, look: { scale: 0.95, tint: 0x141010, tintAmt: 0.9, rim: 0xffb070, rimI: 0.3 } },
+  serpeto: { model: 'deepworm', hp: 2.0, dmg: 1.2, speed: 3.6, radius: 0.7, ai: 'burrow', reach: 2.2, atk: 'bite', atkTime: 1.4, flesh: 'chitin', xp: 2.6, sfx: 'worm', proj: 'acid', look: { scale: 0.7, tint: 0x3a3630, tintAmt: 0.8, rim: 0xffd890, rimI: 0.3 } },
+  // the act's two bosses (§9-10), neither killed: the Lame One dives into the Great Hole at dawn, the Stoicheio sleeps
+  lame: { model: 'troll', hp: 2200, dmg: 2.2, speed: 5.0, radius: 1.3, ai: 'lame', reach: 3.6, atk: 'smash', atkTime: 1.6, flesh: 'flesh', xp: 360, boss: true, big: true, spare: true, weapon: 'hammer', wlook: { len: 1.3, head: 0x4a4a50, wood: 0x5a4632 }, style: 'heavy', hunch: 0.3, sfx: 'troll', look: { scale: 1.5, tint: 0x14100c, tintAmt: 1.0, rim: 0xffb070, rimI: 0.45 } },
+  stoicheio: { model: 'deepworm', hp: 2400, dmg: 2.3, speed: 5.2, radius: 1.8, ai: 'stoicheio', reach: 5, atk: 'bite', atkTime: 1.5, flesh: 'chitin', xp: 400, boss: true, big: true, spare: true, sfx: 'worm', look: { scale: 4.2, tint: 0x3a3630, tintAmt: 0.8, rim: 0xffd890, rimI: 0.4 } },
   // (the Act VII goblins: the shared goblin in a dark coat with a pale edge, so it reads on mid-tone ground in daylight)
   looter: { model: 'goblin', hp: 0.55, dmg: 0.7, speed: 4.6, radius: 0.45, ai: 'melee', reach: 1.4, atk: 'stab', atkTime: 0.9, flesh: 'flesh', xp: 1, weapon: 'dagger', style: 'sword', hunch: 0.25, sfx: 'goblin', look: { tint: 0x1c2214, tintAmt: 0.8, rim: 0xd8e0c0, rimI: 0.3 } },
   goblinMarksman: { model: 'goblinArcher', hp: 0.6, dmg: 0.7, speed: 4.0, radius: 0.45, ai: 'ranged', reach: 12, atk: 'shoot', atkTime: 1.6, flesh: 'flesh', xp: 1.5, weapon: 'crossbow', style: 'bow', hunch: 0.2, proj: 'arrow', sfx: 'goblin', heavy: 'aimedBolt', aimEvery: 3, look: { tint: 0x1c2214, tintAmt: 0.8, rim: 0xd8e0c0, rimI: 0.3 } },
@@ -373,6 +387,15 @@ export const PACKS = {
   orderRoad: [['wakeful', 3], ['drover', 0.7], ['wakefulBow', 1.2], ['waker', 0.6]],
   vigil: [['wakeful', 3], ['wakefulBow', 1.6], ['waker', 1], ['drover', 0.5]],
   ragnaCall: [['wakeful', 1]],
+  // Act IX (docs/act9-contract.md §5)
+  folds: [['kalik', 4], ['kalikSling', 1.5], ['kalikSoot', 0.6], ['kalikThief', 0.4]],
+  foldsWolves: [['lykokantz', 1], ['kalik', 0.6]],
+  foldsBig: [['kalik', 3], ['kalikBig', 0.6], ['kalikSling', 1]],
+  raid: [['kalik', 4], ['kalikThief', 0.5], ['kalikSoot', 0.6]],
+  burrows: [['kalik', 3], ['kalikSling', 1.3], ['kalikSoot', 0.8], ['kalikBig', 0.4]],
+  burrowsDeep: [['serpeto', 1], ['kalik', 1.5]],
+  lameCall: [['kalik', 1], ['kalikThief', 0.25]],
+  brood: [['serpeto', 1]],
   choughs: [['chough', 1]],
   den: [['denBear', 1], ['hillWolf', 2]],
   shoreDen: [['denBear', 1], ['hillWolf', 2]],
@@ -449,6 +472,12 @@ export const BOONS = {
     { id: 'ashlid', icon: 'shield', stats: { lifePct: 12, armorPct: 12 } },
     { id: 'smallfire', icon: 'flame', stats: { dmgPct: 10, area: 12 } },
     { id: 'morning', icon: 'star', stats: { cdr: 8, resRegen: 15 } }
+  ],
+  // Act IX («Οι δώδεκα νύχτες»): x1.25 with the Twelve Fires (twelve9, stats.js)
+  9: [
+    { id: 'log12', icon: 'shield', stats: { lifePct: 12, regen: 15 } },
+    { id: 'crow', icon: 'flame', stats: { dmgPct: 10, move: 6 } },
+    { id: 'darkhole', icon: 'star', stats: { armorPct: 14, cdr: 6 } }
   ]
 };
 export const UNBOUND = 1.5;
@@ -552,10 +581,14 @@ export const LEGENDARIES = [
   // +10% move speed. The Vigil Ring: after 4 s without striking, her next blow is a certain critical (the pause pays);
   // +25% critical damage (stats.js, combat.js)
   { id: 'blacksoles', base: 'boots', cls: null, v: 0.3, drop: false },
-  { id: 'vigilRing', base: 'ring', cls: null, v: 4, drop: false }
+  { id: 'vigilRing', base: 'ring', cls: null, v: 4, drop: false },
+  // Act IX's two (docs/act9-contract.md §12), each from its boss's first fall. The Sieve: a daze, a freeze or a count she
+  // causes lasts 1 s longer; +15% damage to the dazed. Scaleskin: -10% damage taken; after a dodge, +40% armour for 2 s
+  { id: 'sieve', base: 'amulet', cls: null, v: 1, drop: false },
+  { id: 'scaleskin', base: 'chest', cls: null, v: 0.1, drop: false }
 ];
 // a boss's first kill drops its own legendary (combat.js kill: by its def's legKey, else its kind)
-export const LEG_FROM = { tower: 'skerryShell', skotos: 'einarLantern', ketos: 'ketosLure', shade: 'shadeRing', kallisto: 'kallistoClaw', kelados: 'mountainHeart', aithon: 'blacksoles', ragna: 'vigilRing' };
+export const LEG_FROM = { tower: 'skerryShell', skotos: 'einarLantern', ketos: 'ketosLure', shade: 'shadeRing', kallisto: 'kallistoClaw', kelados: 'mountainHeart', aithon: 'blacksoles', ragna: 'vigilRing', lame: 'sieve', stoicheio: 'scaleskin' };
 // the act's hazard row for a rule Acts V, VI and VII share (ZONES is world's: the act number is the caller's)
 // Act VIII's rows: Act VII's (the Burn reads slide, slideFoe, slideElite), its creatures' life and blows raised after the
 // first balance pass (docs/act8-briefs/reports/stageD.md: the Order's packs fell in a second or two to a hero at 52)
@@ -566,10 +599,12 @@ export const RAGNA_DMG = [1, 1, 1, 1, 0.6, 0.55];
 // her life on top of DIFFS' bossHp: on Skotos 12 runs of the warden class left her standing at 900 s in six (the ranger
 // and the mage 7-8 minutes); her moves keep a melee hero walking more than any other boss (v26-balance.md, section 5)
 export const RAGNA_HP = [1, 1, 1, 1, 1, 0.8];
-export const HAZ_ACT = { 5: HAZ5, 6: HAZ6, 7: HAZ7, 8: HAZ8 };
+// Act IX's rows: Act VIII's, its creatures' life x1.15 and blows x1.12 (docs/act9-contract.md §1, first pass)
+export const HAZ9 = HAZ8.map((r) => ({ ...r, hp: +(r.hp * 1.15).toFixed(2), dmg: +(r.dmg * 1.12).toFixed(2) }));
+export const HAZ_ACT = { 5: HAZ5, 6: HAZ6, 7: HAZ7, 8: HAZ8, 9: HAZ9 };
 export const actHaz = (act, diff) => { const H = HAZ_ACT[act] || HAZ5; return H[diff ?? 1] || H[1]; };
 // a zone object's own act for those rows (world.js sets z.act5 / z.act6 / z.act7 as it dresses the zone), 0 before Act V
-export const zoneAct = (z) => (z?.act8 ? 8 : z?.act7 ? 7 : z?.act6 ? 6 : z?.act5 ? 5 : 0);
+export const zoneAct = (z) => (z?.act9 ? 9 : z?.act8 ? 8 : z?.act7 ? 7 : z?.act6 ? 6 : z?.act5 ? 5 : 0);
 export const POTION = { cd: 18, heal: 0.6 };
 export const INV_SIZE = 32;
 export const STASH_SIZE = 48;

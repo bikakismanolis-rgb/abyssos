@@ -1198,6 +1198,21 @@ export const GROUND7 = ['thaw', 'tarn'];
 // code-made meadow read as straw-gold stubble (hueA); B: the code-made gravel as dry earth (hueB); P: the trail, the
 // road's pale dust (hueP); W: the code-made crag. No water, no thaw slot.
 export const ACT8 = new Set(['tinder', 'vigil']);
+// Act IX (docs/act9-contract.md §3-4): night. 'folds', the Winter Folds: the rime pack's snow (down to the deep's snow and
+// the boot leaf litter faked white), its trodden snow for the paths, the sea-cliff greyed and lifted to winter granite;
+// a warm tint (the fires' light is what the snow gives back, never the coast's blue-white). 'burrows': the deep pack's
+// cave floor and slabs, its cave wall on the steep faces, warm
+export const ACT9 = new Set(['folds', 'burrows']);
+function ground9(type) {
+  if (type === 'burrows') {
+    const A = lay4('deep/cave', 'cave', 'dslab', 'mud'), W = lay4('deep/cavewall', 'cavewall', 'dwall', 'wall');
+    return { A, B: lay4('deep/dslab', 'dslab', 'mud'), P: lay4('deep/cave', 'cave', 'trail'), W: W || undefined, s: [2.8, 2.6, 2.4], r: [0.9, 0.8, 0.85], ns: 1.1, tint: 0xc8b8a4, dual: [1, 0], ws: 2.8, sat: 0.8, hueP: [1.18, 1.14, 1.08] };
+  }
+  const A = lay4('rime/snow', 'snow', 'leaves'), own = A === 'rime/snow', snowy = own || A === 'snow';
+  const trod = lay4('rime/snowTrod', 'snow', 'trail'), W = lay4('rime/seaCliff', 'cliff', 'wall');
+  return { A, B: trod, P: trod, W: W || undefined, s: [3.2, trod === 'rime/snowTrod' ? 3.4 : 4.6, trod === 'rime/snowTrod' ? 2.6 : 4.6], r: [0.6, 0.85, 0.85], ns: 1.5, tint: own ? 0xcfc2b4 : 0xc0b4a8, dual: [1, 0], ws: 5.6, sat: own ? 0.7 : snowy ? 0.6 : 0.3,
+    hueW: W === 'rime/seaCliff' ? [1.6, 1.58, 1.62] : null, hueP: [1.04, 1.0, 0.96], fake: !snowy, glint: true };
+}
 function ground8(type) {
   const co = { mobile: R.mobile };
   const A = codeLayer('meadow', co) || lay4('leaves'), own = A === 'melt/meadow';
@@ -1520,7 +1535,7 @@ function buildGround(L, group) {
     for (let c = 0; c < w * h; c++) if (!(far && (L.ice[c] || L.sea?.[c] || pit(c) || sealedF(c)))) for (let k = 0; k < 6; k++) keep.push(ix[c * 6 + k]);
     geo.setIndex(keep);
   }
-  const cfg = GROUND[L.type] || (ACT7.has(L.type) ? ground7(L.type, L.mode) : ACT8.has(L.type) ? ground8(L.type) : act5 ? ground5(L.type) : act6 ? ground6(L.type) : act4 ? ground4(L.type) : GROUND.forest);
+  const cfg = GROUND[L.type] || (ACT7.has(L.type) ? ground7(L.type, L.mode) : ACT8.has(L.type) ? ground8(L.type) : ACT9.has(L.type) ? ground9(L.type) : act5 ? ground5(L.type) : act6 ? ground6(L.type) : act4 ? ground4(L.type) : GROUND.forest);
   if (act5) cfg.frozen = L.mode === 'frozen';
   // (Act V: the ice windows' centres, the corner each 2 x 2 window's cells share: the ground cuts the round hole, G_WIN)
   if (act5 && L.window) { const wins = []; for (let z = 0; z < h - 1; z++) for (let x = 0; x < w - 1; x++) if (L.window[z * w + x] && L.window[z * w + x + 1] && L.window[(z + 1) * w + x] && L.window[(z + 1) * w + x + 1] && !(x > 0 && L.window[z * w + x - 1]) && !(z > 0 && L.window[(z - 1) * w + x])) wins.push(x + 1, z + 1); cfg.wins = wins.slice(0, 16); }

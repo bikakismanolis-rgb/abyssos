@@ -52,7 +52,9 @@ const ACT_FILES = {
   // golem, the Snow-worm, the Choughs on the skua (the rest stand on boot bodies: wolf, goblin, troll, spider)
   act7: ['bear', 'golem', 'worm', 'skua'],
   // Act VIII: Aithon stands on the elk (the Order's people are a people set, not creatures)
-  act8: ['elk']
+  act8: ['elk'],
+  // Act IX: the Stoicheio and its brood on the deep worm (the καλικάντζαροι, the wolfkin and the Shag stand on boot bodies)
+  act9: ['worm']
 };
 const loads = {};
 function loadFile(n) {
