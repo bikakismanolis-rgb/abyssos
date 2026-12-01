@@ -2597,7 +2597,7 @@ function lameHop(a, pl, more) {
   a.avatar?.play('attack2', 0.9); Audio.sfx('trollRoar', { x: a.x, z: a.z, vol: 0.4 });
   return { t: 1.0, leap: true, noFace: true, fn() {
     explosion(f.x, f.z, 3.5, 0xd8d0c8, { smoke: 0xe8e4e0, shake: 0.5 }); Audio.sfx('slam', { x: f.x, z: f.z });
-    for (const p of heroes()) if (!p.dead && Math.hypot(p.x - f.x, p.z - f.z) < 3.5 + (p.radius || 0.5) * 0.5) hitHero(a, p, 1.35, { target: p, push: 6 });
+    for (const p of heroes()) if (!p.dead && Math.hypot(p.x - f.x, p.z - f.z) < 3.5 + (p.radius || 0.5) * 0.5) hitHero(a, p, 1.25, { target: p, push: 6 });
     tally(a, 'hop');
   }, after: 0.55, chain: more > 0, chainFn: (b, p2) => lameHop(b, p2, more - 1) };
 }
@@ -2671,7 +2671,7 @@ const STOICHEIO = {
       return { t: 1.6, noFace: true, fn() {
         for (const c of cones) killTele(c);
         explosion(a.x, a.z, 7, 0x8a7a60, { smoke: 0x4a4036, shake: 0.5 }); Audio.sfx('slam', { x: a.x, z: a.z });
-        for (const p of heroes()) { if (p.dead) continue; const d = Math.hypot(p.x - a.x, p.z - a.z); if (d < 7 + (p.radius || 0.5) * 0.5 && Math.abs(angleDiff(gap, angleTo(a.x, a.z, p.x, p.z))) > half) hitHero(a, p, 1.6, { target: p, push: 7 }); }
+        for (const p of heroes()) { if (p.dead) continue; const d = Math.hypot(p.x - a.x, p.z - a.z); if (d < 7 + (p.radius || 0.5) * 0.5 && Math.abs(angleDiff(gap, angleTo(a.x, a.z, p.x, p.z))) > half) hitHero(a, p, 1.45, { target: p, push: 7 }); }
         tally(a, 'coil');
       }, after: 0.7 };
     } },
@@ -2710,7 +2710,7 @@ function stoiRise(a) {
   return { t: 1.1, noFace: true, fn() {
     a.x = f.x; a.z = f.z; a.hidden = false; a.invuln = 0; a.under9 = false; emit('stoicheioUnder', a, false);
     explosion(f.x, f.z, 3.5, 0x8a7a60, { smoke: 0x4a4036, shake: 0.6 }); Audio.sfx('slam', { x: f.x, z: f.z }); a.avatar?.play('attack', 1);
-    for (const p of heroes()) if (!p.dead && Math.hypot(p.x - f.x, p.z - f.z) < 3.5 + (p.radius || 0.5) * 0.5) hitHero(a, p, 1.4, { target: p, push: 8 });
+    for (const p of heroes()) if (!p.dead && Math.hypot(p.x - f.x, p.z - f.z) < 3.5 + (p.radius || 0.5) * 0.5) hitHero(a, p, 1.3, { target: p, push: 8 });
     tally(a, 'rise');
   }, after: 0.8 };
 }

@@ -51,7 +51,29 @@ tools/coop.mjs act9`: pass. `check-act8.mjs 60`: still 0 faults (gen.js's town l
 
 ## Balance (the bot, Warden difficulty, three runs a cell)
 
-(filled in below once the campaign has run)
+Three passes, 90 runs (`docs/act9-briefs/balance/plan1-3.json`, `runs1-3.jsonl`): level 55 at the Folds and the Lame
+One, 57 at the Burrows and the Stoicheio, Mastery 6 / 8, gear four levels behind, every earlier boss's legendary, no
+Names. A boss run ends at its rest; the bot wakes a ready rooster 6 s after it is ready, lids a side crack every 25 s and
+the Great Crack 6 s after the Stoicheio's floor.
+
+- **Pass 1** (the contract's first numbers): the Lame One far too gentle (lowest life 73-91%), the Stoicheio right
+  (35-80%) but one blow at 20%; the zones light (packs 1.4-1.7 s for the ranged classes, lowest life near 90%), as Act
+  VIII's were.
+- **Pass 2** (the Lame One's blows 2.2 → 2.7, the Coil x1.6 → x1.45, `HAZ9` life x1.35 and blows x1.25 over Act VIII):
+  the Lame One too hard (the mage down to 4%, a blow of 22%), a warden at 21% in the Folds.
+- **Pass 3, what stands** (the Lame One's blows 2.5 and his Hop x1.35 → x1.25, the Rise x1.4 → x1.3, `HAZ9` blows x1.18):
+
+| where | warden | ranger | mage |
+|---|---|---|---|
+| the Lame One | 155 s, lowest 34% | 97 s, lowest 73% | 114 s, lowest 38% |
+| the Stoicheio | 210 s, lowest 78% (worst 35%) | 133 s, 85% | 141 s, 81% (worst 32%) |
+| a pack in the Folds | 9.4 s, lowest 75% | 2.0 s, 95% | 2.1 s, 84% |
+| a pack in the Burrows (pass 2) | 5.3 s, 87% | 3.4 s, 88% | 1.9 s, 79% |
+
+No death in any run on Warden. The biggest single blow: 17% at the Lame One, 18-21% at the Stoicheio (one mage run at
+21%: the rule is "never over 20%", so the Stoicheio's Venom or Rise may want a last trim). The ranged classes still clear
+the zones' packs in about 2 s (Act VIII's were 1-3 s): under Act VII's 8-14 s band, the same open item as Act VIII's.
+**Not run:** the other five difficulties, co-op parties, the raids (the bot fights packs and bosses, not a raid).
 
 ## Not done, known
 
