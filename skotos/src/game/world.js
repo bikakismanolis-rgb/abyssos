@@ -717,7 +717,7 @@ function act3Zone(z) {
 }
 // a fallen boss's tree keeps the memory of the fight: touched, it lets an amber echo of the boss rise to be fought again
 // (story.js 'echo'); like the small Tears, once a day
-const ECHO_PROMPT = { aithon: 'echo.aithon', ragna: 'echo.ragna', kallisto: 'echo.kallisto', kelados: 'echo.kelados', silverhorn: 'echo.hart', amaranthe: 'echo.lady', ivar: 'echo.ivar', karthax: 'echo.karthax', tower: 'echo.tower', skotos: 'echo.skotos', ketos: 'echo.ketos', shade1: 'echo.shade' };
+const ECHO_PROMPT = { lame: 'echo.lame', stoicheio: 'echo.stoicheio', aithon: 'echo.aithon', ragna: 'echo.ragna', kallisto: 'echo.kallisto', kelados: 'echo.kelados', silverhorn: 'echo.hart', amaranthe: 'echo.lady', ivar: 'echo.ivar', karthax: 'echo.karthax', tower: 'echo.tower', skotos: 'echo.skotos', ketos: 'echo.ketos', shade1: 'echo.shade' };
 export function echoAt(z, boss, x, zz) {
   const it = { kind: 'echo', boss, x, z: zz, r: 2.8, prompt: ECHO_PROMPT[boss] };
   it.use = () => emit('echo', it, z);

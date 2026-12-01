@@ -113,6 +113,8 @@ export function damage(src, target, amount, o = {}) {
     // rooted in bark, a resistance: some states take less (more is the vulnerability rule's, actHit)
     if (target.dmgTaken != null && target.dmgTaken < 1) amount *= target.dmgTaken;
     if (target.resist != null) amount *= target.resist;
+    // the Sieve (Act IX): +15% on a foe she has dazed, stunned or set counting
+    if (fromHero && !target.prop && G.stats?.legs?.has('sieve') && (target.dazed > 0 || target.counting > 0 || target.status?.stun > 0)) amount *= 1.15;
     if (target.prop) amount = target.hp;
     amount = Math.max(1, Math.round(amount));
     target.hp -= amount;
@@ -140,8 +142,10 @@ export function damage(src, target, amount, o = {}) {
     }
     // Act V: a Hull-louse curls into a ball at half its life or under any area blow; a hard knock bowls the ball (ai.js)
     if (def.curl && target.hp > 0) curlHit(target, o, dx / l, dz / l, fromHero);
-    if (o.stun && !target.boss) target.status.stun = Math.max(target.status.stun, o.stun);
-    if (o.freeze) { target.status.freeze = Math.max(target.status.freeze, target.boss ? o.freeze * 0.3 : o.freeze); }
+    // (the Sieve: a stun or a freeze she lays lasts 1 s longer)
+    const sv = fromHero && G.stats?.legs?.has('sieve') ? 1 : 0;
+    if (o.stun && !target.boss) target.status.stun = Math.max(target.status.stun, o.stun + sv);
+    if (o.freeze) { target.status.freeze = Math.max(target.status.freeze, target.boss ? o.freeze * 0.3 : o.freeze + sv); }
     if (o.chill) { target.status.slow = Math.max(target.status.slow, o.chill); target.status.slowK = 0.4; }
     if (o.slow) { target.status.slow = Math.max(target.status.slow, o.slow.t); target.status.slowK = Math.max(target.status.slowK, o.slow.k); }
     if (o.fear && !target.boss) target.status.fear = Math.max(target.status.fear, o.fear);

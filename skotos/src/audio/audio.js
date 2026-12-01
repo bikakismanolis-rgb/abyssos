@@ -1999,6 +1999,23 @@ const SFX = {
     for (const [m, dt] of [[43, 0.1], [55, 0.2]]) tn(v, t + dt, { f: mf(m) * p, a: 0.3, pk: 0.14, d: 1.5 });
     v.wet(0.45);
   },
+  // Act IX: a cock's crow (a rooster at the end of a raid, at dawn): a rising glide, a held cry, a fall, twice the second
+  // time shorter; and a sack of seed spilling: a soft burst of grains on snow
+  crow(v, t, p) {
+    for (const [dt, f0, f1, d] of [[0, 520, 1250, 0.32], [0.36, 1250, 980, 0.5], [0.95, 600, 1200, 0.22], [1.2, 1200, 900, 0.34]]) {
+      const o = v.O('sawtooth', f0 * p, t + dt, t + dt + d + 0.05), bp = v.F('bandpass', 1500 * p, 3), e = v.G(0);
+      o.frequency.linearRampToValueAtTime(f1 * p, t + dt + d * 0.7);
+      e.gain.setValueAtTime(0, t + dt); e.gain.linearRampToValueAtTime(0.16, t + dt + 0.03); e.gain.linearRampToValueAtTime(0.1, t + dt + d * 0.8); e.gain.linearRampToValueAtTime(0, t + dt + d);
+      o.connect(bp); bp.connect(e); e.connect(v.out);
+    }
+    v.wet(0.5);
+  },
+  seedSpill(v, t, p) {
+    nb(v, t, { k: 'w', f: 2400 * p, fp: 5200 * p, fe: 1800 * p, q: 0.8, a: 0.3, pk: 0.02, d: 0.6 });
+    const s = v.N('w', t, t + 0.9), bp = v.F('bandpass', 3800 * p, 1.4), e = v.G(0);
+    spikes(e.gain, t + 0.02, 0.8, 50, 0.35, 0.004, 1.6);
+    s.connect(bp); bp.connect(e); e.connect(v.out);
+  },
   // the Call: a horn's open fifth from the hearth, answered a second after it ends, far off and quieter; callAnswer is
   // one more answer (a second and a third Name said)
   callHorn(v, t, p, pp) {
@@ -3518,6 +3535,90 @@ const THEMES = {
       const tn3 = tones(S.ch, 45, 64);
       INS.ost(nv(th), t, tn3[[0, 1, 2, 1, 0, 2][i] % tn3.length], S.sd * 0.9, 0.1, { br: 6 });
       if (ph >= 1) { if (i === 0) INS.taiko(nv(th), t, 0.42, { f: 62, dec: 0.9 }); else if (i === 2 || i === 4) handDrum(nv(th), t, 0.2, i === 4); }
+    },
+  },
+
+  // ---------- Act IX ----------
+  // the Winter Folds: 3/4 at 72 bpm, E minor. A winter lullaby at night: a music box's tune over slow strings, one soft
+  // drum on the bar; a high glass now and then like a spark from a chimney. In a fight a low string figure and a drum
+  // fill in. A great fire held to the crow (MOOD.hearth): the hearth motif, rising.
+  folds: {
+    bpm: 72, beats: 3, sub: 2, bpc: 2, gain: 1.6, order: [0], scale: [4, 6, 7, 9, 11, 0, 2],
+    progs: [['Em', 'C', 'G', 'D'], ['Em', 'Am', 'Em', 'B'], ['C', 'G', 'Am', 'Em'], ['Em', 'D', 'C', 'Em']],
+    bar(S) {
+      const { th, t, bd, ch, sd } = S, st = th.st;
+      if (S.nc) { st.pv = voicing(ch, 52, 67, st.pv, 3); INS.strings(nv(th), t, st.pv, bd * 1.9, { vel: 0.1, att: 0.9, rel: 1.6, cut: 1400, wet: 0.55 }); }
+      if (S.bar % 4 === 1 && th.prog) phrase(th, t, genMelody([0, 1, 2, 3].map((k) => chordOf(th.prog[k])), 3, S.d.scale, 76, 91, 83, 0.16), bd / 3, { vel: 0.07, wet: 0.65 });
+      if (MOOD.hearth) { MOOD.hearth = 0; hearthMotif(th, t, sd * 2, { major: false, vel: 0.15, bright: 900 }); }
+    },
+    step(S) {
+      const { th, i, t, lvl } = S;
+      if (i === 0) handDrum(nv(th), t, 0.12);
+      if (chance(0.08)) glass(nv(th), t, pick(tones(S.ch, 79, 95)), rand(0.03, 0.05));
+      if (lvl > 0.3) { if (i === 2 || i === 4) handDrum(nv(th), t, 0.16 * lvl, true); if (i % 2 === 0) INS.ost(nv(th), t, bassNote(S.ch, 40), S.sd * 1.8, 0.09 * lvl, { br: 5 }); }
+      if (lvl > 0.6 && i === 0) INS.taiko(nv(th), t, 0.26 * lvl, { f: 64, dec: 1.0 });
+    },
+  },
+  // the Burrows: 56 bpm, no beat, A Phrygian, low. A home under the mountain: a drone, a deep bell on each chord, glass
+  // notes like the gold motes rising out of the cracks; in a fight a slow string and a far drum.
+  burrows: {
+    bpm: 56, beats: 4, sub: 2, bpc: 2, gain: 2.7, order: [0], scale: [9, 10, 0, 2, 4, 5, 7],
+    progs: [['Am', 'Bb', 'Am', 'Gm'], ['Am', 'Dm', 'Bb', 'Am'], ['Dm', 'Bb', 'Am', 'Am']],
+    bar(S) {
+      const { th, t, ch, bd } = S, r = bassNote(ch, 45);
+      if (S.nc) { INS.bell(nv(th), t, r, { vel: 0.11, dec: 8, wet: 0.85 }); INS.brass(nv(th), t, [r - 12, r - 5], bd * 1.9, { vel: 0.17, att: 0.8, rel: 1.4, bright: 420, wet: 0.55 }); }
+      else INS.brass(nv(th), t, [bassNote(ch, 45) - 12], bd * 0.95, { vel: 0.1, att: 0.6, rel: 1.0, bright: 380, wet: 0.5 });
+    },
+    step(S) {
+      const { th, t, lvl } = S;
+      if (chance(0.12)) glass(nv(th), t, pick(scaleTones(S.d.scale, 69, 88)), rand(0.035, 0.055));
+      if (lvl > 0.3 && S.i % 4 === 0) INS.ost(nv(th), t, bassNote(S.ch, 45), S.sd * 3, 0.09 * lvl, { br: 4 });
+      if (lvl > 0.5 && S.i === 0) INS.taiko(nv(th), t, 0.3 * lvl, { f: 58, dec: 1.3 });
+    },
+  },
+  // the Lame One: 6/8 at 138 bpm (sub 3), D minor. Mischief, not menace: a plucked jig that limps (a beat short on the
+  // fourth), hand drums, brass stabs from his second phase. When he runs at dawn (MOOD.rest): the drums stop and the rest
+  // motif plays alone.
+  lame: {
+    bpm: 138, beats: 2, sub: 3, gain: 1.25, int: 'always', order: [0], scale: [2, 4, 5, 7, 9, 10, 0],
+    progs: [['Dm', 'A', 'Dm', 'C'], ['Dm', 'Gm', 'A', 'Dm'], ['F', 'C', 'A', 'Dm']],
+    bar(S) {
+      const { th, t, bd, ch } = S, r = bassNote(ch, 38), ph = MOOD.phase;
+      if (MOOD.rest) return;
+      INS.pluck(nv(th), t, r, { vel: 0.22, dec: 1.2, bright: 3, saw: 0.4 });
+      if (ph >= 1) INS.brass(nv(th), t, [r + 12, r + 19], bd * 0.4, { vel: 0.2, att: 0.05, rel: 0.3, bright: 1200, wet: 0.35 });
+      if (S.bar % 4 === 2 && th.prog) phrase(th, t, genMelody([ch, ch], 2, S.d.scale, 69, 86, 76, 0.2), bd / 6, { vel: 0.09, wet: 0.4 });
+    },
+    step(S) {
+      const { th, i, t } = S, st = th.st, ph = MOOD.phase;
+      if (MOOD.rest) { if (!st.sat && i === 0) { st.sat = true; handDrum(nv(th), t, 0.3); restMotif(() => nv(th), t + S.sd * 3, S.sd * 4, { vel: 0.2 }); } return; }
+      st.sat = false;
+      const tn = tones(S.ch, 57, 74), seq = [0, 2, 1, 2, null, 1];
+      if (seq[i] != null) INS.pluck(nv(th), t + rand(0, 0.008), tn[seq[i] % tn.length], { vel: rand(0.08, 0.11), dec: 0.8, bright: 5, saw: 0.3, wet: 0.3 });
+      if (i === 0) handDrum(nv(th), t, 0.28); else if (i === 3) handDrum(nv(th), t, 0.18, true);
+      if (ph >= 2 && (i === 2 || i === 5)) handDrum(nv(th), t, 0.14, true);
+    },
+  },
+  // the Stoicheio: 4/4 at 92 bpm, C Phrygian. Something very old and very large that should be asleep: a heavy drum on
+  // one and three, low horns, a slow string that coils up and down. When it sleeps (MOOD.rest): one low bell and the
+  // rest motif, alone.
+  stoicheio: {
+    bpm: 92, beats: 4, sub: 2, gain: 1.3, int: 'always', order: [0], scale: [0, 1, 3, 5, 7, 8, 10],
+    progs: [['Cm', 'Db', 'Cm', 'Bbm'], ['Cm', 'Fm', 'Db', 'Cm'], ['Fm', 'Db', 'Bbm', 'Cm']],
+    bar(S) {
+      const { th, t, bd, ch } = S, r = bassNote(ch, 36);
+      if (MOOD.rest) return;
+      INS.brass(nv(th), t, [r, r + 7], bd * 0.95, { vel: 0.26, att: 0.2, rel: 0.8, bright: 700, wet: 0.45 });
+    },
+    step(S) {
+      const { th, i, t } = S, st = th.st, ph = MOOD.phase;
+      if (MOOD.rest) { if (!st.sat) { st.sat = true; INS.bell(nv(th), t, 48, { vel: 0.16, dec: 7, wet: 0.85 }); restMotif(() => nv(th), t + S.sd * 4, S.sd * 5, { vel: 0.2 }); } return; }
+      st.sat = false;
+      if (i === 0 || i === 4) INS.taiko(nv(th), t, 0.5, { f: 54, dec: 1.2 });
+      const tn = tones(S.ch, 43, 60);
+      INS.ost(nv(th), t, tn[[0, 1, 2, 3, 2, 1, 0, 1][i] % tn.length], S.sd * 0.95, 0.1, { br: 5 });
+      if (ph >= 1 && (i === 2 || i === 6)) handDrum(nv(th), t, 0.22, true);
+      if (ph >= 2 && i % 2 === 1) INS.taiko(nv(th), t, 0.22, { f: 70, dec: 0.5 });
     },
   },
 

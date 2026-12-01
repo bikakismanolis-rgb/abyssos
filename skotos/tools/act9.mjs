@@ -219,6 +219,82 @@ const T = {
     beat('lidded by hand, the dark comes back and it sleeps (stoicheioRest)', !!rest);
     await pg.waitForTimeout(3000); await pg.screenshot({ path: out + '/stoicheio-sleep.png' });
   }
+  ,
+  async play9() {
+    // the whole act with its story on, from Whitecliff after Act VIII to the act's panel and Halda's hammer at home
+    await pg.setViewportSize({ width: 960, height: 540 });
+    await open('auto=town&lvl=52&flags=' + F8 + '&quest=55&q=0&nopacks');
+    await ev(async () => { window.__C = await import('/src/game/combat.js'); window.__immortal = true; });
+    const W = (f, a, ms = 120000) => pg.waitForFunction(f, a, { timeout: ms }).then(() => true).catch(() => false);
+    const calm = () => W(() => window.__G.mode === 'play' && !window.__G.panel && !document.querySelector('#dialog:not([hidden])'), null, 60000);
+    beat('the hook in Whitecliff: the first snow, quest 56', await W(() => window.__G.hero.quest === 56));
+    await calm();
+    await ev(() => { const G = window.__G, it = G.zone.interact.find((i) => i.kind === 'npc' && i.npc === 'smith'); G.player.x = it.x + 1.5; G.player.z = it.z; it.use(); });
+    beat('Halda: her tools stolen, the twelve nights, her lids: quest 57', await W(() => window.__G.hero.quest === 57 && !!window.__G.hero.flags.lids9));
+    await calm();
+    await ev(() => window.__G.zone.interact.find((i) => i.to === 'folds').use());
+    beat('the Shepherds\' Path, the Winter Folds: quest 58', await W(() => window.__G.zone.id === 'folds' && window.__G.hero.quest === 58));
+    for (const k of [1, 2, 3]) {
+      await calm();
+      await ev((k) => { const G = window.__G, z = G.zone, it = z.act9.hearths.find((h) => h.great === k), p = z.map.nearestFloor(it.x + 1.4, it.z, 2); G.player.x = p.x; G.player.z = p.z; G.player.act = null; it.use(); }, k);
+      await W(() => !!window.__G.zone.act9.raid, null, 30000);
+      await ev(() => { const R = window.__G.zone.act9.raid; if (R) R.len = 10; });
+      for (let i = 0; i < 400 && !(await ev((k) => !!window.__G.hero.flags['fold' + k], k)); i++) {
+        await ev((k) => { const G = window.__G, z = G.zone, it = z.act9.hearths.find((h) => h.great === k); if (!z.act9.raid && !G.hero.flags['fold' + k] && !it.awake) { const p = z.map.nearestFloor(it.x + 1.4, it.z, 2); G.player.x = p.x; G.player.z = p.z; G.player.act = null; it.use(); } for (const a of G.actors) if (a.raid && !a.dead && Math.hypot(a.x - it.x, a.z - it.z) < 10) window.__C.kill(a, G.player); if (z.act9.raid && z.act9.raid.len > 10) z.act9.raid.len = 10; }, k);
+        await pg.waitForTimeout(300);
+      }
+      await pg.waitForTimeout(2500);
+    }
+    beat('the three great fires held till the crow: quest 59', await W(() => window.__G.hero.quest === 59, null, 30000), await ev(() => window.__G.hero.quest));
+    await calm();
+    await ev(() => { const G = window.__G, A = G.zone.L.spots.arena; G.player.x = A.x; G.player.z = A.z - 8; });
+    await W(() => !!window.__G.zone.boss?.awake, null, 60000);
+    for (let i = 0; i < 40 && !(await ev(() => !!window.__G.zone.boss?.floored)); i++) { await ev(() => { const G = window.__G, b = G.zone.boss; if (b && !b.dead) window.__C.damage(G.player, b, b.hpMax * 0.2, { pure: true }); }); await pg.waitForTimeout(500); }
+    beat('the Lame One brought to his floor: the third rooster', await W(() => !!window.__G.zone.act9.roosters.find((r) => r.k === 3)?.ready, null, 20000));
+    for (let i = 0; i < 80 && !(await ev(() => !!window.__G.hero.flags.lameRest)); i++) {
+      await ev(() => { const G = window.__G, z = G.zone, b = z.boss, it = z.act9.roosters.find((r) => r.k === 3), pl = G.player; pl.iframes = 3; if (b && !b.dead) b.dazed = Math.max(b.dazed || 0, 3); for (const m of G.actors) if (m.team === 'foe' && !m.boss && !m.prop && !m.dead) window.__C.kill(m, pl); if (!pl.act || pl.act.name !== 'touch') { const A = z.L.spots.arena, p = z.map.nearestFloor(it.x + (A.x - it.x) * 0.12, it.z + (A.z - it.z) * 0.12, 2); pl.x = p.x; pl.z = p.z; pl.act = null; it.use(); } });
+      await pg.waitForTimeout(500);
+    }
+    beat('the dawn: he dives into the Great Hole, quest 60', await W(() => !!window.__G.hero.flags.lameRest && window.__G.hero.quest === 60, null, 20000));
+    await pg.waitForTimeout(6000); await calm();
+    await ev(() => window.__G.zone.interact.find((i) => i.to === 'burrows').use());
+    beat('down the Great Hole into the Burrows: quest 61', await W(() => window.__G.zone.id === 'burrows' && window.__G.hero.quest === 61));
+    for (const k of [1, 2, 3]) {
+      await calm();
+      for (let i = 0; i < 80 && !(await ev((k) => !!window.__G.hero.flags['crack' + k], k)); i++) {
+        await ev((k) => { const G = window.__G, z = G.zone, it = z.act9.cracks.find((c) => c.k === k), pl = G.player; pl.iframes = 3; for (const m of G.actors) if (m.team === 'foe' && !m.prop && !m.dead && Math.hypot(m.x - pl.x, m.z - pl.z) < 9) window.__C.kill(m, pl); if (!pl.act || pl.act.name !== 'touch') { const p = z.map.nearestFloor(it.x, it.z + it.crack.len / 2 + 1.4, 2); pl.x = p.x; pl.z = p.z; pl.act = null; it.use(); } }, k);
+        await pg.waitForTimeout(500);
+      }
+      await pg.waitForTimeout(2500);
+    }
+    beat('three cracks lidded: quest 62', await W(() => window.__G.hero.quest === 62, null, 30000), await ev(() => window.__G.hero.quest));
+    await calm();
+    await ev(() => { const G = window.__G, A = G.zone.L.spots.arena; G.player.x = A.x; G.player.z = A.z - 9; });
+    await W(() => !!window.__G.zone.boss?.awake, null, 60000);
+    for (let i = 0; i < 40 && !(await ev(() => !!window.__G.zone.boss?.floored)); i++) { await ev(() => { const G = window.__G, b = G.zone.boss; if (b && !b.dead) { b.hidden = false; b.invuln = 0; window.__C.damage(G.player, b, b.hpMax * 0.2, { pure: true }); } }); await pg.waitForTimeout(500); }
+    beat('the Stoicheio at its floor: the Great Crack bare (62b)', await W(() => !window.__G.zone.act9.great.used, null, 20000), await ev(async () => (await import('/src/game/story.js')).questText()));
+    for (let i = 0; i < 80 && !(await ev(() => !!window.__G.hero.flags.stoicheioRest)); i++) {
+      await ev(() => { const G = window.__G, z = G.zone, b = z.boss, it = z.act9.great, pl = G.player; pl.iframes = 3; if (b && !b.dead) { b.dazed = Math.max(b.dazed || 0, 3); b.hidden = false; } for (const m of G.actors) if (m.team === 'foe' && !m.boss && !m.prop && !m.dead) window.__C.kill(m, pl); if (!pl.act || pl.act.name !== 'touch') { const p = z.map.nearestFloor(it.x, it.z - 1.5, 2); pl.x = p.x; pl.z = p.z; pl.act = null; it.use(); } });
+      await pg.waitForTimeout(500);
+    }
+    beat('the Great Crack lidded: it sleeps', await W(() => !!window.__G.hero.flags.stoicheioRest, null, 20000));
+    beat('the end: the host home, the Lame One asleep counting, the act closed, its panel shown', await W(() => window.__G.hero.quest === 63 && window.__G.hero.act9 >= 0 && window.__G.panel === 'act', null, 120000), await ev(() => ({ q: window.__G.hero.quest, act9: window.__G.hero.act9, panel: window.__G.panel })));
+    await pg.screenshot({ path: out + '/play9-end.png' });
+    const txt = await ev(() => document.querySelector('.act-h')?.textContent || '');
+    beat('the panel says Act IX', /IX/.test(txt), txt);
+    // the panel closed: the act's blessing is offered
+    await ev(() => document.querySelector('[data-a="close"]')?.click());
+    beat('the act\'s blessing is offered (three cards)', await W(() => window.__G.panel === 'boon' && document.querySelectorAll('.pcard.boon').length === 3, null, 30000));
+    await ev(() => document.querySelector('.pcard.boon')?.click());
+    await W(() => !window.__G.panel, null, 20000);
+    // home: Halda has her hammer back
+    await ev(() => window.__G.zone.interact.find((i) => i.kind === 'exit' && i.to === 'folds').use());
+    await W(() => window.__G.zone.id === 'folds', null, 90000); await pg.waitForTimeout(2000); await calm();
+    await ev(() => window.__G.zone.interact.find((i) => i.kind === 'exit' && i.to === 'town').use());
+    await W(() => window.__G.zone.id === 'town', null, 90000); await pg.waitForTimeout(2000); await calm();
+    await ev(() => { const G = window.__G, it = G.zone.interact.find((i) => i.kind === 'npc' && i.npc === 'smith'); G.player.x = it.x + 1.5; G.player.z = it.z; it.use(); });
+    beat('at home Halda takes her hammer back (home9)', await W(() => !!window.__G.hero.flags.home9, null, 60000));
+  }
 };
 try { await T[name](); } catch (e) { beat('ran to its end', false, { error: String(e).slice(0, 400) }); }
 const fatal = await ev(() => document.querySelector('#fatal')?.textContent || '').catch(() => '');

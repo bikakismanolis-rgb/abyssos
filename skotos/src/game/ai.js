@@ -1964,6 +1964,7 @@ function hearthRun9(a, dt) {
 }
 // knocked senseless by a wall, a standing stone or sap: open to every blow (x1.5) for t seconds
 function daze(a, t) {
+  if (G.stats?.legs?.has('sieve')) t += 1;
   a.dazed = Math.max(a.dazed || 0, t); a.dmgTaken = 1.5; a.dazeLast = t;
   a.dash = null; a.move = null; a.state = 'dazed'; killTele(a.tele); a.tele = null;
   const av = a.avatar;

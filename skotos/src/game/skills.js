@@ -459,6 +459,8 @@ export function dodge(ev) {
   if (pl.act && (pl.act.name === 'leap' || pl.act.name === 'vault' || pl.act.name === 'charge')) return;
   // dragged by the tongs, there is no rolling free
   if (pl.pull) return;
+  // Scaleskin (Act IX): +40% armour for 2 s after a dodge (combat.js hurtHero reads buffs.scale)
+  if (G.stats?.legs?.has('scaleskin')) pl.buffs.scale = 2;
   pl.act = null;
   // a dodge always breaks free of amber, and clears the build-up; it throws off any Ember Ticks (Act IV)
   freeHero();

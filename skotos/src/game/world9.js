@@ -20,6 +20,7 @@ import { sackMesh } from '../world/build9.js';
 import { rand, clamp } from '../core/util.js';
 import { N7call, N7rt, N7WHY } from './names7.js';
 import { dropGold } from './pickups.js';
+import { refreshStats } from './stats.js';
 
 const KALIK = new Set(['kalik', 'kalikSling', 'kalikSoot', 'kalikThief', 'lykokantz', 'kalikBig']);
 export const isKalik = (a) => !!a && KALIK.has(a.kind);
@@ -205,6 +206,8 @@ on('hearth9', (it, z) => {
     raidStart(z, it);
   });
 });
+// (co-op: a guest's finished touch on a banked hearth, done here on the host: net/coop.js 'u')
+on('hearth9do', (it, z) => { if (z?.act9 && G.zone === z && !it.awake && !z.act9.raid) raidStart(z, it); });
 function raidStart(z, it) {
   const len = it.great ? D9(RAID9.len) : RAID9.small;
   z.act9.raid = { it, t: 0, len, next: 0.6, snuff: 0, waves: 0, foes: [] };
@@ -258,7 +261,7 @@ function crow(z, R0) {
   if (it.great) emit('toast', t(n >= 3 ? 'raid9.all' : 'raid9.done', n), n >= 3 ? 'big' : 'quest');
   else emit('toast', t('raid9.small'), 'quest');
   if (first) later(1.4, () => emit('toast', t('q.twelve', tw), 'quest'));
-  if (first && tw >= 12 && !F.twelve9) { F.twelve9 = true; later(3.2, () => { emit('toast', t('q.twelveAll'), 'big'); Audio.sting?.('memory'); }); emit('twelve9'); }
+  if (first && tw >= 12 && !F.twelve9) { F.twelve9 = true; refreshStats(); later(3.2, () => { emit('toast', t('q.twelveAll'), 'big'); Audio.sting?.('memory'); }); emit('twelve9'); }
   writeSave();
   emit('raid9Crow', it, z, n);
 }
@@ -321,7 +324,7 @@ on('propBroken', (a) => {
   if (a.sack?.yard === -1) later(30, () => { if (G.zone === z && z.boss && !z.boss.dead && !G.hero.flags.lameRest) a.sack.a = makeSack(z, a.sack); });
 });
 export function seeds9(z, x, zz) {
-  const r = D9(SEEDS9.r), T = D9(SEEDS9.t);
+  const r = D9(SEEDS9.r), T = D9(SEEDS9.t) + (G.stats?.legs?.has('sieve') ? 1 : 0);
   Audio.sfx('seedSpill', { x, z: zz }); Audio.sfx('break', { x, z: zz, vol: 0.5 });
   ring(x, zz, r, 0xf0d070, 0.9);
   for (let i = 0; i < 70; i++) { const ang = Math.random() * 6.28, d = Math.sqrt(Math.random()) * r; P({ add: false, x: x + Math.sin(ang) * d, y: 0.06, z: zz + Math.cos(ang) * d, vx: 0, vy: 0, vz: 0, life: T, size: 0.07, size1: 0.06, color: Math.random() < 0.6 ? 0xf0d070 : 0xd8b050, alpha: 1, alpha1: 0.6 }); }
@@ -426,9 +429,20 @@ on('great9', (it, z) => {
 // the boss rests: the Lame One dives into the Great Hole at dawn; the Stoicheio sleeps round the Great Crack
 on('bossRest', (kind, a) => {
   const z = G.zone; if (!z?.act9 || a?.echo) return;
-  if (kind === 'lame') { const h = z.L.spots.greatHole; if (h && a) a.runHole = { x: h.x, z: h.z }; scatter(z, z.L.spots.arena.x, z.L.spots.arena.z, 60); setAtmosphere(ATMOS.foldsDawn); for (const it of z.act9.roosters) { it.used = true; it.ready = false; it.rooster.setAwake(false); } Audio.mood({ rest: 1 }); later(9, () => { Audio.mood({ rest: 0 }); }); }
-  if (kind === 'stoicheio') { z.act9.fightAtmos = false; Audio.mood({ rest: 1 }); later(10, () => { Audio.mood({ rest: 0 }); }); }
+  if (kind === 'lame') { const h = z.L.spots.greatHole; if (h && a) a.runHole = { x: h.x, z: h.z }; scatter(z, z.L.spots.arena.x, z.L.spots.arena.z, 60); setAtmosphere(ATMOS.foldsDawn); for (const it of z.act9.roosters) { it.used = true; it.ready = false; it.rooster.setAwake(false); } Audio.mood({ rest: 1 }); later(9, () => { Audio.mood({ rest: 0 }); if (G.zone?.id === 'folds') Audio.music('folds'); }); }
+  if (kind === 'stoicheio') { z.act9.fightAtmos = false; Audio.mood({ rest: 1 }); later(10, () => { Audio.mood({ rest: 0 }); if (G.zone?.id === 'burrows') Audio.music('burrows'); }); }
 });
+// (co-op, on a guest: what the host's snapshot says of the fights: the roosters ready, the side cracks lidded, the Great
+// Crack bare; a raid's hearth burning while it lasts)
+export function guest9(z, c9) {
+  if (!z?.act9) return;
+  const [rk, , rr, sl, gb] = c9;
+  for (const it of z.act9.hearths || []) if (it.k === rk && !it.awake) { const m = it.mesh; m?.userData.setLit?.(true); m?.userData.setRank?.(3); it.used = true; }
+  for (const it of z.act9.roosters || []) { const on = !!(rr & (1 << it.k)); if (on !== !!it.ready) { it.ready = on; it.used = !on; it.rooster.setAwake(on); } }
+  const up = G.actors.some((a) => a.kind === 'stoicheio' && !a.dead);
+  for (const it of z.act9.sides || []) { const on = !!(sl & (1 << it.k)); if (on && !it.lidded) { it.lidded = true; it.used = true; it.mesh?.userData.setLid?.(true); dropLight(z, 's9_' + it.k); } else if (!on && !it.lidded) it.used = !up; }
+  const g = z.act9.great; if (g) g.used = !gb;
+}
 // (co-op: the act as the host's flags have it, laid on this page's zone again: net/coop.js presenceAgain)
 export function act9Presence(z) {
   if (!z?.act9) return;
