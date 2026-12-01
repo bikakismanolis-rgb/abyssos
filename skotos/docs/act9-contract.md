@@ -66,7 +66,7 @@ night's own lighting, the hero's light and the fires).
   open snow: where packs come from at night); `S.pines` and rocks on the valley's rims.
 - `S.arena` (r 15) at the south end: the Great Fold, a ring of wall with two gaps (north, south), three roosters on posts
   in the wall (`S.roosters`, k 1-3, at 120°), two holes inside its rim (`S.arenaHoles`), two torches; `L.boss`.
-- `S.greatHole` beside the Great Fold's south gap: the exit to `burrows` (`exit.burrows`, locked `lameRun`).
+- `S.greatHole` beside the Great Fold's south gap: the exit to `burrows` (`exit.burrows`, locked `lameRest`).
 - `L.packs`: 14-18, tags `folds`, `foldsWolves`, `foldsBig`; none within 9 m of a hut's hearth.
 - Checks (`check-act9.mjs`): every hut's hearth, door, every sack, the camp, the arena and the Great Hole reachable from
   the camp; no hearth on a blocked cell; no pack inside a yard; every hole on open floor.
@@ -180,7 +180,7 @@ tintAmt: 1.0, rim: 0xffb070, rimI: 0.45 } }` (*first pass*). Name `mon.lame` «�
   breaks it). Its crow: his callers flee into the holes; he cowers 5 s (dazed, x1.3 taken). One woken a phase; an unwoken
   one waits.
 - **The floor:** blows cannot take him below 5%. There the third rooster wakes (toast `rooster9.dawn`); its crow is the
-  dawn (`ATMOS.foldsDawn`), he dives into the Great Hole: `lameRun` (saved), bus `bossRest('lame')`. After 25 s at the
+  dawn (`ATMOS.foldsDawn`), he dives into the Great Hole: `lameRest` (saved), bus `bossRest('lame')`. After 25 s at the
   floor he trips (a daze of 6 s every 12) so the touch can always be made.
 - **Co-op:** the hop on the hero farthest from his last target; a guest's touch on a rooster is done on the host.
 
@@ -211,7 +211,7 @@ rimI: 0.4 } }` (*first pass*). Name `mon.stoicheio` «Το Στοιχειό το
 | 57 | «Πάρε το Μονοπάτι των Βοσκών για τα Χειμαδιά» / "Take the Shepherds' Path to the Winter Folds" | `lids9` (Halda's word) |
 | 58 | «Ξύπνα τις φωτιές των τριών μεγάλων καλυβιών και κράτα τες ως το λάλημα ({0}/3)» / "Wake the fires of the three great huts and hold them till the cock crows ({0}/3)" | `fold1..3` |
 | 59 | «Βρες τον Κουτσό στο Μεγάλο Μαντρί» / "Find the Lame One in the Great Fold" | |
-| 60 | «Κατέβα από τη Μεγάλη Τρύπα στα Λαγούμια» / "Go down the Great Hole into the Burrows" | `lameRun` |
+| 60 | «Κατέβα από τη Μεγάλη Τρύπα στα Λαγούμια» / "Go down the Great Hole into the Burrows" | `lameRest` |
 | 61 | «Σκέπασε τις τρεις ρωγμές του φωτός ({0}/3)» / "Lid the three cracks of light ({0}/3)" | `crack1..3` |
 | 62 | «Στη Μεγάλη Ρωγμή: κοίμισε το Στοιχειό» (62b «Σκέπασε τη Μεγάλη Ρωγμή με τα χέρια σου») / "At the Great Crack: put the Stoicheio to sleep" (62b "Lid the Great Crack with your own hands") | `stoicheioRest` |
 | 63 | «Δώδεκα νύχτες, δώδεκα φύλακες, και μια σκοτεινή τρύπα για όσους κοιμούνται στο σκοτάδι» / "Twelve nights, twelve keepers, and a dark hole for those who sleep in the dark" | `act9` |

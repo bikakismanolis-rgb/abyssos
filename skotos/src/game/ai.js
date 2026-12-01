@@ -895,6 +895,8 @@ const AI = {
   kallisto: (a, dt, pl, d) => boss(a, dt, pl, d, KALLISTO),
   aithon: (a, dt, pl, d) => boss(a, dt, pl, d, AITHON),
   ragna: (a, dt, pl, d) => boss(a, dt, pl, d, RAGNA),
+  lame: (a, dt, pl, d) => boss(a, dt, pl, d, LAME),
+  stoicheio: (a, dt, pl, d) => boss(a, dt, pl, d, STOICHEIO),
   kelados: (a, dt, pl, d) => { keladosPre(a); return boss(a, dt, pl, d, KELADOS); },
   pet: null
 };
@@ -2504,6 +2506,227 @@ on('flame8', (it, z) => {
   const a = G.actors.find((b) => b.kind === 'ragna' && b.awake && !b.dead); if (!a) return;
   for (const m of alive(a.calls)) { m.hpFloor = 0; kill(m, G.player); }
   a.hpFloor = 0; a.dazed = 0; kill(a, G.player);
+});
+// ---------- Act IX: the Lame One, Captain of the Host (docs/act9-contract.md §9) ----------
+// He limps (a hop on his good leg: quick, then slow). His moves: the Hammer (Halda's, close), the Hop (a leap onto where
+// she stands; two in a row in his last phase), Soot (three pots that leave slowing pools), the Snuff from his second phase
+// (a cone of breath that puts out her light for 5 s and the fold's torches for 8), the Chimneys (his host out of the
+// fold's two holes). At 66% and 33% a rooster on the fold's wall wakes (world9 'lameRoosterReady'); its crow (a touch of
+// 1.5 s) makes him cower 5 s, open to blows, and his host flees. Blows cannot take him under a twentieth of his life:
+// there the third rooster wakes, and its crow is the dawn: he dives into the Great Hole (spare). After 25 s at the
+// floor he trips (a daze of 6 s every 12) so the touch can always be made. Spilt seed sits him down to count for 1.5 s.
+const lameFloor = (a) => a.hp <= a.hpMax * 0.0501;
+const LAME = {
+  name: 'lame', phases: [0.66, 0.33], wake: 14,
+  intro(a) {
+    emit('bossIntro', a); say('d.lame');
+    Audio.sfx('trollRoar'); Audio.sfx('bossRoar', { vol: 0.5 }); shake(0.4);
+    a.avatar?.play('warcry'); ring(a.x, a.z, 10, 0xffb070, 0.9);
+    a.speed0 = a.speed; a.hpFloor = a.hpMax * 0.05; a.floorT = 0; a.calls = []; a.roosters = 0; a.gaitT = 0;
+    a.mcd.hop = 3; a.mcd.soot = 5; a.mcd.chimney = 99; a.mcd.snuff = 99;
+  },
+  onPhase(a, ph) {
+    say(ph === 1 ? 'd.lame.p2' : 'd.lame.p3'); ring(a.x, a.z, 9, 0xffb070, 0.8);
+    if (ph >= 1 && a.roosters < ph) { a.roosters = ph; emit('lameRoosterReady', ph); later(1.6, inZone(a, () => say('d.lame.rooster'))); }
+    if (ph === 1) { a.mcd.chimney = 2; a.mcd.snuff = 4; }
+  },
+  tick(a, dt) {
+    a.gaitT += dt; a.speed = a.speed0 * ((a.gaitT % 0.8) < 0.35 ? 1.4 : 0.5);
+    if (lameFloor(a)) {
+      if (!a.floored) { a.floored = true; a.lockPhase = 2; if (a.roosters < 3) { a.roosters = 3; emit('lameRoosterReady', 3); } say('d.lame.floor'); emit('lameFloor', a); tally(a, 'floor'); }
+      a.floorT += dt;
+      if (a.floorT > 25 && (a.tripT = (a.tripT || 0) - dt) <= 0) { a.tripT = 12; a.dazed = 6; a.move = null; killTele(a.tele); a.tele = null; a.avatar?.play('hit', 0.3); tally(a, 'trip'); }
+    }
+    return null;
+  },
+  moves: [
+    { id: 'chimney', when: (a) => a.phase >= 1 && alive(a.calls).length < 4 && !lameFloor(a), phaseCd: [99, 20, 17], run(a) {
+      a.avatar?.play('warcry', 1); Audio.sfx('trollRoar', { x: a.x, z: a.z, vol: 0.6 });
+      return { t: 0.9, fn() {
+        const holes = G.zone.L.spots?.arenaHoles || [], n = heroes().length >= 3 ? 5 : 4;
+        a.calls = alive(a.calls);
+        for (let k = 0; k < n && a.calls.length < 6; k++) {
+          const h = holes[k % Math.max(1, holes.length)] || arena(a), f = G.zone.map.nearestFloor(h.x, h.z, 3); if (!f) continue;
+          const m = spawnMonster(k === n - 1 && Math.random() < 0.4 ? 'kalikThief' : 'kalik', f.x, f.z, { level: Math.max(1, a.level - 2) });
+          { const D = DIFFS[G.hero.diff] || DIFFS[1], kh = (D.bossHp ?? D.hp) / D.hp; m.hpMax *= kh; m.hp = m.hpMax; m.dmg *= D.bossDmg ?? 1; }
+          m.aggro = true; G.actors.push(m); a.calls.push(m); puff(f.x, 0.4, f.z, 8, 0xe8e4e0, 1, 1, 0.8);
+        }
+        tally(a, 'called');
+      }, after: 0.6 };
+    } },
+    { id: 'snuff', when: (a, d) => a.phase >= 1 && d < 10 && !lameFloor(a), phaseCd: [99, 16, 14], run(a, pl) {
+      const rot = a.rot = angleTo(a.x, a.z, pl.x, pl.z);
+      a.tele = teleCone(a.x, a.z, rot, 10, 0.52, 1.1, 0x6a6070); a.avatar?.play('warcry', 1.2);
+      return { t: 1.1, noFace: true, fn() {
+        Audio.sfx('wraithWail', { x: a.x, z: a.z, vol: 0.5 });
+        for (let i = 0; i < 26; i++) { const g = rot + rand.range(-0.5, 0.5), u = rand.range(1, 10); puff(a.x + Math.sin(g) * u, 1, a.z + Math.cos(g) * u, 1, 0x2a2628, 0.9, 1.2, 1); }
+        for (const p of heroes()) if (!p.dead && inCone(a.x, a.z, rot, 10, 0.52, p)) { hitHero(a, p, 0.8, { target: p }); if (p === G.player) emit('lameSnuff', 5); }
+        emit('lameTorches', 8); tally(a, 'snuff');
+      }, after: 0.6 };
+    } },
+    { id: 'hop', when: (a, d) => d > 5 && d < 18, phaseCd: [8, 7, 6], run: (a, pl) => lameHop(a, pl, a.phase >= 2 ? 1 : 0) },
+    { id: 'soot', when: (a, d) => d < 16, cd: 12, run(a, pl) {
+      a.avatar?.play('attack2', 1); Audio.sfx('swingHeavy', { x: a.x, z: a.z, vol: 0.6 });
+      const live = heroes().filter((p) => !p.dead);
+      const pts = [0, 1, 2].map((i) => { const tg = live[i % Math.max(1, live.length)] || pl; return i === 0 ? { x: tg.x, z: tg.z } : { x: tg.x + rand.range(-3.5, 3.5), z: tg.z + rand.range(-3.5, 3.5) }; });
+      for (const p of pts) teleCircle(p.x, p.z, 2.5, 1.0, 0x6a6070);
+      return { t: 1.0, fn() {
+        for (const q of pts) {
+          explosion(q.x, q.z, 2.5, 0x2a2628, { smoke: 0x1a1816, shake: 0.15 });
+          for (const p of heroes()) if (!p.dead && Math.hypot(p.x - q.x, p.z - q.z) < 2.5 + (p.radius || 0.5) * 0.5) hitHero(a, p, 0.9, { target: p });
+          sootPool(a, q.x, q.z);
+        }
+        tally(a, 'soot');
+      }, after: 0.5 };
+    } },
+    { id: 'hammer', basic: true, when: (a, d) => d < 4, cd: 1.6, run(a, pl) {
+      a.rot = angleTo(a.x, a.z, pl.x, pl.z);
+      a.tele = teleCone(a.x, a.z, a.rot, 4.0, 0.9, 0.6, 0xffb070);
+      a.avatar?.play('attack', 1, { hitIn: 0.6 });
+      return { t: 0.6, fn() { Audio.sfx('swingHeavy', { x: a.x, z: a.z }); if (meleeLands(a, pl, 4.0, 0.95)) hitHero(a, pl, 1.1, { push: 3 }); }, after: 0.45 };
+    } }
+  ]
+};
+// the hop: onto where she stands (a circle of 3.5 m, 1 s), then again once in his last phase; in co-op onto the hero
+// farthest from him
+function lameHop(a, pl, more) {
+  const tg = (NET.mode === 'host' ? heroes().filter((p) => !p.dead).sort((p, q) => Math.hypot(q.x - a.x, q.z - a.z) - Math.hypot(p.x - a.x, p.z - a.z))[0] : null) || pl;
+  const f = G.zone.map.nearestFloor(tg.x, tg.z, 3) || { x: tg.x, z: tg.z };
+  a.tele = teleCircle(f.x, f.z, 3.5, 1.0, 0xffb070); a.lx = a.x; a.lz = a.z; a.leapTo = { x: f.x, z: f.z };
+  a.avatar?.play('attack2', 0.9); Audio.sfx('trollRoar', { x: a.x, z: a.z, vol: 0.4 });
+  return { t: 1.0, leap: true, noFace: true, fn() {
+    explosion(f.x, f.z, 3.5, 0xd8d0c8, { smoke: 0xe8e4e0, shake: 0.5 }); Audio.sfx('slam', { x: f.x, z: f.z });
+    for (const p of heroes()) if (!p.dead && Math.hypot(p.x - f.x, p.z - f.z) < 3.5 + (p.radius || 0.5) * 0.5) hitHero(a, p, 1.35, { target: p, push: 6 });
+    tally(a, 'hop');
+  }, after: 0.55, chain: more > 0, chainFn: (b, p2) => lameHop(b, p2, more - 1) };
+}
+// a soot pool: 6 s, slows a hero in it by 30% (the slow laid again while she stands in it)
+function sootPool(a, x, z) {
+  const t0 = clock, z0 = G.zone;
+  for (let i = 0; i < 10; i++) P({ add: false, x: x + rand.range(-1.6, 1.6), y: 0.06, z: z + rand.range(-1.6, 1.6), life: 6, size: 0.9, size1: 1.1, color: 0x14110e, alpha: 0.6, alpha1: 0 });
+  const tick = () => { if (G.zone !== z0) return; for (const p of heroes()) if (!p.dead && p.status && Math.hypot(p.x - x, p.z - z) < 2.3) { p.status.slow = Math.max(p.status.slow || 0, 0.6); p.status.slowK = Math.max(p.status.slowK || 0, 0.3); } if (clock - t0 < 6) later(0.3, tick); };
+  later(0.3, tick);
+}
+// a rooster's crow (world9 'rooster9'): he cowers 5 s (dazed: open to blows); the third is the dawn and he runs
+on('lameCrow', (k) => {
+  if (NET.mode === 'guest') return;
+  const a = G.actors.find((b) => b.kind === 'lame' && b.awake && !b.dead); if (!a) return;
+  if (k === 3 || a.floored) { a.hpFloor = 0; a.dazed = 0; say('d.lame.run'); kill(a, G.player); return; }
+  a.dazed = Math.max(a.dazed || 0, 5); a.dmgTaken = 1.5; a.move = null; a.dash = null; killTele(a.tele); a.tele = null;
+  a.avatar?.play('hit', 0.6, { loop: true }); tally(a, 'cower');
+});
+// spilt seed at his feet: he counts (world9 seeds9)
+on('lameCounts', (a, sec) => { if (!a || a.dead || NET.mode === 'guest') return; a.dazed = Math.max(a.dazed || 0, sec); a.move = null; killTele(a.tele); a.tele = null; number(a.x, headH(a) + 0.4, a.z, t('seeds9.one') + '... ' + t('seeds9.two') + '...', 'text', '#f0d070'); tally(a, 'counted'); });
+
+// ---------- Act IX: the Stoicheio of the Mountain (docs/act9-contract.md §10) ----------
+// The mountain's guardian serpent, kept awake by the light of the cracks. Its moves: the Bite and the Tail (close), Venom
+// (a line that leaves three pools), the Rise (it sinks, untouchable, and comes up under her), the Coil from its second
+// phase (a ring of its body round it with one opening: stand in the gap or beyond it), its Brood in the last. While a side
+// crack is open it is quick; each lidded by hand (world9 'side9') slows it. Blows cannot take it under a twentieth: there
+// the Great Crack is bare to the hand, and lidded (world9 'great9') the dark comes back and it sleeps (spare). After 25 s
+// at the floor it lies drowsy (a daze of 6 s every 12).
+const stoiFloor = (a) => a.hp <= a.hpMax * 0.0501;
+const STOICHEIO = {
+  name: 'stoicheio', phases: [0.66, 0.33], wake: 15,
+  intro(a) {
+    emit('bossIntro', a); say('d.stoicheio');
+    Audio.sfx('wormRumble'); Audio.sfx('bossRoar', { vol: 0.5 }); shake(0.5);
+    a.avatar?.play('attack2'); ring(a.x, a.z, 11, 0xffd890, 0.9);
+    a.speed0 = a.speed; a.hpFloor = a.hpMax * 0.05; a.floorT = 0; a.lids = a.lids || 0; a.brood = [];
+    a.mcd.rise = 6; a.mcd.venom = 3; a.mcd.coil = 99; a.mcd.brood = 99;
+    emit('stoicheioWake', a);
+  },
+  onPhase(a, ph) { say(ph === 1 ? 'd.stoicheio.p2' : 'd.stoicheio.p3'); ring(a.x, a.z, 10, 0xffd890, 0.8); if (ph === 1) a.mcd.coil = 2; if (ph === 2) a.mcd.brood = 3; },
+  tick(a, dt) {
+    const n = a.lids || 0, open = 3 - n, f = (open > 0 ? 1 / 0.85 : 1) / Math.pow(1.12, n);
+    a.speed = a.speed0 * (open > 0 ? 1.15 : 1) * Math.pow(0.9, n);
+    for (const k in a.mcd) a.mcd[k] += dt * (1 - f);
+    if (stoiFloor(a)) {
+      if (!a.floored) { a.floored = true; a.lockPhase = 2; say('d.stoicheio.floor'); G.great9Bare = true; emit('stoicheioFloor', a); emit('quest'); tally(a, 'floor'); }
+      a.floorT += dt;
+      if (a.floorT > 25 && (a.nodT = (a.nodT || 0) - dt) <= 0) { a.nodT = 12; a.dazed = 6; a.move = null; killTele(a.tele); a.tele = null; a.avatar?.play('hit', 0.3); say('d.stoicheio.drowsy'); tally(a, 'drowsy'); }
+    }
+    return null;
+  },
+  moves: [
+    { id: 'brood', when: (a) => a.phase >= 2 && alive(a.brood).length < 3 && !stoiFloor(a), cd: 22, run(a) {
+      a.avatar?.play('attack2', 1); Audio.sfx('wormRumble', { x: a.x, z: a.z });
+      return { t: 0.8, fn() {
+        const c = arena(a); a.brood = alive(a.brood);
+        for (let k = 0; k < 2 && a.brood.length < 4; k++) {
+          const f = rimAt(c, arenaR(15) - 2.5, Math.random() * 6.28); if (!f) continue;
+          const m = spawnMonster('serpeto', f.x, f.z, { level: Math.max(1, a.level - 2) });
+          { const D = DIFFS[G.hero.diff] || DIFFS[1], kh = (D.bossHp ?? D.hp) / D.hp; m.hpMax *= kh; m.hp = m.hpMax; m.dmg *= D.bossDmg ?? 1; }
+          m.aggro = true; G.actors.push(m); a.brood.push(m); puff(f.x, 0.3, f.z, 8, 0x4a4036, 1, 1, 0.8);
+        }
+        tally(a, 'brood');
+      }, after: 0.5 };
+    } },
+    { id: 'coil', when: (a, d) => a.phase >= 1 && d < 9 && !stoiFloor(a), phaseCd: [99, 16, 13], run(a) {
+      // a ring of its body round it, 7 m, with one opening of 70 degrees toward a random side: four cones are the body
+      const gap = Math.random() * 6.28, half = 0.61, rest = (Math.PI * 2 - half * 2) / 4, cones = [];
+      for (let i = 0; i < 4; i++) cones.push(teleCone(a.x, a.z, gap + half + rest * (i + 0.5), 7, rest / 2 + 0.02, 1.6, 0xffc060));
+      a.avatar?.play('attack2', 0.8); Audio.sfx('wormRumble', { x: a.x, z: a.z });
+      return { t: 1.6, noFace: true, fn() {
+        for (const c of cones) killTele(c);
+        explosion(a.x, a.z, 7, 0x8a7a60, { smoke: 0x4a4036, shake: 0.5 }); Audio.sfx('slam', { x: a.x, z: a.z });
+        for (const p of heroes()) { if (p.dead) continue; const d = Math.hypot(p.x - a.x, p.z - a.z); if (d < 7 + (p.radius || 0.5) * 0.5 && Math.abs(angleDiff(gap, angleTo(a.x, a.z, p.x, p.z))) > half) hitHero(a, p, 1.6, { target: p, push: 7 }); }
+        tally(a, 'coil');
+      }, after: 0.7 };
+    } },
+    { id: 'rise', when: (a, d) => d > 4, phaseCd: [10, 8.5, 7], run(a) {
+      a.avatar?.play('hit', 0.6); Audio.sfx('wormRumble', { x: a.x, z: a.z }); puff(a.x, 0.3, a.z, 18, 0x4a4036, 2, 1.6, 1.2);
+      return { t: 0.6, noFace: true, fn() { a.hidden = true; a.invuln = 1e9; a.under9 = true; emit('stoicheioUnder', a, true); }, after: 0.6, chain: true, chainFn: (b) => stoiRise(b) };
+    } },
+    { id: 'venom', when: (a, d) => d > 3 && d < 16, phaseCd: [9, 8, 7], run(a, pl) {
+      const rot = a.rot = angleTo(a.x, a.z, pl.x, pl.z);
+      a.tele = teleLine(a.x, a.z, rot, 14, 2.4, 0.9, 0x90c040); a.avatar?.play('spit', 1);
+      return { t: 0.9, noFace: true, fn() {
+        Audio.sfx('spit', { x: a.x, z: a.z }); Audio.sfx('acid', { x: a.x, z: a.z, vol: 0.6 });
+        for (const p of heroes()) if (!p.dead && inLine(a.x, a.z, rot, 14, 2.4, p)) hitHero(a, p, 1.1, { target: p });
+        for (const u of [4.5, 8.5, 12.5]) { const x = a.x + Math.sin(rot) * u, z = a.z + Math.cos(rot) * u; if (G.zone.map.walkable(x, z)) venomPool(a, x, z); }
+        tally(a, 'venom');
+      }, after: 0.6 };
+    } },
+    { id: 'tail', when: (a, d) => d < 5.5, cd: 5, run(a, pl) {
+      a.rot = angleTo(a.x, a.z, pl.x, pl.z);
+      a.tele = teleCone(a.x, a.z, a.rot, 5.5, 1.3, 0.7, 0xffc060); a.avatar?.play('attack2', 1, { hitIn: 0.7 });
+      return { t: 0.7, fn() { Audio.sfx('swingHeavy', { x: a.x, z: a.z }); for (const p of heroes()) if (!p.dead && inCone(a.x, a.z, a.rot, 5.5, 1.3, p)) hitHero(a, p, 1.2, { target: p, push: 5 }); }, after: 0.5 };
+    } },
+    { id: 'bite', basic: true, when: (a, d) => d < 4.8, cd: 1.6, run(a, pl) {
+      a.rot = angleTo(a.x, a.z, pl.x, pl.z);
+      a.tele = teleCone(a.x, a.z, a.rot, 4.8, 0.8, 0.55, 0xffc060); a.avatar?.play('bite', 1, { hitIn: 0.55 });
+      return { t: 0.55, fn() { Audio.sfx('swingHeavy', { x: a.x, z: a.z }); if (meleeLands(a, pl, 4.8, 0.9)) hitHero(a, pl, 1.15, { push: 3 }); }, after: 0.45 };
+    } }
+  ]
+};
+// up under a living hero (a random one in co-op): a circle of 3.5 m for 1.1 s, then it bursts out there
+function stoiRise(a) {
+  const hs = heroes().filter((p) => !p.dead), tg = hs[Math.floor(Math.random() * hs.length)] || G.player;
+  const f = G.zone.map.nearestFloor(tg.x, tg.z, 3) || { x: tg.x, z: tg.z };
+  a.tele = teleCircle(f.x, f.z, 3.5, 1.1, 0xffc060);
+  for (let i = 0; i < 6; i++) later(i * 0.18, inZone(a, () => puff(f.x + rand.range(-1, 1), 0.2, f.z + rand.range(-1, 1), 3, 0x4a4036, 0.8, 0.6, 0.8)));
+  return { t: 1.1, noFace: true, fn() {
+    a.x = f.x; a.z = f.z; a.hidden = false; a.invuln = 0; a.under9 = false; emit('stoicheioUnder', a, false);
+    explosion(f.x, f.z, 3.5, 0x8a7a60, { smoke: 0x4a4036, shake: 0.6 }); Audio.sfx('slam', { x: f.x, z: f.z }); a.avatar?.play('attack', 1);
+    for (const p of heroes()) if (!p.dead && Math.hypot(p.x - f.x, p.z - f.z) < 3.5 + (p.radius || 0.5) * 0.5) hitHero(a, p, 1.4, { target: p, push: 8 });
+    tally(a, 'rise');
+  }, after: 0.8 };
+}
+// a venom pool: 5 s, an eighth of a blow each half second to a hero in it
+function venomPool(a, x, z) {
+  const t0 = clock, z0 = G.zone;
+  for (let i = 0; i < 8; i++) P({ add: false, x: x + rand.range(-1, 1), y: 0.08, z: z + rand.range(-1, 1), life: 5, size: 0.5, size1: 0.4, color: 0x7ab040, alpha: 0.5, alpha1: 0 });
+  const tick = () => { if (G.zone !== z0 || (a.dead && !a.awake)) return; for (const p of heroes()) if (!p.dead && Math.hypot(p.x - x, p.z - z) < 1.5) hitHero(a, p, 0.125, { target: p, dot: true }); if (clock - t0 < 5) later(0.5, tick); };
+  later(0.5, tick);
+}
+on('sideLidded', (k, n) => { const a = G.actors.find((b) => b.kind === 'stoicheio' && b.awake && !b.dead); if (!a) return; a.lids = n; tally(a, 'lid'); ring(a.x, a.z, 6, 0x403020, 0.8); });
+// the Great Crack lidded by hand: the dark, and it sleeps where it lies
+on('great9', (it, z) => {
+  if (z !== G.zone || NET.mode === 'guest') return;
+  const a = G.actors.find((b) => b.kind === 'stoicheio' && b.awake && !b.dead); if (!a) return;
+  for (const m of alive(a.brood)) { m.hpFloor = 0; kill(m, G.player); }
+  a.hidden = false; a.invuln = 0; a.hpFloor = 0; a.dazed = 0; G.great9Bare = false; kill(a, G.player);
 });
 // paw the ground behind a line that runs 4 m past the hero, then go: a wall or a stone dazes it, sap stops it dead
 function hartCharge(a, pl, wind, sp, last) {

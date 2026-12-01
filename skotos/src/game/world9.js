@@ -67,10 +67,10 @@ export function act9Zone(z) {
     // the Great Hole, there once the Lame One has dived into it
     const gh = S.greatHole;
     if (gh && !z.L.exits.some((e) => e.to === 'burrows')) {
-      const p = z.map.nearestFloor(gh.x, gh.z - 1.5, 3) || gh, e = { x: p.x, z: p.z, to: 'burrows', label: 'exit.burrows', locked: 'lameRun', act9: true };
+      const p = z.map.nearestFloor(gh.x, gh.z - 1.5, 3) || gh, e = { x: p.x, z: p.z, to: 'burrows', label: 'exit.burrows', locked: 'lameRest', act9: true };
       z.L.exits.push(e); z.interact.push({ kind: 'exit', to: e.to, x: e.x, z: e.z, r: 2.6, prompt: e.label, locked: e.locked, use: () => takeExit(z, e) });
     }
-    if (S.arena && !F.lameRun) z.bossSpot = { kind: 'lame', ...(z.map.nearestFloor(S.arena.x, S.arena.z + 3, 4) || S.arena) };
+    if (S.arena && !F.lameRest) z.bossSpot = { kind: 'lame', ...(z.map.nearestFloor(S.arena.x, S.arena.z + 3, 4) || S.arena) };
     // Halda at the Shepherds' Camp, come up for her hammer
     const N = S.npcs?.halda;
     if (N) { const a = spawnNpc('smith', N.x, N.z, N.rot || 0); a.home = N.rot || 0; z.actors.push(a); z.act9.halda = a; z.interact.push({ kind: 'npc', npc: 'smith', actor: a, x: N.x, z: N.z, r: 2.4, prompt: 'talk', use: () => emit('talk', 'smith', a) }); }
@@ -105,7 +105,7 @@ export function act9Enter(z) {
     for (const it of z.act9.hearths) hearthLook(z, it, !!F[hutKey(it.hut)]);
     for (const it of z.act9.roosters) { it.used = true; it.ready = false; it.rooster.setAwake(false); }
     for (const T of P9.torches || []) T.setLit(true);
-    const dawn = !!F.lameRun && !!F.act9;
+    const dawn = !!F.lameRest && !!F.act9;
     setAtmosphere(dawn ? ATMOS.foldsDawn : ATMOS.folds);
     const c = S.camp; if (c) z.checkpoint = z.map.nearestFloor(c.x, c.z, 3);
     // a woken great hut is a place to wake (the latest one)
@@ -128,6 +128,16 @@ export function act9Tick(z, dt) {
   const A = z.act9; if (!A) return;
   if (A.raid) raidTick(z, A.raid, dt);
   for (const f of A.flaps || []) { f.t += dt; f.r.flap(f.t / 1.2); }
+  // the Lame One at dawn: he limps for the Great Hole and drops into it (his body is a resting boss's: ai.js restBody
+  // draws it where a.x, a.z say)
+  const b = z.boss; if (b?.runHole && !b.removed) {
+    const h = b.runHole, d = Math.hypot(h.x - b.x, h.z - b.z);
+    if (d > 0.6) { const k = Math.min(1, dt * 5.5 / d); b.x += (h.x - b.x) * k; b.z += (h.z - b.z) * k; b.rot = Math.atan2(h.x - b.x, h.z - b.z); if (b.avatar && b.avatar.anim.actName !== 'run') b.avatar.play('run', 1, { loop: true }); }
+    else { puff(h.x, 0.5, h.z, 24, 0xe8e4e0, 2, 2, 1.4); Audio.sfx('slam', { x: h.x, z: h.z, vol: 0.6 }); b.runHole = null; b.remove?.(); if (b.avatar) R.scene.remove(b.avatar.group); b.removed = true; emit('toast', t('q.lameRest'), 'big'); }
+  }
+  // the Snuff: her light out for a while; the fold's torches out longer
+  if (A.snuffT > 0 && (A.snuffT -= dt) <= 0) setAtmosphere(F9atmos(z));
+  if (A.torchT > 0 && (A.torchT -= dt) <= 0) for (const T of z.lvl?.act9?.torches || []) T.setLit(true);
   if (A.flaps) A.flaps = A.flaps.filter((f) => f.t < 1.2 || (f.r.flap(0), false));
   if ((A.shyT = (A.shyT || 0) - dt) <= 0) { A.shyT = 0.25; shyOfLight(z); }
   if (z.id === 'burrows') {
@@ -138,6 +148,15 @@ export function act9Tick(z, dt) {
     if (A.sinking) A.sinking = A.sinking.filter((c) => c.t < 2.5);
   }
 }
+// the zone's own atmosphere now (the fight's closer row while a boss is up, the dawn after the Lame One runs)
+function F9atmos(z) {
+  const F = G.hero.flags;
+  if (z.id === 'folds') return F.lameRest ? ATMOS.foldsDawn : z.boss && z.boss.awake && !z.boss.dead ? ATMOS.foldsFight : ATMOS.folds;
+  return (z.act9?.dark || 0) >= 0.5 ? ATMOS.burrowsDark : ATMOS.burrows;
+}
+on('lameSnuff', (sec) => { const z = G.zone; if (!z?.act9) return; z.act9.snuffT = sec; setAtmosphere({ ...F9atmos(z), heroI: 4, heroRange: 6 }); });
+on('lameTorches', (sec) => { const z = G.zone; if (!z?.act9) return; z.act9.torchT = sec; for (const T of z.lvl?.act9?.torches || []) T.setLit(false); });
+on('bossIntro', (a) => { const z = G.zone; if (!z?.act9) return; if (a?.kind === 'lame') setAtmosphere(ATMOS.foldsFight); if (a?.kind === 'stoicheio') { z.act9.fightAtmos = true; setAtmosphere(ATMOS.burrowsFight); } });
 // how dark the hero's spot is (0 lit .. 1 dark): a cave by its crack, the Great Crack's cave by its lids, the Foot and the
 // passages between (half lit while the crack before them is open)
 export function dark9(z, x, zz) {
@@ -162,7 +181,7 @@ function shyOfLight(z) {
 // ---------- Mechanic 1: Hold till the Crow ----------
 function hearthLook(z, it, awake) {
   const m = it.mesh, lid = m?.userData.lid, hut = z.lvl?.act9?.huts?.find((q) => q.k === it.k);
-  it.awake = awake; it.prompt = awake ? 'call.prompt' : 'hearth9.wake';
+  it.awake = awake; it.prompt = awake ? 'call.prompt' : 'hearth9.wake'; it.used = false;
   if (m) { m.userData.setRank?.(awake ? 3 : 0); m.userData.setLit?.(awake); if (lid) { lid.position.set(awake ? 1.25 : 0, awake ? -0.6 : 0, awake ? 0.3 : 0); lid.rotation.z = awake ? 0.5 : 0; } m.scale.setScalar(it.great ? 1 : 0.8); }
   hut?.setLit(awake);
   if (awake) putLight(z, { x: it.x, y: 1.2, z: it.z, color: 0xff9040, intensity: it.great ? 18 : 12, range: it.great ? 10 : 7, flicker: 0.35, key: 'h9_' + it.k });
@@ -189,7 +208,7 @@ on('hearth9', (it, z) => {
 function raidStart(z, it) {
   const len = it.great ? D9(RAID9.len) : RAID9.small;
   z.act9.raid = { it, t: 0, len, next: 0.6, snuff: 0, waves: 0, foes: [] };
-  hearthLook(z, it, true); it.awake = false; it.prompt = 'hearth9.wake';
+  hearthLook(z, it, true); it.awake = false; it.prompt = 'hearth9.wake'; it.used = true;
   Audio.sfx('hearthCatch', { x: it.x, z: it.z }); ring(it.x, it.z, 6, 0xffb050, 0.8);
   emit('toast', t('raid9.start'), 'quest'); Audio.mood({ hearth: 1 });
   emit('raid9Start', it, z);
@@ -299,7 +318,7 @@ on('propBroken', (a) => {
   z.map.open([[Math.floor(a.x), Math.floor(a.z)]]);
   seeds9(z, a.x, a.z);
   // (in the Great Fold two sacks come back 30 s after bursting while the fight lasts)
-  if (a.sack?.yard === -1) later(30, () => { if (G.zone === z && z.boss && !z.boss.dead && !G.hero.flags.lameRun) a.sack.a = makeSack(z, a.sack); });
+  if (a.sack?.yard === -1) later(30, () => { if (G.zone === z && z.boss && !z.boss.dead && !G.hero.flags.lameRest) a.sack.a = makeSack(z, a.sack); });
 });
 export function seeds9(z, x, zz) {
   const r = D9(SEEDS9.r), T = D9(SEEDS9.t);
@@ -313,7 +332,7 @@ export function seeds9(z, x, zz) {
     const d = Math.hypot(a.x - x, a.z - zz);
     if (a.boss) { if (a.kind === 'lame' && d < SEEDS9.bossR + a.radius && !(a.counted ||= new Set()).has(x * 1000 + zz)) { a.counted.add(x * 1000 + zz); emit('lameCounts', a, SEEDS9.bossT); } continue; }
     if (!a.def?.counts || d > r + a.radius * 0.5) continue;
-    a.counting = Math.max(a.counting || 0, T * (a.kind === 'kalikBig' ? 0.5 : 1)); a.countN = 0; a.countT = 0;
+    a.counting = Math.max(a.counting || 0, T * (a.kind === 'kalikBig' ? 0.5 : 1)); a.countN = 0; a.countT = 0; a.dmgTaken = SEEDS9.k;
     if (a.dormant) a.dormant = false;
   }
   emit('seeds9', x, zz, r);
@@ -356,7 +375,7 @@ export function layDown9(a) {
 function echoes9(z) {
   const F = G.hero.flags, S = z.L.spots;
   if (!F.act9 || z.interact.some((it) => it.kind === 'echo')) return;
-  if (z.id === 'folds' && S.greatHole && F.lameRun) { const p = z.map.nearestFloor(S.greatHole.x + 3, S.greatHole.z - 4, 3); if (p) echoAt(z, 'lame', p.x, p.z); }
+  if (z.id === 'folds' && S.greatHole && F.lameRest) { const p = z.map.nearestFloor(S.greatHole.x + 3, S.greatHole.z - 4, 3); if (p) echoAt(z, 'lame', p.x, p.z); }
   if (z.id === 'burrows' && S.greatCrack && F.stoicheioRest) { const p = z.map.nearestFloor(S.greatCrack.x + 3, S.greatCrack.z - 3, 3); if (p) echoAt(z, 'stoicheio', p.x, p.z); }
 }
 // an echo's fight laid out as the first one was (story.js 'echo'), and put back after
@@ -393,7 +412,9 @@ on('side9', (it, z) => {
   if (!z?.act9 || G.zone !== z || it.lidded) return;
   it.lidded = true; it.used = true; it.mesh?.userData.setLid?.(true); dropLight(z, 's9_' + it.k);
   Audio.sfx('stoneCrack', { x: it.x, z: it.z, vol: 0.7 }); shake(0.25); puff(it.x, 0.4, it.z, 10, 0x3a3028, 1, 1, 1);
-  emit('sideLidded', it.k, (z.act9.sides || []).filter((s) => s.lidded).length);
+  const n = (z.act9.sides || []).filter((q) => q.lidded).length;
+  if (z.act9.fightAtmos) setAtmosphere(mixAtmos(ATMOS.burrowsFight, { ...ATMOS.burrowsDark, zoom: 1.2 }, n / 4));
+  emit('sideLidded', it.k, n);
 });
 on('stoicheioFloor', () => { const z = G.zone, g = z?.act9?.great; if (g) { g.used = false; ring(g.x, g.z, 5, 0xffe0a0, 1.2); emit('toast', t('great9.bare'), 'quest'); } });
 on('great9', (it, z) => {
@@ -405,7 +426,7 @@ on('great9', (it, z) => {
 // the boss rests: the Lame One dives into the Great Hole at dawn; the Stoicheio sleeps round the Great Crack
 on('bossRest', (kind, a) => {
   const z = G.zone; if (!z?.act9 || a?.echo) return;
-  if (kind === 'lame') { scatter(z, z.L.spots.arena.x, z.L.spots.arena.z, 60); setAtmosphere(ATMOS.foldsDawn); for (const it of z.act9.roosters) { it.used = true; it.ready = false; it.rooster.setAwake(false); } Audio.mood({ rest: 1 }); later(9, () => { Audio.mood({ rest: 0 }); }); }
+  if (kind === 'lame') { const h = z.L.spots.greatHole; if (h && a) a.runHole = { x: h.x, z: h.z }; scatter(z, z.L.spots.arena.x, z.L.spots.arena.z, 60); setAtmosphere(ATMOS.foldsDawn); for (const it of z.act9.roosters) { it.used = true; it.ready = false; it.rooster.setAwake(false); } Audio.mood({ rest: 1 }); later(9, () => { Audio.mood({ rest: 0 }); }); }
   if (kind === 'stoicheio') { z.act9.fightAtmos = false; Audio.mood({ rest: 1 }); later(10, () => { Audio.mood({ rest: 0 }); }); }
 });
 // (co-op: the act as the host's flags have it, laid on this page's zone again: net/coop.js presenceAgain)

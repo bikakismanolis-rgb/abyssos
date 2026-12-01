@@ -83,7 +83,7 @@ export const TEXT9 = {
   'd.lame.floor': ['Ο Κουτσός ακουμπά στο σφυρί και λαχανιάζει. Πάνω από τα βουνά ο ουρανός ασπρίζει.', 'The Lame One leans on the hammer, panting. Over the mountains the sky is whitening.'],
   'd.lame.run': ['Ξημέρωσε! Κάτω, κάτω!', 'It\'s dawn! Down, down!'],
   'd.lame.after': ['Η Μεγάλη Τρύπα. Από κάτω ανεβαίνει ζεστός αέρας, και φως.', 'The Great Hole. Warm air rises out of it, and light.'],
-  'q.lameRun': ['Ο Κουτσός χώθηκε στη Μεγάλη Τρύπα', 'The Lame One has dived into the Great Hole'],
+  'q.lameRest': ['Ο Κουτσός χώθηκε στη Μεγάλη Τρύπα', 'The Lame One has dived into the Great Hole'],
   // ---- the Burrows ----
   'd.burrows.1': ['Τα Λαγούμια. Εδώ ζούσαν στο σκοτάδι. Τώρα από τις ρωγμές ανεβαίνει το φως της φωτιάς που άναψες κάτω από τον πάγο.', 'The Burrows. Here they lived in the dark. Now the light of the fire you lit under the ice comes up through the cracks.'],
   'd.burrows.2': ['Και κάτι μεγάλο εδώ κάτω δεν μπορεί να κοιμηθεί. Σκέπασε τις ρωγμές.', 'And something large down here cannot sleep. Lid the cracks.'],
