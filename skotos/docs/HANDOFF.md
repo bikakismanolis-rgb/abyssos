@@ -316,3 +316,43 @@ Skotos (no rest in 900 s in three runs; times there are noise at three runs a ce
 her in the daylight pools (`job.sun`, off by default: no gain measured). Published on the owner's «Ναι» to the long count:
 the artifact (version 50, id 1796060173-1c56) and `main`. The warden class at her on Skotos: 13 minutes median, few
 deaths; a move of hers is the lever if the owner wants it shorter.
+
+
+## Act IX «Οι Δώδεκα Νύχτες»: built (1 December), not published
+
+The owner chose the Twelve Nights out of three ideas («1») and asked for the design, the contract and every stage
+without stopping. **Read first:** `docs/act9-design.md`, `docs/act9-contract.md` (its §16: where the build differs from
+its first lines), `docs/act9-briefs/reports/stages-A-E.md` (what was built, every test, the balance passes, what is not
+done). On `claude/sleepy-tesla-4030vd` (restarted from `main` at 415edc0), pushed; **not on `main`, not in the artifact**
+(the owner: «Ανέβασμα μόνο όταν το πω εγώ»).
+
+- Quests 56-63. The hook: a hero at quest 55 with `act8`, on entering Whitecliff (the first snow, Halda's tools gone);
+  the Shepherds' Path out of Whitecliff's south-west to `folds` «Τα Χειμαδιά» (52); the Great Hole to `burrows`
+  «Τα Λαγούμια» (55). Code: `src/world/gen9.js`, `src/world/build9.js`, `src/game/world9.js`, `src/i18n/text9.js`, the
+  last block of `story.js`, `ai.js LAME, STOICHEIO` and the counting / fleeing / hearth-run branches, `data.js` (`HAZ9`,
+  seven foes, eight packs, two bosses, `BOONS[9]`, `sieve`, `scaleskin`).
+- **The release commit is made** (d0e4aee): `SAVE_FMT` 5, co-op `VER` 10. Publishing: both builds, the strict CSP (both
+  passed on d0e4aee's parent; rebuild), then the artifact in place with the `files` map, then `main`.
+- **How to run it on the owner's laptop:** the tools' `/opt/node22/lib/node_modules/playwright` is reached by a junction
+  `D:\opt
+ode22\lib
+ode_modules` → `D:\App\pwtools
+ode_modules` (Playwright 1.57.0, the installed chromium-1200);
+  run the tools from a folder on drive D. The dev server: `npx vite --config .nohmr.local.mjs --port 5321 --strictPort`
+  (**5311 is held by an older session's server** left running from 30 November, its clone in a claude scratch folder: not
+  touched). `BASE=http://localhost:5321/ node tools/act9.mjs <folds|burrows|road|raid|seeds|lids|lame|stoicheio|play9|
+  echo9|twelve> <out>` (with `&sim=6`: the software renderer gives 3-4 frames a second here in every zone), `node
+  tools/check-act9.mjs 300`, `node tools/audio9.mjs http://localhost:5321`, `node tools/coop.mjs act9 <out>`, the bot
+  `balance-act.mjs --boss lame|stoicheio` / `--zone folds|burrows`. The laptop has 7.6 GB and often 0.4 GB free: a test
+  that times out at boot (`__ready` in 180 s) passes alone.
+- **Checked:** every Act IX test, `check-act9` 300, audio9, coop act9; the regression set (Acts I-VIII scenarios
+  title panels combat ranger mage lord king amaranthe karthax skotos save15 save16 shop progpanel kallisto kelados,
+  act8 aithon ragna echo8 play8, coop join bosses act8): all pass; after the bumps save15, save16, coop join, act9 again;
+  both builds; the built artifact wrapped as the publisher wraps it under the strict CSP, desktop and touch phone
+  (title, Whitecliff, the Folds, the Burrows): no violation, no page error.
+- **Balance:** three passes of the bot on Warden (90 runs). The Lame One 97-155 s (lowest life 34-73%), the Stoicheio
+  133-210 s, no death; a pack in the Folds 9.4 s for the warden class, 2 s for the ranged (as Act VIII's). One Stoicheio
+  run had a 21% blow (the rule says 20%). Not run: the other difficulties, co-op parties, the raids.
+- **Next:** the owner's word on publishing; the owner plays (the night's look, the raids' length, the two bosses); the
+  phone; the other difficulties' campaign. Still open from before: the warden class at Ragna on Skotos (his decision on a
+  move of hers), the phone's report.
