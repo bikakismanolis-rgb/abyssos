@@ -107,6 +107,8 @@ the zones' packs in about 2 s (Act VIII's were 1-3 s): under Act VII's 8-14 s ba
   q0 the Field of Ash 1.0 (still loading its pack, likely), the Folds 3.3, the Burrows 5.8; q1 the Field 2.5, the Folds
   2.5, the Burrows 3.8. The Folds about as heavy as the Field, the Burrows lighter. The real gate (`perf7`'s method, many
   cycles, alone) was not run.
+- **A party of two** (the bot's `--coop 2`, one run a cell, Warden, `runs7-coop2.jsonl`): the Lame One 78-168 s, the
+  Stoicheio 97-172 s, no death, lowest life 60-92%: the co-op scaling holds for the act's bosses.
 
 ## Not done, known
 
