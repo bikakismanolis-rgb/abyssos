@@ -62,7 +62,7 @@ night's own lighting, the hero's light and the fires).
 - `L.walls`: dry-stone runs (Act VIII's format `{ x0, z0, x1, z1 }`) round six to eight empty sheepfolds and along the
   path's steeper bends.
 - `S.folds` (sheepfold rings, build7 `fold` r 3-4) as scenery; `S.sacks` (seed sacks, 10-14: three in each great yard,
-  two in the Great Fold, the rest by small huts and on the path); `S.holes` (every hole, the huts' and 6-10 more in the
+  two in the Great Fold, one by most small huts, three on the path: about 20 a layout); `S.holes` (every hole, the huts' and 6-10 more in the
   open snow: where packs come from at night); `S.pines` and rocks on the valley's rims.
 - `S.arena` (r 15) at the south end: the Great Fold, a ring of wall with two gaps (north, south), three roosters on posts
   in the wall (`S.roosters`, k 1-3, at 120°), two holes inside its rim (`S.arenaHoles`), two torches; `L.boss`.
@@ -133,8 +133,8 @@ kalik 0.6], `foldsBig` [kalik 3, kalikBig 0.6, kalikSling 1], `raid` [kalik 4, k
   snuff bar (2 s; it drains at 1/s when none is at it). Full: the fire is banked again (`hearth9Look(it, false)`), toast
   `raid9.snuffed`, the raid stops; the foes stay and fight; the hearth can be woken again at once.
 - **The crow** (raid's end): the rooster flaps on its ridge, a crow (sfx `crow`), a ring of warm light 30 m; every
-  `kalik*` and `lykokantz` within 30 m flees to its nearest hole (run, then sink: `a.fleeHole`), gives half its
-  experience and no loot. Flag `fold<k>` (1-3), toast `raid9.done` / `raid9.all`; the hut's doorway glows from now on,
+  `kalik*` and `lykokantz` within 30 m flees to its nearest hole (run, then sink: `a.fleeHole`); a foe that flees
+  gives no experience and no loot (it is not slain). Flag `fold<k>` (1-3), toast `raid9.done` / `raid9.all`; the hut's doorway glows from now on,
   its hearth a warm pool (light.js pool, r 5) and the zone's checkpoint.
 - A small hut (the Twelve Fires) is the same with `len` 15 s and one wave of 3; flag `hut9_<k>` (k 4-12).
 - Bus: `raid9Start(it, z)`, `raid9Snuff(it, z)`, `raid9Crow(it, z, n)`.
@@ -177,7 +177,7 @@ tintAmt: 1.0, rim: 0xffb070, rimI: 0.45 } }` (*first pass*). Name `mon.lame` «�
   out for 5 s: `pl.dark9`, heroI x0.25; the fold's torches out 8 s); `soot` (cd 12: three pots, circles 2.5 m, 1.0 s,
   x0.9, pools 6 s that slow 30%); `chimney` (phase 2 up, cd 20: four `lameCall` from the fold's two holes, at most 6).
 - **Roosters:** at 66% and 33% one rooster wakes (glows; `kind: 'rooster9'`, prompt `rooster9.wake`, touch 1.5 s, a blow
-  breaks it). Its crow: his callers flee into the holes; he cowers 5 s (dazed, x1.3 taken). One woken a phase; an unwoken
+  breaks it). Its crow: his callers flee into the holes; he cowers 5 s (dazed: x1.5 taken, a boss's cap 1.6). One woken a phase; an unwoken
   one waits.
 - **The floor:** blows cannot take him below 5%. There the third rooster wakes (toast `rooster9.dawn`); its crow is the
   dawn (`ATMOS.foldsDawn`), he dives into the Great Hole: `lameRest` (saved), bus `bossRest('lame')`. After 25 s at the
@@ -187,7 +187,7 @@ tintAmt: 1.0, rim: 0xffb070, rimI: 0.45 } }` (*first pass*). Name `mon.lame` «�
 ## 10. Boss 2: the Stoicheio (`stoicheio`)
 
 `stoicheio: { model: 'worm', hp: 2400, dmg: 2.3, speed: 5.2, radius: 1.8, ai: 'stoicheio', reach: 5, atk: 'bite',
-atkTime: 1.5, xp: 400, boss, big, spare, sfx: 'worm', look: { scale: 4.2, tint: 0x3a3630, tintAmt: 0.8, rim: 0xffd890,
+atkTime: 1.5, xp: 400, boss, big, spare, sfx: 'worm', look: { scale: 2.6 (4.2 filled the screen), tint: 0x3a3630, tintAmt: 0.8, rim: 0xffd890,
 rimI: 0.4 } }` (*first pass*). Name `mon.stoicheio` «Το Στοιχειό του Βουνού», title `mon.stoicheio.t`.
 
 - Held back until `crack1..3`. Phases [0.66, 0.33]; wake 15.
@@ -234,7 +234,7 @@ rimI: 0.4 } }` (*first pass*). Name `mon.stoicheio` «Το Στοιχειό το
   `echo9Set`, `echo9Clear`).
 - **Legendaries** (first fall, `LEG_FROM`): `lame` → `sieve` «Το Κόσκινο» / "The Sieve" (amulet: a foe you daze, freeze
   or make count stays so 1 s longer; +15% damage to dazed foes); `stoicheio` → `scaleskin` «Το Φολιδωτό» / "Scaleskin"
-  (chest: -10% damage taken; after a roll, 2 s of +40% armour).
+  (chest: -10% damage taken; after a dodge, 2 s in which blows take x0.78 instead of x0.9, the measure of +40% armour).
 - **The blessing** `BOONS[9]` (header `boon.h9` «Οι δώδεκα νύχτες»): `log12` «Το Κούτσουρο» (lifePct 12, regen 15),
   `crow` «Το Λάλημα» (dmgPct 10, move 6), `darkhole` «Η Σκοτεινή Τρύπα» (armorPct 14, cdr 6). x1.25 with the Twelve
   Fires (`twelve9`, stats.js, as `gnAll`).
@@ -263,3 +263,12 @@ guest's touch on a hearth, a rooster, a crack or the Great Crack is done on the 
 
 Stage A may stand Act VII's hill wolves in the packs, the Meltwaters' music and the town's ambient; stage B replaces the
 packs, stage D the music. Each stage's report lists what still stands in.
+
+## 16. Built (1 December), and where it differs from the lines above
+
+- The Lame One's rest flag is the boss law's own, `lameRest` (set by ai.js's `spare` rule); every line above says so.
+- The Stoicheio and its brood: the `deepworm` body (the creature key of the worm GLB); radius 1.6.
+- The καλικάντζαροι's sleep in a lidded cave: `a.dormant` with their `def.wake` (d 3.5 m, `loud` 9-10 m); Act VII's
+  `loudWakes` now runs in Act IX's zones too.
+- Tests run with `&sim=6` (tools/act9.mjs `SIM`): on the owner's laptop the software renderer gives 3-4 frames a second
+  in every zone of Acts VIII and IX alike, and the game's clock runs at a fifth of the wall's without it.

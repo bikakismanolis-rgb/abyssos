@@ -140,7 +140,7 @@ export function act9Tick(z, dt) {
   if (A.snuffT > 0 && (A.snuffT -= dt) <= 0) setAtmosphere(F9atmos(z));
   if (A.torchT > 0 && (A.torchT -= dt) <= 0) for (const T of z.lvl?.act9?.torches || []) T.setLit(true);
   if (A.flaps) A.flaps = A.flaps.filter((f) => f.t < 1.2 || (f.r.flap(0), false));
-  if ((A.shyT = (A.shyT || 0) - dt) <= 0) { A.shyT = 0.25; shyOfLight(z); }
+  if ((A.shyT = (A.shyT || 0) - dt) <= 0) { A.shyT = 0.25; shyOfLight(z); sleepers9(z); }
   if (z.id === 'burrows') {
     const pl = G.player, want = dark9(z, pl.x, pl.z), k0 = A.dark || 0, k1 = k0 + clamp(want - k0, -dt * 1.4, dt * 1.4);
     const amb = k1 > 0.5 ? 'burrowsDark' : 'burrows'; if (FX.ambient !== amb) setAmbient(amb);
@@ -167,6 +167,17 @@ export function dark9(z, x, zz) {
   for (const C of z.L.caves || []) if (x >= C.x0 && x <= C.x1 && zz >= C.z0 && zz <= C.z1) return F['crack' + C.k] ? 1 : 0;
   const S = z.L.spots.camp; if (S && Math.hypot(x - S.x, zz - S.z) < S.r + 3) return 0.35;
   return F.crack1 ? 0.85 : 0.4;
+}
+// a pack that comes up in a cave already dark (a zone built again, a later visit) lies down asleep as the cave's own did,
+// once, unless it has seen her already
+function sleepers9(z) {
+  if (z.id !== 'burrows' || NET.mode === 'guest') return;
+  const F = G.hero.flags;
+  for (const a of G.actors) {
+    if (!isKalik(a) || a.dead || a.dormant || a.slept9 || a.aggro || a.raid || a.boss || a.remote || a.puppet) continue;
+    const C = (z.L.caves || []).find((q) => a.x >= q.x0 && a.x <= q.x1 && a.z >= q.z0 && a.z <= q.z1);
+    if (C && F['crack' + C.k]) layDown9(a);
+  }
 }
 // the καλικάντζαροι will not stand in an open crack's light (nor in a woken hearth's, out of a raid): nudged out of it
 function shyOfLight(z) {
@@ -261,6 +272,7 @@ function crow(z, R0) {
   if (it.great) emit('toast', t(n >= 3 ? 'raid9.all' : 'raid9.done', n), n >= 3 ? 'big' : 'quest');
   else emit('toast', t('raid9.small'), 'quest');
   if (first) later(1.4, () => emit('toast', t('q.twelve', tw), 'quest'));
+  if (it.great && n >= 3 && !F.twelveHint) { F.twelveHint = true; later(5, () => emit('toast', t('q.twelveHint'), 'quest')); }
   if (first && tw >= 12 && !F.twelve9) { F.twelve9 = true; refreshStats(); later(3.2, () => { emit('toast', t('q.twelveAll'), 'big'); Audio.sting?.('memory'); }); emit('twelve9'); }
   writeSave();
   emit('raid9Crow', it, z, n);

@@ -1,0 +1,64 @@
+# Act IX «Οι Δώδεκα Νύχτες»: what was built (1 December, one session)
+
+The owner chose the Twelve Nights («1») and asked for the design, the contract and every stage without stopping to ask.
+One session on his Windows laptop, no sub-agents. Branch `claude/sleepy-tesla-4030vd` (restarted from `main` at 415edc0).
+**Not on `main`, not in the artifact:** publishing waits for his word.
+
+## Built
+
+- **The design and the contract**: `docs/act9-design.md`, `docs/act9-contract.md` (its §16 lists where the build differs
+  from its first lines).
+- **Stage A, the ground.** `src/world/gen9.js`: `genFolds` (112 x 184: the Shepherds' Camp with Halda, the path, twelve
+  huts, three of them great with a yard and three holes, nine small with one; six or seven empty sheepfolds; about 28
+  holes and 20 sacks of seed; pines and rocks on the rims; the Great Fold, a ring of wall with two gaps and three roosters
+  on posts, two holes and two torches; the Great Hole south of it, reached only through the Fold) and `genBurrows`
+  (96 x 176: the Hole's Foot, three caves each with a crack of light, a coil across each passage out on rows no cave
+  reaches, the Great Crack's cave with three side cracks; straw beds, heaps of stolen things, sacks).
+  `src/world/build9.js`: build7's huts with snow on the roof and a doorway that glows once the fire is awake, banked
+  lookout hearths with a cover stone, roosters (on a great hut's ridge, on a post by a small one, on the Fold's posts), the
+  Fold's wall with snow on its cope, holes, the Great Hole with warm light rising, torches; the cracks (a jagged strip of
+  white-gold light, a soft glow, a rim of dark stones, Halda's lid hidden until laid), the coils (a thick stone-grey tube
+  that sinks into the floor), beds and heaps. `ground9` (the rime pack's snow, warm-tinted; the deep pack's cave stone),
+  `ATMOS.folds/foldsFight/foldsDawn/burrows/burrowsDark/burrowsFight`, ambients `folds`, `burrows`, `burrowsDark`.
+  The Shepherds' Path out of Whitecliff's south-west (gen.js, cut last with no draws, a signpost and a lamp; its exit there
+  from quest 56). `tools/check-act9.mjs`.
+- **Stage B, the foes and the mechanics** (`data.js`, `ai.js`, `src/game/world9.js`): seven foes on shipped bodies (the
+  καλικάντζαρος, the Slinger, the Sootface, the Pilferer who steals gold and runs for a hole, the Wolfkin, the Shag on the
+  troll, the Creeper on the deep worm), eight packs, `HAZ9`. **Hold till the Crow** (a great hearth woken starts a raid of
+  40 s on Warden from its holes; a foe at the hearth 2 s snuffs it; at the end the rooster crows and every καλικάντζαρος
+  within 30 m runs for its hole and goes under). **The Seeds** (a burst sack: every counter in 5 m sits and counts 4 s,
+  hit x1.3, «ένα», «δύο» over it; the Lame One 1.5 s). **The Lids** (a crack lidded by hand: the cave dark, its
+  καλικάντζαροι asleep where they stand, woken by a blow, a loud thing near or a hero close; the coil sinks and its way
+  opens). The καλικάντζαροι shun an open crack's light.
+- **Stage C, the bosses** (`ai.js LAME, STOICHEIO`): the Lame One (the troll's body, black, Halda's hammer; the limp, the
+  Hammer, the Hop, Soot, the Snuff, the Chimneys; roosters at 66% and 33%, their crow makes him cower; at 5% the third
+  rooster and the dawn: he runs and drops into the Great Hole) and the Stoicheio (the deep worm at 2.6; Bite, Tail, Venom,
+  the Rise, the Coil with one opening, its Brood; side cracks lidded by hand slow it; at 5% the Great Crack is bare and,
+  lidded by hand, it sleeps). Their echoes after the act. Co-op protocol 10's fields (`o.c9`), a guest's touch on a
+  hearth, a crack, a rooster, a side crack or the Great Crack done on the host.
+- **Stage D, the story and the rest** (`story.js` last block, `text9.js`): quests 56-63 from the hook (the first snow,
+  Halda's tools gone) to Halda's hammer at home; lines at each crow and each lid; the end (the host home in the dark, the
+  Lame One asleep counting); the act's panel, the title's subtitle `game.sub9`. The blessing `BOONS[9]` (the Log, the
+  Crow, the Dark Hole), x1.25 with the Twelve Fires. The two legendaries (the Sieve, Scaleskin) and what they do. Four
+  themes (`folds`, `burrows`, `lame`, `stoicheio`) and two sounds (`crow`, `seedSpill`).
+
+## Tests (all on the owner's laptop, the dev server with no hot reload on port 5321)
+
+`tools/act9.mjs` with `&sim=6` (see the contract's §16): `folds`, `burrows`, `road`, `raid`, `seeds`, `lids`, `lame`,
+`stoicheio`, `play9` (the whole act with its story, 14 beats, from the hook to Halda's hammer), `echo9`, `twelve`: **all
+pass**. `node tools/check-act9.mjs 300`: 300 layouts of each zone, 0 hard faults. `tools/audio9.mjs`: pass. `node
+tools/coop.mjs act9`: pass. `check-act8.mjs 60`: still 0 faults (gen.js's town lane changes no other layout).
+
+## Balance (the bot, Warden difficulty, three runs a cell)
+
+(filled in below once the campaign has run)
+
+## Not done, known
+
+- **The owner has not seen it.** Every check is a test's or the bot's; nothing was played by hand.
+- The look was checked in the tests' pictures only (on SwiftShader, at q0 and q1): the night is darker and warmer than
+  the first try, the καλικάντζαροι read black with a warm rim, the Burrows gold then dark. No phone.
+- No store pictures, no Greek reading by the owner of the act's lines.
+- The coils are a stone-grey tube, not a modelled serpent; the Stoicheio is the deep worm's body, grown.
+- The format bumps (`SAVE_FMT` 5, co-op `VER` 10) are in the last commit of this session, so the branch is ready to
+  publish; nothing is published.
