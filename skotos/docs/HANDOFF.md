@@ -321,6 +321,15 @@ deaths; a move of hers is the lever if the owner wants it shorter.
 laid to rest with few deaths; Act VII's two are long for every class. No change, nothing published. The next phase is
 Act IX, from its story (as `act8-design.md` began), on the owner's word.
 
+## v33: the bare zone's sea and ice are plain too (6 December)
+
+The owner's phone froze on the Coast again on v32 (bare, light 2: two frames in five seconds, black screen, the sound
+stuttering). Only the sea (safeSea) and the ice had been kept as they were, so `bareZone` (game/world.js) now swaps them
+too: the sea a flat dark sheet that `tide.js` lifts with the tide (`z.flatSea`), the ice one pale Lambert. Tested here
+with the owner's own mage on an emulated phone (`?barezone=coast`): runs, the water shows by the shore. Not tested: the
+frozen Coast, Farthest Light. Cause still unproven. Main `c3067e2`, artifact `1796569896-fad8`. Not confirmed on his
+phone; if it freezes even so, the owner's wish is to take the Coast out on phones.
+
 ## Act IX: where it stands (6 December, kept up as the work goes)
 
 **Published as v30 on 6 December** on the owner's word («Τελείωσε το και ανέβασε το να το παίξουμε»): `main` at
