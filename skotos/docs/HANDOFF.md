@@ -321,6 +321,21 @@ deaths; a move of hers is the lever if the owner wants it shorter.
 laid to rest with few deaths; Act VII's two are long for every class. No change, nothing published. The next phase is
 Act IX, from its story (as `act8-design.md` began), on the owner's word.
 
+## v35: the phone's report on the High Snow, and what was done (6 December, evening)
+
+His phone lost its GL context two frames (7 s) into the High Snow (report 19:00: zone coast, light 0, tex 210, tris
+342k, heap 133; then `nogl: Web page caused context loss and was blocked`). So the sea was never the cause. And every
+Continue walked the hero from Whitecliff straight back in (boot.js walkIn), so the game "would not open at all".
+Done: (1) a phone wakes in Whitecliff and no longer walks in by itself (coast, farlight); (2) the High Snow is *lean* on
+a phone (`leanZone`, world.js; `?lean=1` anywhere): no frost folk set, no act5 creature group, no unloadOld on the way
+in; people and the Tower drawn by their stand-ins; (3) its packs are the Stair's (passGoblins, wolves, one cave troll),
+none near the camp, the start or the hollow; (4) the GL trail (`skotos.gl.tail`, gfx/report.js) keeps the last ten
+link/use steps with each program's shader lengths. What the old Coast and the High Snow shared, and other zones do not:
+Act V's asset loading and unload.js on entry; unproven. Tested here: scenario coast passes; the Tower, Freeze and quest
+28 in lean mode. Main `913a341`, artifact `1796584162-1dea`. If it dies again, read `prev.gl.tail` in his `gpu-phone`
+document and match the lengths (scratch script tr.mjs printed, on entry here: ShaderMaterial 1698/5895,
+MeshBasicMaterial 17790/13501, SpriteMaterial 10477/13456, MeshBasicMaterial 17824/14344, MeshBasicMaterial 17829/13660).
+
 ## v34: the High Snow in the Frozen Coast's place (6 December)
 
 v33 froze his phone too; the owner's word: take the Coast out everywhere, keep the story, build a new place the way the
