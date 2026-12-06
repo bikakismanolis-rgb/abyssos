@@ -7,7 +7,9 @@ import { genForest, genCrypt, genTown } from '../world/gen.js';
 import { genPass, genHalls } from '../world/gen2.js';
 import { genWeep, genHeart } from '../world/gen3.js';
 import { genAshfield, genForge } from '../world/gen4.js';
-import { genCoast, genFarlight } from '../world/gen5.js';
+import { genFarlight } from '../world/gen5.js';
+import { genHigh } from '../world/genhigh.js';
+import { highProp } from '../world/highprops.js';
 import { genDrained, genBottom, ropeSpot } from '../world/gen6.js';
 import { genThaw, genTarn } from '../world/gen7.js';
 import { genTinder, genVigil } from '../world/gen8.js';
@@ -65,7 +67,8 @@ export const ZONES = {
   ashfield: { level: 22, music: 'ashfield', ambient: 'ashfall', atmos: 'ashfield', act: 4, pack: 'cinder', light: 'ember', ring: 6 },
   forge: { level: 25, music: 'forge', ambient: 'forge', atmos: 'forge', act: 4, pack: 'cinder', light: 'ember', ring: 6 },
   // Act V: the Frozen Coast past the Black Anvil (its tide, then its frozen bay), and the Farthest Light out on the sea ice
-  coast: { level: 28, music: 'coast', ambient: 'coast', atmos: 'coast', act: 5, pack: 'rime', light: 'sea', ring: 4 },
+  // (the coast is the High Snow now, world/genhigh.js: a land made as the Giants' Stair is, on its pack; the id stays)
+  coast: { level: 28, music: 'coast', ambient: 'snow', atmos: 'pass', act: 5, pack: 'rime', light: 'sea', ring: 4 },
   farlight: { level: 31, music: 'farlight', ambient: 'farlight', atmos: 'farlight', act: 5, pack: 'rime', light: 'sea', ring: 4 },
   // Act VI: the Drained Sea under the sea ice, down the rope from the Light's Skerry, and the Bottom of the Gates under it,
   // down the Well (light 'under': the Carried Fire's kind, read only as lightKind() === 'under'; ring: its radius, light.js)
@@ -134,7 +137,7 @@ const READY = { deep: { folk: ['folk'], creatures: 'act2' }, wood: { folk: ['gro
   plain: { folk: ['ash'], creatures: 'act8' },
   // Act IX: the host stands on the boot goblins, wargs and trolls; no people set (Halda is the boot smith)
   night: { folk: [], creatures: 'act7' } };
-const zonePacks = (id) => { const p = ZONES[id]?.pack; return p ? (id === 'forge' ? [p, 'deep'] : ZONES[id].act === 6 ? ['rime', p] : ZONES[id].act >= 7 ? (id === 'tarn' || id === 'ridge' ? ['rime'] : []) : [p]) : []; };
+const zonePacks = (id) => { const p = ZONES[id]?.pack; return p ? (id === 'forge' ? [p, 'deep'] : id === 'coast' ? ['deep'] : ZONES[id].act === 6 ? ['rime', p] : ZONES[id].act >= 7 ? (id === 'tarn' || id === 'ridge' ? ['rime'] : []) : [p]) : []; };
 function zoneFolk(id) {
   const h = G.hero, F = h?.flags || {}, out = [...(READY[ZONES[id]?.pack]?.folk || [])];
   if (id === 'farlight' && h.quest >= 29 && !F.seaLit) out.push('folk', 'grove');
@@ -188,7 +191,7 @@ function createZone(id, o = {}) {
   else if (id === 'heart') L = genHeart(seed);
   else if (id === 'ashfield') L = genAshfield(seed);
   else if (id === 'forge') L = genForge(seed);
-  else if (id === 'coast') L = genCoast(seed, { frozen: coastMode() === 'frozen' });
+  else if (id === 'coast') L = genHigh(seed, { frozen: coastMode() === 'frozen' });
   else if (id === 'farlight') L = genFarlight(seed);
   else if (id === 'drained') L = genDrained(seed, { mode: drainedMode() });
   else if (id === 'bottom') L = genBottom(seed, { mode: bottomMode() });
@@ -318,7 +321,7 @@ export function leaveZone() {
 // lowest quality builds it, no shadows, the other zones let go. 2 bare (it ended the page even so): its patched and
 // hand-written materials give way to plain ones (bareZone), at a lower resolution still
 // (a phone of 4 GB or less, or one that does not say, draws Act V bare from the start: the owner's is one, an Adreno 618)
-export const zoneLight = (id) => (heavyOff() ? 0 : Math.min(2, Math.max(R.mobile && ZONES[id]?.act === 5 ? (LOWQ.has('bare5') || !(navigator.deviceMemory > 4) ? 2 : 1) : 0, diagHeavy(id))));
+export const zoneLight = (id) => (heavyOff() ? 0 : Math.min(2, Math.max(R.mobile && id === 'farlight' ? (LOWQ.has('bare5') || !(navigator.deviceMemory > 4) ? 2 : 1) : 0, diagHeavy(id))));
 const LOWQ = (() => { try { return new Set((new URLSearchParams(location.search).get('low') || '').split(',')); } catch (e) { return new Set(); } })();
 // every material of the zone's own level that carries a shader patch becomes a plain Lambert one with its colour and its
 // map; a hand-written shader's mesh (foam, glints, the aurora's veil) is hidden. The game's rules read none of them
@@ -1255,28 +1258,26 @@ export const ICE_WHO = { i1: ['first'], i2: ['einarBoy'], i3: ['einar'], i4: ['a
 function act5Zone(z) {
   const L = z.L, S = L.spots, F = G.hero.flags, A = z.act5 = { lights: [], stones: [], boats: [], lamps: [], markers: [], cairns: [], figs: {} };
   // (the zone flags Acts V and VI share: the Cold runs here, and the sea's water with its creatures, dial and wash)
-  z.cold = true; z.water = true;
+  z.cold = true; z.water = z.id !== 'coast';
   const inter = (it, ev) => { it.use = () => emit(ev, it, z); z.interact.push(it); return it; };
   if (z.id === 'coast') {
     S.sealights.forEach((s, k) => {
-      const mesh = put(z, act5Prop('sealight', { v: k, id: s.id }), s.x, s.z, s.r);
+      const mesh = put(z, highProp('sealight', { v: k, id: s.id }), s.x, s.z, s.r);
       const it = inter({ kind: 'sealight', id: s.id, x: s.base.x, z: s.base.z, r: 3.4, lightR: 7, prompt: 'sealight.light', mesh, spot: s, lit: false }, 'sealight');
-      it.window = put(z, act5Prop('iceWindow', { id: s.id }), s.window.x, s.window.z, s.r);
+      it.window = put(z, highProp('iceWindow', { id: s.id }), s.window.x, s.window.z, s.r);
       // the window offers its memory while the light burns and the memory is unseen ("Remember": story.js 'iceWindow')
       it.win = inter({ kind: 'window', id: s.id, light: it, x: s.window.x, z: s.window.z, r: 2.2, prompt: 'lamp.remember', used: true }, 'iceWindow');
       A.lights.push(it);
     });
-    const hm = put(z, act5Prop('hearth'), S.hearth.x, S.hearth.z);
+    const hm = put(z, highProp('hearth'), S.hearth.x, S.hearth.z);
     A.hearth = inter({ kind: 'hearth', x: S.hearth.x, z: S.hearth.z, r: 2.6, lightR: 8, prompt: 'hearth.light', mesh: hm, lit: false }, 'hearth');
-    A.bell = put(z, act5Prop('bell'), S.bell.x, S.bell.z, Math.PI / 2);
-    for (const b of S.boats) A.boats.push(put(z, act5Prop('boat'), b.x, b.z, b.r));
     for (const st of S.stones) {
-      const mesh = put(z, act5Prop('nameStone', { id: st.id }), st.x, st.z, st.r), r = st.r || 0;
+      const mesh = put(z, highProp('nameStone', { id: st.id }), st.x, st.z, st.r), r = st.r || 0;
       A.stones.push(inter({ kind: 'nameStone', id: st.id, x: st.x + Math.sin(r) * 1.1, z: st.z + Math.cos(r) * 1.1, r: 2.2, lightR: 3, prompt: 'stone.light', mesh, spot: st, lit: false, tideLocked: !!st.tideLocked }, 'nameStone'));
     }
     // Skerry Bay: the Tower asleep (its spawn holds it), or dead on its island, still lit (the echo there once the sea is lit)
     const sk = S.skerry;
-    if (F.towerDown) { A.island = put(z, act5Prop('skerryLight'), sk.x, sk.z); A.islandIt = { kind: 'island', x: sk.x, z: sk.z, r: 0, lightR: 5.5, lit: true, used: true }; z.interact.push(A.islandIt); if (F.seaLit) echoAt(z, 'tower', sk.x, sk.z + sk.r + 1.5); }
+    if (F.towerDown) { A.island = put(z, highProp('skerryLight'), sk.x, sk.z); A.islandIt = { kind: 'island', x: sk.x, z: sk.z, r: 0, lightR: 5.5, lit: true, used: true }; z.interact.push(A.islandIt); if (F.seaLit) echoAt(z, 'tower', sk.x, sk.z + sk.r + 1.5); }
     else if (MONSTERS.tower) z.bossSpot = { kind: 'tower', x: sk.x, z: sk.z };
     // the bay's north rim before the Freeze: open water, and why
     if (!F.frozen) z.voices = [{ x: S.iceShut.x, z: S.iceShut.z, r: 4, key: 'd.iceShut' }];
@@ -1349,8 +1350,8 @@ function marker5(z, ho) {
 function act5Enter(z) {
   const F = G.hero.flags, coast = z.id === 'coast';
   const key = coast ? (F.seaLit ? 'coastAurora' : F.frozen ? 'coastFrozen' : 'coast') : F.seaLit ? 'farlightAurora' : 'farlight';
-  setAtmosphere(ATMOS[key] || ATMOS[z.id]);
-  setAmbient(coast && F.frozen && !F.seaLit ? 'coastFrozen' : z.id);
+  setAtmosphere(coast ? ATMOS.pass : ATMOS[key] || ATMOS[z.id]);
+  setAmbient(coast ? 'snow' : z.id);
   Audio.mood({ sky: F.seaLit ? 2 : F.frozen ? 1 : 0, forget: F.frozen && !F.selnaBack ? 0.3 : 0 });
   if (z.gust) Object.assign(z.gust, { t: 0, on: false, warn: false });
   resetTide(z); resetIce(z);

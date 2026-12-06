@@ -19,15 +19,17 @@ const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null')
 // drawn (a page that lived went on to 60 and then a snapshot every 4 s). Such a zone is built light from then on
 // (world.js zoneLight). ?lowzone=<id> names one for a test; ?nolow lets none be.
 const HEAVY = 'skotos.heavy';
+// (the coast is another zone since 6 December, the High Snow: what the old one's record says of this phone is not its)
+const hk = (z) => (z === 'coast' ? 'coast.h' : z);
 const heavy = (() => {
   const h = read(HEAVY) || {}, l = read(KEY);
   // (kept: one more than the lightness it was drawn at when it ended the page: 1 light, 2 bare)
-  if (l && l.zone && l.zone !== 'town' && !l.seen && l.phase !== 'lost' && (l.frames | 0) <= 30) { h[l.zone] = Math.max(h[l.zone] || 0, Math.min(2, (l.light | 0) + 1)); store(HEAVY, h); store(KEY, { ...l, seen: 1 }); }
-  try { const q = new URLSearchParams(location.search); if (q.has('nolow')) return { off: true }; if (q.get('lowzone')) h[q.get('lowzone')] = 1; if (q.get('barezone')) h[q.get('barezone')] = 2; } catch (e) { /* no page */ }
+  if (l && l.zone && l.zone !== 'town' && !l.seen && l.phase !== 'lost' && (l.frames | 0) <= 30) { const k = hk(l.zone); h[k] = Math.max(h[k] || 0, Math.min(2, (l.light | 0) + 1)); store(HEAVY, h); store(KEY, { ...l, seen: 1 }); }
+  try { const q = new URLSearchParams(location.search); if (q.has('nolow')) return { off: true }; if (q.get('lowzone')) h[hk(q.get('lowzone'))] = 1; if (q.get('barezone')) h[hk(q.get('barezone'))] = 2; } catch (e) { /* no page */ }
   return h;
 })();
 // how light this zone has to be drawn here for that (0: as any other, 1: light, 2: bare); heavyOff: a test asked for no light zones at all
-export const diagHeavy = (zone) => (heavy.off ? 0 : heavy[zone] || 0);
+export const diagHeavy = (zone) => (heavy.off ? 0 : heavy[hk(zone)] || heavy[zone !== 'coast' ? zone : ''] || 0);
 export const heavyOff = () => !!heavy.off;
 
 // the GPU's name, asked once while the context is alive (after a loss it can no longer be asked)

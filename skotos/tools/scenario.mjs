@@ -2467,17 +2467,13 @@ const S = {
     const light = await pg.evaluate(() => { const A = window.__act5; return { beams: A.beams().length, beamTag: A.beams().map((b) => b.tag) }; });
     light.mem = await A5.until(pg, () => window.__G.hero.flags.mem_i1 && !window.__G.cine, 240000);
     Object.assign(light, await pg.evaluate(() => { const G = window.__G, F = G.hero.flags; return { which: F.lights5, buff: (G.player.buffs.memory || 0) > 0, checkpoint: !!G.zone.checkpoint, quest: G.hero.quest }; }));
-    // the water high, then the coast left and entered again
-    await pg.evaluate(() => { window.__act5.tide.TIDE.force = { h: 1.2, rate: 10 }; });
-    await A5.until(pg, () => window.__act5.tide.TIDE.h >= 1.05, 90000);
-    const tones = () => pg.evaluate(() => { const z = window.__G.zone, L = z.L, T = window.__act5.tide.TIDE, m = z.map, idx = z.tideC?.idx || []; let shut = 0, want = 0; for (const i of idx) { if (!m.cells[i]) shut++; if (T.h - L.bed[i] >= 0.45) want++; } return { h: +T.h.toFixed(2), phase: T.phase, force: !!T.force, tidal: idx.length, shut, want }; });
-    const high = await tones(); await shot();
+    // (no tide since the High Snow: the zone left by its waypoint and entered again, its light still lit)
     await A5.travel(pg, 'town', 'waypoint');
     await A5.travel(pg, 'coast', 'waypoint');
-    const low = await tones();
+    const back = await pg.evaluate(() => { const z = window.__G.zone; return { lit: z.act5.lights.filter((l) => l.lit).length, hearth: !!z.act5.hearth.lit, type: z.L.type, tide: !!z.tide }; });
     await shot();
-    const pass = arrival.coastSeen && hearth.wp && hearth.checkpoint && hearth.shore >= 1 && rite.ok && light.beams >= 1 && light.mem && light.buff && high.shut > low.shut && low.h === 0 && low.phase === 'low' && !low.force && low.shut === low.want;
-    return { pass, arrival, hearth, rite, which, light, high, low };
+    const pass = arrival.coastSeen && hearth.wp && hearth.checkpoint && hearth.shore >= 1 && rite.ok && light.beams >= 1 && light.mem && light.buff && back.lit === 1 && back.hearth && !back.tide;
+    return { pass, arrival, hearth, rite, which, light, back };
   } },
   // The tide soak (tools/soak5.mjs tide: CYCLES 20, packs hunting her on the flats, her lane held and washed out along)
   tide: { child: async (out) => { const r = await A5.soak('tide', out, { CYCLES: process.env.CYCLES || '20' }); const t = r.tide?.res; return { pass: !!t?.pass, res: t && { cycles: t.cycles, steps: t.steps, washes: t.washes, closed: t.closed, stuck: t.stuck, snaps: t.snaps, jumps: t.jumps.length, maxJump: t.maxJump, offLane: t.offLane, wet: t.wet, verBumps: t.verBumps, laneTests: t.laneTests && { n: t.laneTests.n, inner: t.laneTests.inner, washed: t.laneTests.washed, walkedOut: t.laneTests.walkedOut } }, logs: r.tide?.logs?.slice(0, 8), error: r.error }; } },
