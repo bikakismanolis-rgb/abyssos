@@ -135,6 +135,8 @@ export function updateActors(dt) {
     // (the Skuas scatter their own way: up and away, skua)
     else if (a.status.fear > 0 && !a.def.lightShy && !a.def.shadeShy) { if (a.def.heavy) a.interrupted = true; speed = flee(a, dt, pl); }
     // Act VII: Dazed by a slide (forge.js bury): open to every blow until it shakes it off (the bears' and the bosses' own)
+    // Act IX: a kallikantzaros that has seen a hung sieve counts its holes (countTick)
+    else if (a.counting > 0) speed = countTick(a, dt);
     else if (a.dazed > 0 && G.zone.act7 && !a.boss && a.def.ai !== 'charger') speed = dazedTick(a, dt);
     // the Sunken the flood woke, back to their kelp at the ebb if she never came
     else if (a.tideRisen && !a.aggro && ebbing()) speed = goRest(a, dt);
@@ -5930,6 +5932,31 @@ function dryWalk(a, dt) {
   }
   if (Math.hypot(a.dryTo.x - a.x, a.dryTo.z - a.z) < 0.8) { a.dryTo = null; return 0; }
   return seek(a, a.dryTo.x, a.dryTo.z, a.speed * 0.4, dt);
+}
+// ---------- Act IX, the Sieve (docs/act9-design.md, Mechanic 3): a sieve is hung (world.js 'sieveHung'); every one of the
+// host (def.kalli) awake within r of it stops where it is, turns to it and counts the holes aloud for dur seconds. It
+// cannot count past two, so it starts again. A blow does not break the count. A boss counts to three: a third as long ----------
+on('sieveHung', (x, z, r, dur, out) => {
+  if (NET.mode === 'guest') return;
+  for (const a of G.actors) {
+    if (!a.def?.kalli || a.dead || a.dormant || a.team !== 'foe' || Math.hypot(a.x - x, a.z - z) > r) continue;
+    a.counting = a.boss ? dur / 3 : dur * rand.range(0.9, 1.1); a.countAt = { x, z }; a.countN = 0; a.countT = rand.range(0, 0.5);
+    a.dash = null; a.move = null; if (a.tele) { killTele(a.tele); a.tele = null; }
+    if (a.def.heavy) a.interrupted = true;
+    a.state = 'chase'; tally(a, 'counting'); if (out) out.n++;
+  }
+});
+function countTick(a, dt) {
+  a.counting -= dt;
+  if (HELD.has(a.state)) a.state = 'chase';
+  if (a.tele) { killTele(a.tele); a.tele = null; }
+  const c = a.countAt; if (c) a.rot = Math.atan2(c.x - a.x, c.z - a.z);
+  if ((a.countT -= dt) <= 0) {
+    a.countT = 0.85; const top = a.boss ? 3 : 2; a.countN = (a.countN % top) + 1;
+    number(a.x, headH(a) + 0.3, a.z, a.countN + '…', 'text', 0xe8d8a0);
+  }
+  if (a.counting <= 0) { a.counting = 0; a.countAt = null; a.cd = Math.max(a.cd || 0, 0.5); }
+  return 0;
 }
 // something loud within a sleeper's hearing (def.wake.loud metres) wakes it: it comes at the noise
 function loudWakes(x, z) {

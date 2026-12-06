@@ -107,7 +107,7 @@ export function genRidge(seed) {
   finish7(L, K, bed, blk, own, (vx, vz) => 4.5 + 5.5 * fbm(vx * 0.05, vz * 0.05, seed + 41));
   // ---- the packs: the ones who put each fire out, one on each shelf, and the spine's own between them ----
   const openAt = (x, z) => !!L.cells[I(x, z)];
-  const put = (p, o) => { const q = { x: snap(p.x), z: snap(p.z) }; if (!openAt(q.x, q.z) || L.packs.some((r) => hyp(r, q) < 8) || hyp(q, CP) < 16) return false; L.packs.push({ x: q.x, z: q.z, n: rng.int(4, 6), elite: null, ...o }); return true; };
+  const put = (p, o) => { const q = { x: snap(p.x), z: snap(p.z) }; if (!openAt(q.x, q.z) || L.packs.some((r) => hyp(r, q) < 8) || hyp(q, CP) < 16) return false; L.packs.push({ x: q.x, z: q.z, n: rng.int(4, 6), elite: null, ...o }); if (o.tag === 'ridgeWolves') L.packs[L.packs.length - 1].n = rng.int(3, 4); return true; };
   for (const f of S.fires) put({ x: f.x - 3, z: f.z + 3 }, { tag: 'kalliFire', area: 'fire' + f.k });
   nodes.filter((n) => n.shelfAt).forEach((n, k) => put(n.shelfAt, { tag: k === 1 ? 'kalliTroll' : 'kalli', area: 'shelf' + (k + 1), elite: k === 2 ? 'champion' : null }));
   for (let k = 24; k < road.length - 16; k += 9) put(road[k], { tag: k % 3 === 0 ? 'ridgeWolves' : 'kalli', area: 'road', trail: true, elite: rng.chance(0.12) ? 'champion' : null });

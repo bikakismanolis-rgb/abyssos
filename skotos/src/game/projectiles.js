@@ -15,6 +15,7 @@ import { tickTide } from './tide.js';
 import { tickIce } from './ice.js';
 import Audio from '../audio/audio.js';
 import { rand } from '../core/util.js';
+import { actHaz } from './data.js';
 import { mir, MIRROR } from '../net/state.js';
 
 let boltGeo = null, arrowGeo = null, pinGeo = null, harpoonGeo = null, pmat = null;
@@ -81,7 +82,9 @@ const PASS_WALLS = new Set(['spectral', 'firewave', 'phantomHart']);
 export function fire(...args) { return mir('fire', fire0, args); }
 function fire0(kind, src, x, z, dir, o = {}) {
   const K = KIND[kind]; if (!K) return null;
-  const sp = o.speed ?? K.speed;
+  let sp = o.speed ?? K.speed;
+  // (Act IX, the North Wind: in a gust a shot carries downwind and falls short upwind, HAZ9.carry)
+  const zn = G.zone; if (zn?.act9 && zn.gust?.on && zn.L.wind && !o.homing) sp *= 1 + actHaz(9, G.hero?.diff ?? 1).carry * (Math.sin(dir) * zn.L.wind.x + Math.cos(dir) * zn.L.wind.z);
   const p = {
     kind, team: o.team || (src.team === 'foe' ? 'foe' : 'hero'), src, x, z, net: !!o.net, y: o.y ?? 1.2,
     vx: Math.sin(dir) * sp, vz: Math.cos(dir) * sp, life: o.life ?? K.life, r: o.r ?? K.r,

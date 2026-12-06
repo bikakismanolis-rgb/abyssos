@@ -241,6 +241,13 @@ export const MONSTERS = {
   // not killed (`spare`: at 0 life he stands down and the yoke comes off). The Burn strikes him as it strikes any of the
   // Order's: slideShare % of his life and a daze, so his own furrows are the hero's weapon.
   aithon: { model: 'aithon', hp: 2000, dmg: 2.3, speed: 6.2, radius: 1.4, ai: 'aithon', reach: 4.6, atk: 'smash', atkTime: 1.6, flesh: 'flesh', xp: 320, boss: true, big: true, spare: true, sfx: 'hart', slideShare: 9, slideDaze: 4, look: { scale: 1.35, tint: 0x2a2018, tintAmt: 0.75, rim: 0xffffff, rimI: 0.45 } },
+  // ---- Act IX (docs/act9-design.md): the host of the twelve nights, on the boot goblins, the warg and the troll. `kalli`:
+  // one that must stop and count a hung sieve's holes (ai.js countTick); `light`: small enough for a gust to blow about ----
+  snuffer: { model: 'goblin', hp: 1.25, dmg: 1.0, speed: 4.9, radius: 0.45, ai: 'melee', reach: 1.4, atk: 'stab', atkTime: 0.9, flesh: 'flesh', xp: 1.8, weapon: 'dagger', style: 'sword', hunch: 0.3, sfx: 'goblin', kalli: true, light: true, look: { tint: 0x15120f, tintAmt: 0.85, rim: 0xffb060, rimI: 0.32 } },
+  kalliSling: { model: 'goblinArcher', hp: 0.8, dmg: 0.8, speed: 4.2, radius: 0.45, ai: 'ranged', reach: 12, atk: 'shoot', atkTime: 1.6, flesh: 'flesh', xp: 1.9, weapon: 'crossbow', style: 'bow', hunch: 0.25, proj: 'arrow', sfx: 'goblin', heavy: 'aimedBolt', aimEvery: 3, kalli: true, light: true, look: { tint: 0x15120f, tintAmt: 0.85, rim: 0xffb060, rimI: 0.32 } },
+  kalliCrone: { model: 'goblinShaman', hp: 1.0, dmg: 0.85, speed: 3.8, radius: 0.45, ai: 'caster', reach: 10, atk: 'cast', atkTime: 2.2, flesh: 'flesh', xp: 2.4, weapon: 'staffSkull', style: 'staff', hunch: 0.3, proj: 'hex', sfx: 'goblin', heals: true, kalli: true, light: true, look: { tint: 0x1a1410, tintAmt: 0.8, rim: 0xffd090, rimI: 0.4 } },
+  ridgeWolf: { model: 'warg', hp: 1.2, dmg: 0.95, speed: 6.8, radius: 0.65, ai: 'pounce', reach: 1.6, atk: 'bite', atkTime: 1.1, flesh: 'flesh', xp: 1.9, sfx: 'wolf', heavy: 'longPounce', look: { scale: 1.15, tint: 0xdfe6ee, tintAmt: 0.75 } },
+  pagano: { model: 'troll', hp: 6.5, dmg: 1.5, speed: 3.3, radius: 1.15, ai: 'brute', reach: 2.8, atk: 'smash', atkTime: 2.2, flesh: 'flesh', xp: 10, weapon: 'club', style: 'heavy', hunch: 0.25, sfx: 'troll', big: true, kalli: true, look: { tint: 0x17130f, tintAmt: 0.8, rim: 0xffb060, rimI: 0.3 } },
   hillWolf: { model: 'warg', hp: 1.1, dmg: 0.9, speed: 6.6, radius: 0.65, ai: 'pounce', reach: 1.6, atk: 'bite', atkTime: 1.1, flesh: 'flesh', xp: 1.6, sfx: 'wolf', heavy: 'longPounce', wake: { d: 5, clip: 'hit', sleep: 'die', loud: 12, sfx: 'wolfHowl', t: 0.9, speed: 1 }, look: { scale: 1.15, tint: 0x8a7a66, tintAmt: 0.5 } },
   // (the Act VII goblins: the shared goblin in a dark coat with a pale edge, so it reads on mid-tone ground in daylight)
   looter: { model: 'goblin', hp: 0.55, dmg: 0.7, speed: 4.6, radius: 0.45, ai: 'melee', reach: 1.4, atk: 'stab', atkTime: 0.9, flesh: 'flesh', xp: 1, weapon: 'dagger', style: 'sword', hunch: 0.25, sfx: 'goblin', look: { tint: 0x1c2214, tintAmt: 0.8, rim: 0xd8e0c0, rimI: 0.3 } },
@@ -374,6 +381,13 @@ export const PACKS = {
   vigil: [['wakeful', 3], ['wakefulBow', 1.6], ['waker', 1], ['drover', 0.5]],
   ragnaCall: [['wakeful', 1]],
   choughs: [['chough', 1]],
+  // Act IX: the host on the Ridge and in the Hollow
+  kalli: [['snuffer', 4], ['kalliSling', 1.6], ['kalliCrone', 0.6]],
+  kalliFire: [['snuffer', 5], ['kalliSling', 1]],
+  kalliTroll: [['snuffer', 2.5], ['kalliSling', 1], ['kalliCrone', 0.5]],
+  ridgeWolves: [['ridgeWolf', 1]],
+  hollow: [['snuffer', 4], ['kalliSling', 1.4], ['kalliCrone', 0.9]],
+  hollowBig: [['snuffer', 3], ['kalliSling', 1], ['kalliCrone', 0.8]],
   den: [['denBear', 1], ['hillWolf', 2]],
   shoreDen: [['denBear', 1], ['hillWolf', 2]],
   snowHunt: [['snowWorm', 2], ['hillWolf', 1.5]],
@@ -384,7 +398,7 @@ export const PACKS = {
   worksMixed: [['looter', 3], ['goblinMarksman', 2], ['rockScorpion', 2], ['chough', 1]]
 };
 // packs built around one creature: it comes first, exactly once (or the count given), and the rest are drawn without it
-export const PACK_LEAD = { weepDen: ['amberBear'], weepWeepers: ['rootwarden'], weepMourners: ['mourner'], heartWarden: ['rootwarden'], heartChoir: ['mourner', 'mourner'],
+export const PACK_LEAD = { kalliTroll: ['pagano'], hollowBig: ['pagano'], weepDen: ['amberBear'], weepWeepers: ['rootwarden'], weepMourners: ['mourner'], heartWarden: ['rootwarden'], heartChoir: ['mourner', 'mourner'],
   ashLine: ['ashSpear'], snuffers: ['smokeEater', 'smokeEater'], smiths: ['ashsmith'], mouldHall: ['ashsmith'], bellowsWave: ['ashsmith'],
   tideChoir: ['iceSinger'], reefRocks: ['reefback'], strandBear: ['rimeBear'], fallHunters: ['icemaw'],
   blackCrew: ['lampbearer'], poolHunter: ['icemaw'],
@@ -568,7 +582,8 @@ export const RAGNA_DMG = [1, 1, 1, 1, 0.6, 0.55];
 export const RAGNA_HP = [1, 1, 1, 1, 1, 0.8];
 // Act IX's rows (docs/act9-design.md): Act VIII's as measured, to be moved by the act's own balance pass. The wind's own
 // columns: the hero's drift in a gust (m/s) and how much farther a shot carries downwind (and falls short upwind)
-export const HAZ9 = HAZ8.map((r, i) => ({ ...r, drift: [1.0, 1.5, 1.5, 1.7, 1.9, 2.1][i], carry: 0.3, sieve: [10, 8, 8, 7, 6, 6][i] }));
+// (cold, frost: the Cold's columns as Act V's rows have them; sieve: the seconds a hung sieve holds the host counting)
+export const HAZ9 = HAZ8.map((r, i) => ({ ...r, drift: [1.0, 1.5, 1.5, 1.7, 1.9, 2.1][i], carry: 0.3, sieve: [10, 8, 8, 7, 6, 6][i], cold: [0.8, 1, 1, 1.15, 1.3, 1.45][i], frost: [2.5, 5, 5, 6, 7, 8][i] }));
 export const HAZ_ACT = { 5: HAZ5, 6: HAZ6, 7: HAZ7, 8: HAZ8, 9: HAZ9 };
 export const actHaz = (act, diff) => { const H = HAZ_ACT[act] || HAZ5; return H[diff ?? 1] || H[1]; };
 // a zone object's own act for those rows (world.js sets z.act5 / z.act6 / z.act7 as it dresses the zone), 0 before Act V

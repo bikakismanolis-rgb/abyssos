@@ -78,7 +78,7 @@ ATMOS.vigilFight = { ...ATMOS.vigil, zoom: 1.2 };
 // Act IX (docs/act9-design.md): night again. The Ridge of Fires at midwinter: snow under the true aurora, the hero's own
 // light back, the fires the warm things on the screen. The Hollow under the roots: amber light coming up through the
 // cracks in its floor (warm, brown, never blue); a cavern whose crack is covered goes dark and only her light is left
-ATMOS.ridge = { fog: 0x070c14, density: 0.02, sky: 0x3a5a6c, ground: 0x0c1216, hemi: 0.5, moon: 0x9ab4d8, moonI: 0.55, exposure: 1.12, heroI: 9, heroRange: 11, zoom: 1.05, heroColor: 0xffe0c0, aur: 0.6, aurDark: 0, drift: 0.4, aurCol: [0.32, 1.0, 0.62] };
+ATMOS.ridge = { fog: 0x070c14, density: 0.02, sky: 0x3a5a6c, ground: 0x0c1216, hemi: 0.3, moon: 0x8aa4d8, moonI: 0.42, exposure: 1.0, heroI: 14, heroRange: 11, zoom: 1.05, heroColor: 0xffe0c0, aur: 0.6, aurDark: 0, drift: 0.4, aurCol: [0.32, 1.0, 0.62] };
 ATMOS.ridgeFight = { ...ATMOS.ridge, zoom: 1.22 };
 ATMOS.hollow = { fog: 0x1c1008, density: 0.024, sky: 0x7a5432, ground: 0x2c1c10, hemi: 0.72, moon: 0xffc888, moonI: 0.55, exposure: 1.18, heroI: 8, heroRange: 11, heroColor: 0xffe0b0, zoom: 1, aur: 0, aurDark: 0, drift: 0 };
 ATMOS.hollowDark = { ...ATMOS.hollow, fog: 0x050608, sky: 0x1c1e2a, ground: 0x0a0a0e, hemi: 0.3, moonI: 0.14, exposure: 1.25, heroI: 22, heroRange: 12 };

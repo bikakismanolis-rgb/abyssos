@@ -29,10 +29,10 @@ import { loadFolk, hasPerson } from '../gfx/people.js';
 import { loadCreatures, creatureCount } from '../gfx/creatures.js';
 import { setEmitters, setAmbient, clearFX, glowBurst, puff, sparks, ring, P, explosion, FX, sapBurst, fireStream, splash, teleCone, killTele } from '../gfx/fx.js';
 import { Actor, spawnMonster, spawnNpc, createPlayer, rollAffixes, monsterLevel, ghostly } from './actors.js';
-import { PACKS, DIFFS, MONSTERS, PACK_LEAD, packKinds, HAZ5, monsterDmg, COOP } from './data.js';
+import { PACKS, DIFFS, MONSTERS, PACK_LEAD, packKinds, HAZ5, monsterDmg, COOP, actHaz } from './data.js';
 import { NET, heroes } from '../net/state.js';
 import { startDrips, stopDrips } from './sap.js';
-import { addLightPool, removeLightPool, cradlePoint, addBeam, removeBeam, getLightPool, getBeam, snuffLamp, fireEnter, namesTick, lampBonus } from './light.js';
+import { addLightPool, removeLightPool, cradlePoint, addBeam, removeBeam, getLightPool, getBeam, snuffLamp, fireEnter, namesTick, lampBonus, shrinkPool, warmAt } from './light.js';
 import { sunEnter, sunTick, sunAtmos } from './sun7.js';
 import { resetTide, floodWave } from './tide.js';
 import { resetIce, freezeCells, crackCone } from './ice.js';
@@ -2646,20 +2646,135 @@ function ridgePath(z) {
   z.interact.push({ kind: 'exit', to: e.to, x: e.x, z: e.z, r: 2.4, prompt: e.label, locked: e.locked, use: () => takeExit(z, e) });
 }
 function act9Zone(z) {
-  const S = z.L.spots;
-  z.cells = true; z.act9 = { fires: [], sieves: [] };
-  if (z.id === 'ridge') z.cold = true;
+  const S = z.L.spots, P9 = z.lvl?.act9 || {};
+  z.cells = true;
+  const A = z.act9 = { fires: [], sieves: [], cracks: [], pits: [] };
+  if (z.id === 'ridge') { z.cold = true; z.lee9 = (x, zz) => lee9(z, x, zz); }
+  // the three peak fires: lit by hand, then walled against the wind by hand; walled, the Call is made at it
+  for (const f of S.fires || []) {
+    const h = P9.fires?.find((q) => q.k === f.k);
+    const it = { kind: 'fire9', k: f.k, x: f.x, z: f.z, r: 2.4, prompt: 'fire9.light', spot: f, mesh: h?.mesh, wall: h?.wall, st: 0 };
+    it.use = () => emit('fire9', it, z);
+    A.fires.push(it); z.interact.push(it);
+  }
+  // the sieve posts: a sieve hung once a visit; the host within 12 m must count its holes (ai.js 'sieveHung')
+  for (const p of S.sieves || []) {
+    const h = P9.sieves?.find((q) => q.k === p.k);
+    const it = { kind: 'sieve9', k: p.k, x: p.x, z: p.z, r: 2.2, prompt: 'sieve9.hang', spot: p, mesh: h?.mesh, setHung: h?.setHung, arena: !!p.arena };
+    it.use = () => emit('sieve9', it, z);
+    A.sieves.push(it); z.interact.push(it);
+  }
   // Halda at the Keepers' Hut (the boot smith), as at the other acts' camps
   const N = S.npcs?.halda;
   if (N) { const a = spawnNpc('smith', N.x, N.z, N.rot || 0); a.home = N.rot || 0; z.actors.push(a); z.act9.halda = a; z.interact.push({ kind: 'npc', npc: 'smith', actor: a, x: N.x, z: N.z, r: 2.4, prompt: 'talk', use: () => emit('talk', 'smith', a) }); }
+  if (z.id === 'ridge') ridgeZone(z);
+  if (z.id === 'hollow') hollowZone(z);
 }
 function act9Enter(z) {
   setThaw(0, true);
   Audio.mood({ race: 0 });
   startFlues(z.L.flues);
   const c = z.L.spots.camp; if (c) z.checkpoint = z.map.nearestFloor(c.x, c.z, 3);
+  if (z.gust) Object.assign(z.gust, { t: 0, on: false, warn: false });
+  for (const it of z.act9.fires) fire9Look(z, it);
+  for (const it of z.act9.sieves) { it.used = false; it.setHung?.(false); }
+  if (z.id === 'ridge') ridgeEnter(z);
+  if (z.id === 'hollow') hollowEnter(z);
 }
-function act9Tick(z, dt) { void z; void dt; }
+// ---- the North Wind (Mechanic 1): Act V's gust clock with a heading (L.wind). In a gust, out of the lee: the Cold rises
+// (cold.js reads z.lee9), the hero drifts downwind (never in a dodge, a skill or a touch; a wall stops it), the host's
+// small ones are blown about, a shot carries downwind and falls short upwind (projectiles.js), an unwalled fire gutters ----
+export const fires9 = (F = G.hero.flags) => [1, 2, 3].filter((k) => F['break9_' + k]).length;
+// the lee: a rock or a raised windbreak within 2.6 m upwind, or a fire's warm ring
+function lee9(z, x, zz) {
+  const W = z.L.wind; if (!W) return true;
+  for (let d = 0.9; d <= 2.7; d += 0.6) if (!z.map.walkable(x - W.x * d, zz - W.z * d)) return true;
+  return !!warmAt(x, zz);
+}
+function wind9Tick(z, dt) {
+  const g = z.gust ||= { t: 0, on: false, warn: false }, pl = G.player, W = z.L.wind, H = actHaz(9, G.hero.diff);
+  const u = (g.t += dt) % 40, warn = u >= 29 && u < 32, on = u >= 32;
+  if (warn && !g.warn) { emit('gustWarn', z); if (!G.hero.flags.wind9) { G.hero.flags.wind9 = true; emit('toast', t('wind9.first'), 'quest'); } }
+  if (on !== g.on) { setAmbient(on ? 'blizzard' : ZONES[z.id].ambient); emit('gust', on, z); for (const it of z.act9.fires) if (it.st === 1) it.mesh?.userData.setRank?.(on ? 1 : 3); }
+  g.warn = warn; g.on = on;
+  if (!on) return;
+  // an unwalled fire gutters: its ring pressed small while the gust blows
+  for (const it of z.act9.fires) if (it.st === 1) shrinkPool(getLightPool('fire9_' + it.k), 2.2, 0.6);
+  // the hero: a slow push downwind, out of the lee
+  if (pl && !pl.dead && (!pl.act || pl.act.name === 'basic') && !(pl.status?.root > 0) && !lee9(z, pl.x, pl.z)) {
+    const nx = pl.x + W.x * H.drift * dt, nz = pl.z + W.z * H.drift * dt;
+    if (z.map.walkable(nx + W.x * 0.4, nz + W.z * 0.4)) { pl.x = nx; pl.z = nz; }
+    g.blown = true;
+  } else g.blown = false;
+  // the host's small ones (def.light), out of the lee: blown about, a little faster than she is
+  if (NET.mode !== 'guest') for (const a of z.actors) {
+    if (!a.def?.light || a.dead || a.dormant || a.counting > 0 || (pl && Math.abs(a.x - pl.x) + Math.abs(a.z - pl.z) > 34) || lee9(z, a.x, a.z)) continue;
+    const nx = a.x + W.x * H.drift * 1.3 * dt, nz = a.z + W.z * H.drift * 1.3 * dt;
+    if (z.map.walkable(nx + W.x * 0.4, nz + W.z * 0.4)) { a.x = nx; a.z = nz; }
+  }
+}
+// ---- Keep the fire (Mechanic 2) ----
+function fire9Look(z, it) {
+  const F = G.hero.flags, lit = !!F['fire9_' + it.k], up = !!F['break9_' + it.k], tag = 'fire9_' + it.k;
+  it.st = up ? 2 : lit ? 1 : 0;
+  it.prompt = up ? 'call.prompt' : lit ? 'fire9.wall' : 'fire9.light';
+  it.mesh?.userData.setLit?.(lit); it.mesh?.userData.setRank?.(lit ? 3 : 0);
+  if (it.wall && it.wall.up !== up) { it.wall.setUp(up); if (up) z.map.close(it.spot.wall, false); else z.map.open(it.spot.wall); }
+  removeLightPool(tag);
+  if (lit) addLightPool(it.x, it.z, up ? 7 : 5, Infinity, tag, { lamp: true, color: 0xffb060, intensity: up ? 26 : 20 });
+  // (a hero standing where the windbreak rose)
+  const pl = G.player; if (up && pl && !z.map.walkable(pl.x, pl.z)) { const q = z.map.nearestFloor(pl.x, pl.z, 4); if (q) { pl.x = q.x; pl.z = q.z; } }
+}
+on('fire9', (it, z) => {
+  const pl = G.player; if (!pl || pl.dead || G.zone !== z || G.mode !== 'play') return;
+  if (it.st === 0) return touch(1, it, it.mesh?.userData.fireY ?? 1, () => USE_DONE.fire9(z, it));
+  if (it.st === 1) return touch(2, it, 1.1, () => USE_DONE.fire9(z, it), { at: { x: it.x + 3, y: 1, z: it.z } });
+  // walled: the Call, as at a lit lookout, once a fire a visit
+  const st = (pl.n7 ||= N7rt()).call, r = N7call(st, G.time, z.id + ':f' + it.k, G.hero);
+  if (!r.ok) { const k = N7WHY[r.why]; if (k) emit('toast', t(k, Math.ceil(r.wait || 0))); Audio.sfx('denied', { vol: 0.5 }); return; }
+  pl.buffs.call = r.dur; if (r.flaskReady) pl.potionCd = 0;
+  Audio.sfx('callHorn', { x: it.x, z: it.z });
+  emit('toast', t(r.none ? 'call.none' : 'call.on'), 'quest');
+  emit('called', it, z);
+});
+USE_DONE.fire9 = (z, it) => {
+  const F = G.hero.flags;
+  if (it.st === 0) {
+    F['fire9_' + it.k] = true; fire9Look(z, it);
+    Audio.sfx('hearthCatch', { x: it.x, z: it.z }); glowBurst(it.x, 1.2, it.z, 0xffb050, 24, 2.5, 0.3, 0.7); ring(it.x, it.z, 5, 0xffb060, 0.8);
+    emit('toast', t('fire9.lit'), 'quest');
+  } else if (it.st === 1) {
+    F['break9_' + it.k] = true; fire9Look(z, it);
+    Audio.sfx('slam', { x: it.x + 3, z: it.z, vol: 0.6 }); puff(it.x + 3, 0.4, it.z, 14, 0xd8e0e8, 1.6, 1.8, 1.2); ring(it.x, it.z, 7, 0xffb060, 0.9);
+    const n = fires9(F);
+    emit('toast', t(n >= 3 ? 'fire9.all' : 'fire9.walled', n), n >= 3 ? 'big' : 'quest');
+    emit('fire9Kept', it, z, n);
+  } else return;
+  z.checkpoint = z.map.nearestFloor(it.x - 2, it.z + 1.5, 3) || z.checkpoint;
+  writeSave();
+};
+// ---- the Sieve (Mechanic 3) ----
+on('sieve9', (it, z) => {
+  if (it.used || G.zone !== z || G.mode !== 'play') return;
+  touch(0.8, it, 1.5, () => USE_DONE.sieve9(z, it));
+});
+USE_DONE.sieve9 = (z, it) => {
+  if (it.used) return;
+  it.used = true; it.setHung?.(true);
+  Audio.sfx('lampLight', { x: it.x, z: it.z }); ring(it.x, it.z, 12, 0xe8d8a0, 0.9);
+  const H = actHaz(9, G.hero.diff), n = { n: 0 };
+  emit('sieveHung', it.x, it.z, 12, H.sieve, n);
+  emit('toast', t(n.n ? 'sieve9.hung' : 'sieve9.none', n.n));
+  emit('sieve9Hung', it, z, n.n);
+};
+function ridgeZone(z) { void z; }
+function ridgeEnter(z) { void z; }
+function hollowZone(z) { void z; }
+function hollowEnter(z) { void z; }
+function act9Tick(z, dt) {
+  if (z.id === 'ridge') wind9Tick(z, dt);
+}
+if (import.meta.env?.DEV && typeof window !== 'undefined') window.__act9 = { lee9, fires9, warmAt, getLightPool };
 function goatTrack(z) {
   const L = z.L; if (L.exits.some((e) => e.to === 'thaw')) return;
   if (!((G.hero.act6 ?? -1) >= 0 || G.hero.flags.call7)) return;

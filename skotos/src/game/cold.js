@@ -13,7 +13,7 @@
 // - For the HUD (story's): COLD { v, state, warmT, k, dir }, bus 'cold' (state) on each change, 'frostbite'; FX.chill for
 //   the breath (fx.js walk5); the frost overlay reads COLD.v (fx.js frostVignette).
 import { G } from './state.js';
-import { HAZ5, HAZ6 } from './data.js';
+import { HAZ5, HAZ6, HAZ9 } from './data.js';
 import { damage, rootHero } from './combat.js';
 import { warmAt, fireAt, skyAt, FIRE, fireOn } from './light.js';
 import { FX, freezeCrystals, glowBurst } from '../gfx/fx.js';
@@ -24,7 +24,7 @@ import { clamp } from '../core/util.js';
 export const COLD = { v: 0, state: 'none', warmT: 0, k: 0, dir: 0, fbT: 0, held: false };
 // (the act's row: Act VI's below the ice, the same cold and frost columns; z.cold: a zone where the Cold runs, set by
 // world.js act5Zone and act6Zone)
-const haz = () => { const H = G.zone?.act6 ? HAZ6 : HAZ5; return H[G.hero?.diff ?? 1] || H[1]; };
+const haz = () => { const H = G.zone?.act9 ? HAZ9 : G.zone?.act6 ? HAZ6 : HAZ5; return H[G.hero?.diff ?? 1] || H[1]; };
 export const coldZone = () => !!G.zone?.cold;
 const stateOf = (v) => (v >= 100 ? 'frostbite' : v >= 75 ? 'freezing' : v >= 50 ? 'chilled' : 'none');
 
@@ -64,6 +64,7 @@ on('respawn', () => resetCold());
 
 // the lee of the gust: behind a berg (downwind: the blizzard blows west, fx.js) or beside the ship, or in a warm pool
 function lee(z, x, zz) {
+  if (z.act9) return !!z.lee9?.(x, zz);
   const S = z.L.spots || {};
   for (const b of S.bergs || []) {
     const dx = x - b.x, dz = zz - b.z, d = Math.hypot(dx, dz);
