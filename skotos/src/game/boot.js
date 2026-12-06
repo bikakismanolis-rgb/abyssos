@@ -221,6 +221,8 @@ async function startHero(hero, isNew, zone = 'town', force = false, home = false
   if (hero.act7 >= 0) hero.flags.act7 = true;
   hero.act8 ??= -1;
   if (hero.act8 >= 0) hero.flags.act8 = true;
+  hero.act9 ??= -1;
+  if (hero.act9 >= 0) hero.flags.act9 = true;
   hero.gateFound ??= 0;
   hero.fmt = SAVE_FMT;
   legBack(hero);

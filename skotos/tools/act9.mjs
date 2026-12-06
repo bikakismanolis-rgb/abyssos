@@ -3,6 +3,7 @@
 //   sieve  a sieve hung by a pack: the host counts, stands still, and goes on after
 //   mandra the High Fire and Mandrakoukos: asleep till the three fires are kept, the fire draws him, he stamps it out, he rests
 //   hollow the cracks covered, the dark, the sleepers; the Chief: the pits, the kick, the floor, the great crack, the Cradle
+//   story  the whole act by its flags and scenes, from the hook in Whitecliff to the act's panel (quests 55 -> 63)
 //   look   pictures of both zones at their named spots (no checks but "no error on the page")
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
@@ -156,6 +157,48 @@ const T = {
     s = await ev(() => { const A = window.__G.zone.act9; return { night: A.night > 0, nt: A.nt, small: A.small.every((q) => q.down) }; });
     beat('after its time her light comes back; they all sleep', !s.night && s.nt === 0 && s.small, s);
     await shot('cradle-after');
+  },
+  async story() {
+    await pg.setViewportSize({ width: 960, height: 540 });
+    await open('auto=town&lvl=55&flags=act7,act8&quest=55&q=0&nopacks');
+    await ev(async () => { window.__C = await import('/src/game/combat.js'); window.__immortal = true; });
+    const W = (f, a, ms = 90000) => pg.waitForFunction(f, a, { timeout: ms }).then(() => true).catch(() => false);
+    const calm = () => W(() => window.__G.mode === 'play' && !document.querySelector('#dialog:not([hidden])'), null, 40000);
+    const fell = (kind) => ev((kind) => { const G = window.__G, b = G.zone.boss; if (b && b.kind === kind && !b.dead) window.__C.damage(G.player, b, b.hpMax * 0.34, { pure: true }); return b ? b.hp / b.hpMax : -1; }, kind);
+    const hand = async (get, done, K) => { for (let i = 0; i < 80 && !(await ev(done)); i++) { await ev((get) => { const G = window.__G, it = (0, eval)('(' + get + ')')(G), pl = G.player; pl.iframes = 3; if (it && !it.used && (!pl.act || pl.act.name !== 'touch')) { pl.x = it.x - 1.9; pl.z = it.z + 0.4; it.use(); } }, get.toString().replace("1 * '%K'", String(K))); await pg.waitForTimeout(400); } };
+    beat('the hook in Whitecliff: quest 56', await W(() => window.__G.hero.quest === 56));
+    const path = await ev(() => { const it = window.__G.zone.interact.find((i) => i.to === 'ridge'); if (it) it.use(); return !!it; });
+    beat('the Ridge Path: Halda at the hut, quest 57', path && await W(() => window.__G.zone.id === 'ridge' && window.__G.hero.quest === 57));
+    for (const k of [1, 2, 3]) {
+      await calm();
+      await hand((G) => G.zone.act9.fires.find((f) => f.k === 1 * '%K'), (0, eval)('() => !!window.__G.hero.flags.break9_' + k), k).catch((e) => beat('fire ' + k, false, String(e)));
+    }
+    beat('three fires lit and walled: quest 58', await W(() => window.__G.hero.quest === 58, null, 20000), await ev(() => ({ q: window.__G.hero.quest, text: document.body.innerText.match(/Μαντρακούκο[^\n]*/)?.[0] })));
+    await ev(() => { const G = window.__G, A = G.zone.L.spots.arena; G.player.x = A.x + 5; G.player.z = A.z; });
+    await W(() => !!window.__G.zone.boss?.awake, null, 60000);
+    for (let i = 0; i < 40 && !(await ev(() => !!window.__G.hero.flags.mandraRest)); i++) { await ev(() => { const G = window.__G, A = G.zone.L.spots.arena; if (Math.hypot(G.player.x - A.x, G.player.z - A.z) > 12) { G.player.x = A.x + 5; G.player.z = A.z; } }); await fell('mandra'); await pg.waitForTimeout(700); }
+    beat('Mandrakoukos sits down: quest 59', await W(() => window.__G.hero.quest === 59 && !!window.__G.hero.flags.mandraRest, null, 20000));
+    await pg.waitForTimeout(8000); await calm();
+    const hole = await ev(() => { const it = window.__G.zone.interact.find((i) => i.to === 'hollow'); if (it) it.use(); return !!it; });
+    beat('the hole: the Hollow, quest 60', hole && await W(() => window.__G.zone.id === 'hollow' && window.__G.hero.quest === 60));
+    for (const k of [1, 2, 3]) {
+      await calm();
+      await hand((G) => G.zone.act9.cracks.find((f) => f.k === 1 * '%K' && !f.covered), (0, eval)('() => !!window.__G.hero.flags.crack' + k), k).catch((e) => beat('crack ' + k, false, String(e)));
+    }
+    beat('three cracks covered: quest 61', await W(() => window.__G.hero.quest === 61, null, 20000), await ev(() => window.__G.hero.quest));
+    await calm();
+    await ev(() => { const G = window.__G, A = G.zone.L.spots.arena; G.player.x = A.x + 5; G.player.z = A.z - 2; });
+    await W(() => !!window.__G.zone.boss?.awake, null, 60000);
+    for (let i = 0; i < 40 && !(await ev(() => !!window.__G.zone.boss?.floored)); i++) { await ev(() => { const G = window.__G, A = G.zone.L.spots.arena; if (Math.hypot(G.player.x - A.x, G.player.z - A.z) > 13) { G.player.x = A.x + 5; G.player.z = A.z - 2; } }); await fell('chief'); await pg.waitForTimeout(700); }
+    beat('the Chief at his floor: the quest says to cover the great crack', await W(() => document.body.innerText.includes('μεγάλη χαραμάδα'), null, 15000));
+    await hand((G) => G.zone.act9.great, () => !!window.__G.hero.flags.chiefRest);
+    beat('the great crack covered by hand: he rests, quest 62', await W(() => window.__G.hero.quest === 62 && !!window.__G.hero.flags.chiefRest, null, 20000));
+    await pg.waitForTimeout(9000); await calm();
+    await hand((G) => G.zone.act9.cradle, () => !!window.__G.hero.flags.dark9);
+    beat('the Cradle covered: dark9', await W(() => !!window.__G.hero.flags.dark9, null, 20000));
+    await pg.waitForTimeout(2500); await shot('story-dark');
+    beat('the act closes: quest 63, act9 on this difficulty, the panel', await W(() => window.__G.hero.quest === 63 && window.__G.hero.act9 >= 0 && !!window.__G.hero.flags.act9, null, 90000), await ev(() => ({ q: window.__G.hero.quest, act9: window.__G.hero.act9, panel: window.__G.panel })));
+    await pg.waitForTimeout(1500); await shot('story-panel');
   },
   async look() {
     await open('auto=ridge&lvl=52&flags=' + F9 + '&q=1&nopacks');

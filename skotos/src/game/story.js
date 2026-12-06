@@ -27,6 +27,41 @@ import { openDeepGate, FAR_BEACONS, farFire, openRootGate, witherWall, firstAutu
   act5Presence, people5, scene5, npc5, spawnNpc5, light5, iceMemOf, ICE_WHO, LIGHTS5, touch, spawnBoss, checkpoint5,
   act6Presence, light6, checkpoint6, openings6, echo6Set, echo6Clear, act7Presence, raceTo, weirs7, winches7, town7, echo8Set, echo8Clear, GN8, gnCount, gnSleep } from './world.js';
 import { act7Prop } from '../world/build7.js';
+// ---------- Act IX (docs/act9-design.md): quests 56-63 ----------
+// 56 the hook (a hero who has finished Act VIII, in Whitecliff: the fires of the Ridge going out), 57 the three fires lit
+// and walled, 58 Mandrakoukos at the High Fire, 59 the hole, 60 the three cracks covered, 61 the Lame Chief (61b: the
+// great crack bare to the hand), 62 the Cradle covered, 63 the act's end state. ?nostory moves the flags and plays no scene.
+on('zoneEnter', (id) => {
+  const h = G.hero; if (!h || h.__real) return;
+  if (id === 'town' && h.quest === 55 && ((h.act8 ?? -1) >= 0 || h.flags.act8) && !h.flags.call9) later(2.5, () => { if (G.zone?.id !== 'town' || G.hero.flags.call9) return; G.hero.flags.call9 = true; emit('say', 'd.hook9'); setQuest(56); });
+  if (id === 'ridge' && h.quest === 56) later(1.5, () => { if (G.zone?.id === 'ridge') { setQuest(57); tell8(['d.halda9.1', 'd.halda9.2', 'd.halda9.3', 'd.halda9.4'], 'smith', () => emit('say', 'd.ridge.1')); } });
+  if (id === 'hollow' && h.quest >= 56 && h.quest < 60) later(1.5, () => { if (G.zone?.id === 'hollow') { setQuest(60); tell8(['d.hollow.1', 'd.hollow.2']); } });
+  if (id === 'hollow' && h.flags.dark9 && !h.flags.act9 && (h.act9 ?? -1) < 0) later(1.5, () => { if (G.zone?.id === 'hollow' && !G.hero.flags.act9) { actComplete(9); emit('toast', t('q.63'), 'big'); } });
+  if (id === 'town' && h.flags.act9 && !h.flags.home9) later(3, () => { if (G.zone?.id === 'town' && !busy()) { G.hero.flags.home9 = true; emit('say', 'd.home9'); writeSave(); } });
+});
+on('fire9Kept', (it, z, n) => {
+  emit('quest');
+  if (G.hero.__real) return;
+  if (!NOSTORY) later(1.2, () => narr7('d.fire9.' + n));
+  if (n >= 3 && G.hero.quest >= 56 && G.hero.quest < 58) setQuest(58);
+});
+on('crack9', (it, z, n) => {
+  emit('quest');
+  if (G.hero.__real) return;
+  if (!NOSTORY) later(1.2, () => narr7('d.crack9.' + n));
+  if (n >= 3 && G.hero.quest >= 56 && G.hero.quest < 61) setQuest(61);
+});
+on('chiefFloor', () => { G.great9Bare = true; emit('quest'); });
+on('bossRest', (kind, a) => {
+  if (a?.echo || G.hero.__real) return;
+  if (kind === 'mandra' && G.hero.quest >= 56 && G.hero.quest < 59) { setQuest(59); later(5, () => tell8(['d.mandra.after'])); }
+  if (kind === 'chief') { G.great9Bare = false; if (G.hero.quest < 62) setQuest(62, true); later(4, () => tell8(['d.chief.after.1', 'd.chief.after.2'])); }
+});
+// the Cradle covered: the dark, three lines in it, Halda's word, and the act closes while the light is still away
+on('dark9', () => {
+  if (G.hero.__real) return;
+  later(3, () => tell8(['d.dark9.1', 'd.dark9.2', 'd.dark9.3', 'd.dark9.4'], 'narrator', () => { if (!G.hero.flags.act9) { actComplete(9); emit('toast', t('q.63'), 'big'); } }));
+});
 import { N7learn, N7_BY } from './names7.js';
 import { fires7 } from './fires7.js';
 
@@ -35,7 +70,11 @@ const STORY_TEARS = ['planting', 'sorrow', 'breaking'];
 const tearsSeen = () => STORY_TEARS.filter((id) => G.hero.flags['tear_' + id]).length;
 const wallsDown = () => [0, 1, 2].filter((i) => G.hero.flags['thorn' + i]).length;
 export function questText() {
-  const q = Math.min(G.hero.quest, 55), F = G.hero.flags;
+  const q = Math.min(G.hero.quest, 63), F = G.hero.flags;
+  // Act IX: the fires kept and the cracks covered, counted
+  if (q === 57) return t('q.57', [1, 2, 3].filter((i) => F['break9_' + i]).length);
+  if (q === 60) return t('q.60', [1, 2, 3].filter((i) => F['crack' + i]).length);
+  if (q === 61) return t(G.great9Bare ? 'q.61b' : 'q.61');
   // Act VIII: the three fires counted
   if (q === 49) return t('q.49', [1, 2, 3].filter((i) => F['ember' + i]).length);
   if (q === 52) return t('q.52', [1, 2, 3].filter((i) => F['bank' + i]).length);
@@ -602,13 +641,15 @@ function actComplete(act) {
   else if (act === 6) { h.act6 = Math.max(h.act6 ?? -1, h.diff); h.quest = 39; h.flags.act6 = true; }
   else if (act === 7) { h.act7 = Math.max(h.act7 ?? -1, h.diff); h.quest = 47; h.flags.act7 = true; }
   else if (act === 8) { h.act8 = Math.max(h.act8 ?? -1, h.diff); h.quest = 55; h.flags.act8 = true; }
+  else if (act === 9) { h.act9 = Math.max(h.act9 ?? -1, h.diff); h.quest = 63; h.flags.act9 = true; }
   G.flags.actDone = act;
   emit('quest');
   writeSave();
   // the new fire has its own music: the lantern's motif, slow, with the village's tune as each fire answers
   // and the sea's: the sea-light's motif answered by the lantern's
   // (Act VII closes on a quiet morning: no fanfare, the village's own tune already playing)
-  if (act !== 7) Audio.music(act === 4 ? 'newfire' : act === 5 ? 'sealit' : act === 6 ? 'pherousa' : 'victory');
+  // (Act IX closes in the dark, with the Hollow's own quiet)
+  if (act !== 7 && act !== 9) Audio.music(act === 4 ? 'newfire' : act === 5 ? 'sealit' : act === 6 ? 'pherousa' : 'victory');
   emit('openPanel', 'act');
 }
 // ---------- Act IV: the Ashen Forge ----------

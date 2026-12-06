@@ -350,7 +350,7 @@ export function enterZone(id, o = {}) {
   else if (Z.act === 7) act7Enter(z);
   else if (Z.act === 8) act8Enter(z);
   else if (Z.act === 9) act9Enter(z);
-  else if (id === 'town') { townFires(z); if (G.hero.flags.seaLit) { setAtmosphere(ATMOS.townAurora); SEA.sky = true; } }
+  else if (id === 'town') { ridgePath(z); townFires(z); if (G.hero.flags.seaLit) { setAtmosphere(ATMOS.townAurora); SEA.sky = true; } }
   // (a phone draws Act V's zones at a lower resolution: gfx.js heavyZone)
   heavyZone(Z.act === 5 || !!Z.heavy);
   // where the hero appears
