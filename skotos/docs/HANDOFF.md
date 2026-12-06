@@ -332,8 +332,8 @@ blessing (`BOONS[9]`: the Windbreak, Asta's Sieve, the Dark Hole; x1.25 with eve
 `sieves9All`, posts kept as `sv9_<k>`); the two echoes (world.js `echoes9`, `echo9Set`, `echo9Clear`). `SAVE_FMT` 6,
 co-op `VER` 11. Tests: `tools/act9.mjs leave | asta | echo9`. Not built: first-fall legendaries for the two; ambient
 sound of the act's own. Not checked: co-op in Act IX, Nightmare and up, a person playing it.
-**The same evening: the Frozen Coast on the owner's phone, again (on the branch, NOT published: it waits for his
-word).** His word: «η παγωμένη ακτή πάλι παγώνει το κινητό... μήπως να τη βγάλουμε τελείως;». The phone's report
+**The same evening: the Frozen Coast on the owner's phone, again (published as v32 on his word, «ναι ανέβασε το να το δοκιμάσω»:
+`main` at `8fce204`, artifact version `1796567655-f863`; not yet confirmed on his phone).** His word: «η παγωμένη ακτή πάλι παγώνει το κινητό... μήπως να τη βγάλουμε τελείως;». The phone's report
 (`data/users/<id>/gpu-phone`, 6 December 14:22 UTC): zone `coast`, phase `play`, **frame 5 at 5 s**, then nothing; the
 same on 22 November (frame 5 at 6 s, the last program linked or first used 2 s before that snapshot: so not a shader's
 link, the frames themselves take a second each, at pixel ratio 0.83 on an Adreno 618, 4 GB). Not removed. Built
