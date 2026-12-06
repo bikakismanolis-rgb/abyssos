@@ -332,6 +332,22 @@ blessing (`BOONS[9]`: the Windbreak, Asta's Sieve, the Dark Hole; x1.25 with eve
 `sieves9All`, posts kept as `sv9_<k>`); the two echoes (world.js `echoes9`, `echo9Set`, `echo9Clear`). `SAVE_FMT` 6,
 co-op `VER` 11. Tests: `tools/act9.mjs leave | asta | echo9`. Not built: first-fall legendaries for the two; ambient
 sound of the act's own. Not checked: co-op in Act IX, Nightmare and up, a person playing it.
+**The same evening: the Frozen Coast on the owner's phone, again (on the branch, NOT published: it waits for his
+word).** His word: «η παγωμένη ακτή πάλι παγώνει το κινητό... μήπως να τη βγάλουμε τελείως;». The phone's report
+(`data/users/<id>/gpu-phone`, 6 December 14:22 UTC): zone `coast`, phase `play`, **frame 5 at 5 s**, then nothing; the
+same on 22 November (frame 5 at 6 s, the last program linked or first used 2 s before that snapshot: so not a shader's
+link, the frames themselves take a second each, at pixel ratio 0.83 on an Adreno 618, 4 GB). Not removed. Built
+instead, phones only: **light zones** (`world.js zoneLight`): 1 light = built as quality 0 builds it, no shadows
+(`gfx.js zoneShadows`), the page's other zones let go first; 2 bare = also every patched or hand-written material of
+the level swapped for a plain Lambert one (`bareZone`; the phone's sea and the ice are kept: the tide and the cracks
+are the game's), resolution capped at 0.45. A phone of 4 GB or less draws Act V bare from the start; other phones
+light; any zone on any device that ends the page within its first 30 frames is remembered (`gfx/diag.js`,
+`skotos.heavy`) and drawn one step lighter next time. Measured on SwiftShader in a Pixel 7 context at the coast: 197 ms
+a frame as it was, 161 light, 47 bare. `?lowzone=`, `?barezone=`, `?low=bare5`, `?nolow` for tests. Checked: both Act V
+zones bare in a phone context, hops between zones, `scenario.mjs coast`; nothing else re-run. If it still freezes on
+his phone bare, the shaders are not the cause (memory, geometry or the ice's own texture are next), and the report's
+`diag.light` says how it was drawn.
+
 Built on the branch `ccr-0ee96e45-njhdvv` after his earlier word of the same day: «δες πού βρισκόμαστε στο
 Σκότος και προχώρησε». Read `docs/act9-design.md` (the plan), `docs/act9-briefs/owner-questions-el.md` (his five
 decisions, each with the default that is built) and `docs/act9-briefs/reports/stageA-E.md` (what is in, what was

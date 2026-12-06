@@ -1,7 +1,8 @@
 // Zones: building, entering and leaving, monster packs, interactables, shadow gates.
 import * as THREE from 'three';
 import { G, later } from './state.js';
-import { R, setAtmosphere, addLight, clearLights, updateCamera, removeLight, shake, heavyZone } from '../gfx/gfx.js';
+import { R, setAtmosphere, addLight, clearLights, updateCamera, removeLight, shake, heavyZone, zoneShadows } from '../gfx/gfx.js';
+import { diagHeavy, heavyOff } from '../gfx/diag.js';
 import { genForest, genCrypt, genTown } from '../world/gen.js';
 import { genPass, genHalls } from '../world/gen2.js';
 import { genWeep, genHeart } from '../world/gen3.js';
@@ -311,6 +312,32 @@ export function leaveZone() {
   if (G.player?.avatar) R.scene.remove(G.player.avatar.group);
   G.bossActor = null;
 }
+// A zone built light: on a phone, Act V's two (the Frozen Coast froze the owner's phone for months, whatever was mended);
+// on any device, a zone that ended the page in its first frames here (gfx/diag.js diagHeavy)
+// on any device, a zone that ended the page in its first frames here (gfx/diag.js diagHeavy). 1 light: built as the
+// lowest quality builds it, no shadows, the other zones let go. 2 bare (it ended the page even so): its patched and
+// hand-written materials give way to plain ones (bareZone), at a lower resolution still
+// (a phone of 4 GB or less, or one that does not say, draws Act V bare from the start: the owner's is one, an Adreno 618)
+export const zoneLight = (id) => (heavyOff() ? 0 : Math.min(2, Math.max(R.mobile && ZONES[id]?.act === 5 ? (LOWQ.has('bare5') || !(navigator.deviceMemory > 4) ? 2 : 1) : 0, diagHeavy(id))));
+const LOWQ = (() => { try { return new Set((new URLSearchParams(location.search).get('low') || '').split(',')); } catch (e) { return new Set(); } })();
+// every material of the zone's own level that carries a shader patch becomes a plain Lambert one with its colour and its
+// map; a hand-written shader's mesh (foam, glints, the aurora's veil) is hidden. The game's rules read none of them
+function bareZone(z) {
+  const plain = new Map();
+  const swap = (m) => {
+    if (!m || m.userData?.keepBare || (m.onBeforeCompile === THREE.Material.prototype.onBeforeCompile && !m.isShaderMaterial)) return m;
+    if (m.isShaderMaterial) return null;
+    let p = plain.get(m);
+    if (!p) { p = new THREE.MeshLambertMaterial({ color: m.color ? m.color.clone() : new THREE.Color(0x8a96a4), map: m.map || null, transparent: !!m.transparent, opacity: m.opacity ?? 1, side: m.side, vertexColors: !!m.vertexColors, alphaTest: m.alphaTest || 0, depthWrite: m.depthWrite }); p.userData.own = true; plain.set(m, p); }
+    return p;
+  };
+  const one = (o) => {
+    if (!o.isMesh && !o.isPoints && !o.isLine) return;
+    if (Array.isArray(o.material)) { o.material = o.material.map((m) => swap(m) || m); return; }
+    const p = swap(o.material); if (p === null) o.visible = false; else o.material = p;
+  };
+  z.lvl.group.traverse(one); for (const m of z.extra) m.traverse(one);
+}
 export function enterZone(id, o = {}) {
   leaveZone();
   let z = G.zones[id];
@@ -319,7 +346,18 @@ export function enterZone(id, o = {}) {
   const stale = z && ((id === 'coast' && z.mode !== coastMode()) || (id === 'farlight' && z.mode !== skyMode())
     || (id === 'drained' && z.mode !== drainedMode()) || (id === 'bottom' && z.mode !== bottomMode())
     || (id === 'thaw' && z.mode !== thawMode()) || (id === 'tarn' && z.mode !== tarnMode()));
-  if (!z || o.fresh || stale) { if (z) disposeZone(z); z = G.zones[id] = createZone(id, o); }
+  if (!z || o.fresh || stale) {
+    if (z) disposeZone(z);
+    // a light zone (zoneLight): the other zones this page still holds are let go first (their meshes come back from
+    // their seeds when she returns; alone only, a party's host keeps what its guests stand in), and it is built as the
+    // lowest quality builds it (its ground, sea and ice in their plain forms, no far trees) while the rest of the game
+    // stays as it was
+    const light = zoneLight(id), q0 = R.quality;
+    if (light && !NET.mode) for (const k of Object.keys(G.zones)) if (k !== id && G.zones[k]) { disposeZone(G.zones[k]); delete G.zones[k]; }
+    if (light) R.quality = 0;
+    try { z = G.zones[id] = createZone(id, o); } finally { R.quality = q0; }
+    z.light = light; if (light >= 2) { try { bareZone(z); } catch (e) { console.warn('bareZone', e); } }
+  }
   G.zone = z; G.actors = z.actors; G.pickups = z.pickups;
   R.scene.add(z.lvl.group);
   for (const m of z.extra) R.scene.add(m);
@@ -352,7 +390,8 @@ export function enterZone(id, o = {}) {
   else if (Z.act === 9) act9Enter(z);
   else if (id === 'town') { ridgePath(z); townFires(z); if (G.hero.flags.seaLit) { setAtmosphere(ATMOS.townAurora); SEA.sky = true; } }
   // (a phone draws Act V's zones at a lower resolution: gfx.js heavyZone)
-  heavyZone(Z.act === 5 || !!Z.heavy);
+  heavyZone(z.light >= 2 ? 2 : Z.act === 5 || !!Z.heavy || diagHeavy(id) > 0);
+  zoneShadows(!z.light);
   // where the hero appears
   // (a function of the zone, called once it is built and its act entered (checkpoints, tide, ice, the story's openings),
   // before she is placed: a wake, game/wake.js)

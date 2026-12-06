@@ -147,12 +147,15 @@ export const onResize = (fn) => resizeHooks.push(fn);
 // rest of the game as before
 R.prCap = 1;
 export function heavyZone(on) {
-  const cap = on && R.mobile ? 0.6 : 1;
+  const cap = on && R.mobile ? (on === 2 ? 0.45 : 0.6) : 1;
   if (cap === R.prCap) return;
   R.prCap = cap;
   const s = cap < 1 ? Math.min(R.prScale, cap) : R.prScale;
   if (s !== R.prScale || cap < 1) { R.prScale = s; R.renderer.setPixelRatio(R.basePR * s); R.renderer.setSize(R.w, R.h, false); }
 }
+// a light zone (world.js zoneLight) casts no shadows: the moon's map is neither drawn nor read, and three makes the
+// zone's programs again without it; back as it was in the next zone
+export function zoneShadows(on) { const want = !!on && R.quality >= 1; if (R.moon && R.moon.castShadow !== want) R.moon.castShadow = want; }
 // keeps the frame time near 60 fps by trading resolution
 export function adaptResolution(dtMs) {
   R.frameMs = R.frameMs * 0.95 + dtMs * 0.05;
@@ -161,7 +164,7 @@ export function adaptResolution(dtMs) {
   if (R.frameMs > 21) R.slowT += dtMs; else R.slowT = 0;
   if (R.frameMs < 14.5) R.fastT += dtMs; else R.fastT = 0;
   let s = R.prScale;
-  if (R.slowT > 1200) s = Math.max(0.55, s - 0.12);
+  if (R.slowT > 1200) s = Math.max(Math.min(0.55, R.prCap), s - 0.12);
   else if (R.fastT > 4000) s = Math.min(R.prCap, s + 0.08);
   if (s !== R.prScale) {
     R.prScale = s; R.slowT = R.fastT = 0; R.lastResize = now;

@@ -662,6 +662,7 @@ const CORNER = [[-1, -1], [0, -1], [-1, 0], [0, 0]];
 // shaders runs on it
 function safeSea(o) {
   const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: !o.low, depthWrite: !!o.low });
+  m.userData.keepBare = true;   // (a bare zone keeps it, world.js bareZone: the tide is read off it)
   const u = { uLevel: SEA.uLevel, uBayLevel: SEA.uBayLevel, uTime: SEA.uTime };
   const vy = o.low ? 'float dep = 0.6; float y = -0.08 + sw * 0.025;'
     : 'float dep = mix(uLevel, uBayLevel, aBay) - aBed; float lift = clamp(dep, -0.05, 0.3); float y = lift + sw * 0.06 * clamp(lift * 8.0, 0.0, 1.0); y = mix(y, -0.08 + sw * 0.02, aHold);';
@@ -1097,6 +1098,7 @@ export function iceMat(o = {}) {
   // keep it on high quality)
   const m = R.quality >= 2 && o.window ? new THREE.MeshPhongMaterial({ color: 0xffffff, specular: new THREE.Color(o.window ? 0x343c46 : 0x2a3440), shininess: o.window ? 300 : 420 })
     : new THREE.MeshLambertMaterial({ color: 0xffffff });
+  m.userData.keepBare = true;   // (and the ice: its cracks are the game's)
   if (o.window) { m.transparent = true; m.depthWrite = false; }
   const u = SEA_U({ tCrack: SEA.tCrack, uShade: SEA.uShade, uGlow: SEA.uGlow, uGlowOn: SEA.uGlowOn, uLights: SEA.uLights, uFreezeAll: SEA.uFreezeAll, tIceL: { value: lay?.d || null }, uSkyC: LIT.uSkyC, uHeroP: LIT.uHeroP, uHeroC: LIT.uHeroC, uHeroR: LIT.uHeroR, uMoonD: LIT.uMoonD, uMoonC: LIT.uMoonC, uSkyV: SEA.uSkyV });
   m.onBeforeCompile = (sh) => {

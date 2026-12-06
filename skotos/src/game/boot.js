@@ -12,7 +12,7 @@ import { initInput, pollInput, takeEvents, IN } from '../core/input.js';
 import { loadSave, writeSave, freshHero, saveHooks } from './save.js';
 import { refreshStats } from './stats.js';
 import { migrateHero } from './progression.js';
-import { enterZone, updatePacks, updateAct, nearestInteract, updatePortalFx, ZONES, zoneReady, zoneParts, disposeZone, retryAt } from './world.js';
+import { enterZone, updatePacks, updateAct, nearestInteract, updatePortalFx, ZONES, zoneReady, zoneParts, disposeZone, retryAt, zoneLight } from './world.js';
 import { PAGE, wakeOf, wakeAt, wakeSpot, noteVisit, restoreVisit, wokeLately, noteCrash, clearCrash, crashFor, WAKE } from './wake.js';
 import { diagLost, diagLoad, diagZone, diagFrame, diagStep } from '../gfx/diag.js';
 import { reportBind, reportEvent, reportErr } from '../gfx/report.js';
@@ -228,7 +228,7 @@ async function startHero(hero, isNew, zone = 'town', force = false, home = false
   legBack(hero);
   // (the game stopped in that zone last time: the village, said in one line; this hero's record let go after the save)
   const rec = !isNew ? crashFor(hero) : null, downed = rec && !wake && !home && rec.zone === hero.visit?.id ? rec : null;
-  if (wake) { markZone(hero, wake.id); diagLoad(wake.id); }
+  if (wake) { markZone(hero, wake.id); diagLoad(wake.id, zoneLight(wake.id)); }
   // (her zone loads under the fade with travel's bar, Whitecliff beside it as ever, so that falling back needs no wait)
   const fade = wake && document.getElementById('fade'), bar = wake && fadeLoad(wake.id, fade);
   if (fade) fade.classList.add('on');
@@ -285,7 +285,7 @@ function travel(zone, o = {}) {
   travelling = true;
   // (the zone she is bound for, until she is there: a save meanwhile knows she is leaving for it, game/wake.js)
   PAGE.bound = zone;
-  diagLoad(zone);
+  diagLoad(zone, zoneLight(zone));
   // (walked into a zone she could wake in: marked as a wake is)
   if (WAKE.has(zone) && G.hero && NET.mode !== 'guest') markZone(G.hero, zone);
   // (her zone would not load at Continue and she walks in now: what that visit had done there is laid on it as it is built)
