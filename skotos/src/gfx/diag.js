@@ -63,6 +63,13 @@ function snap(phase) {
   store(KEY, s); reportDiag(s);
   return s;
 }
+// Crumbs: where in a frame the page is, written as it goes through the first 400 frames of a zone other than the village
+// (the owner's phone drew five frames of the High Snow and stopped, nothing heavy loaded, no context lost, no error: a
+// page that hangs can say nothing after, so it says where it is before). The next start sends the last one (report.js)
+export function crumb(k) {
+  if (!D.zone || D.zone === 'town' || D.phase !== 'play' || D.frames > 400) return;
+  try { localStorage.setItem('skotos.crumb', '{"t":' + Date.now() + ',"zone":"' + D.zone + '","f":' + D.frames + ',"k":"' + k + '"}'); } catch (e) { /* no storage */ }
+}
 // a zone begins to load (travel, Continue)
 export function diagLoad(zone, light = 0) { D.light = light; D.zone = zone; D.phase = 'load'; D.t0 = performance.now(); D.frames = 0; snap('load'); }
 // a step of a zone's warming (gfx.js warmZone)

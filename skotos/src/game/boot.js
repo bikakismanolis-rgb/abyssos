@@ -14,7 +14,7 @@ import { refreshStats } from './stats.js';
 import { migrateHero } from './progression.js';
 import { enterZone, updatePacks, updateAct, nearestInteract, updatePortalFx, ZONES, zoneReady, zoneParts, disposeZone, retryAt, zoneLight } from './world.js';
 import { PAGE, wakeOf, wakeAt, wakeSpot, noteVisit, restoreVisit, wokeLately, noteCrash, clearCrash, crashFor, WAKE } from './wake.js';
-import { diagLost, diagLoad, diagZone, diagFrame, diagStep } from '../gfx/diag.js';
+import { diagLost, diagLoad, diagZone, diagFrame, diagStep, crumb } from '../gfx/diag.js';
 import { reportBind, reportEvent, reportErr } from '../gfx/report.js';
 import { updatePlayer } from './player.js';
 import { damage } from './combat.js';
@@ -442,6 +442,7 @@ const SIM = +(new URLSearchParams(location.search).get('sim') || 0); // test mod
 const NORENDER = new URLSearchParams(location.search).has('norender');  // test mode: game logic only, no drawing
 function loop(now) {
   let dt = (now - last) / 1000; last = now;
+  crumb('adapt');
   if (!SIM) adaptResolution(Math.min(100, dt * 1000));
   if (dt > 0.05) dt = 0.05;
   try {
@@ -449,6 +450,7 @@ function loop(now) {
     else tick(dt);
   } catch (e) { fatal(e.stack || e); }
   if (G.mode === 'play' || G.mode === 'cine') { diagFrame(dt); markTick(dt); }
+  crumb('idle');
   requestAnimationFrame(loop);
 }
 function tick(dt, noDraw) {
@@ -469,22 +471,25 @@ function tick(dt, noDraw) {
   if (party && (panelOpen() || dialogOpen())) for (const ev of takeEvents()) if (ev.t === 'key') emit('key', ev.k);
   // keys still work over a panel or a dialog (Escape closes it); taps and skills aimed at the world are dropped
   if (paused) for (const ev of takeEvents()) if (ev.t === 'key') emit('key', ev.k);
+  crumb('in');
   let gdt = dt;
   if (G.hitstop > 0) { G.hitstop -= dt; gdt = dt * 0.08; }
   if (G.slowT > 0) { G.slowT -= dt; gdt *= G.slow; }
-  if (G.mode === 'cine') cineTick(dt);
+  if (G.mode === 'cine') { crumb('cine'); cineTick(dt); }
   if (!paused) {
     // the game's clock in seconds (the Names' windows and the Call's 20 s and 90 s read it: names7.js). It stood at 0
     // from v23 to v24, so after one Call every Name's condition held and no second Call came (the player's pl.n7)
     G.time += gdt;
     // (co-op: what her hero does is told to the others, the timers it sets going included: net/coop.js)
     const t0 = G.timers.length;
+    crumb('player');
     if (G.mode === 'play') { MIRROR.hero = true; try { updatePlayer(party && (panelOpen() || dialogOpen()) ? 0 : gdt); } finally { MIRROR.hero = false; } }
     else { pl.avatar.update(gdt, { speed: 0 }); }
     for (let i = t0; i < G.timers.length; i++) G.timers[i].h = true;
-    updateActors(gdt);
-    updatePacks(); updateAct(gdt);
-    updateProjs(gdt); updateAreas(gdt); updatePickups(gdt);
+    crumb('actors'); updateActors(gdt);
+    crumb('packs'); updatePacks(); crumb('act'); updateAct(gdt);
+    crumb('projs'); updateProjs(gdt); updateAreas(gdt); updatePickups(gdt);
+    crumb('timers');
     for (let i = G.timers.length - 1; i >= 0; i--) {
       const tm = G.timers[i]; tm.t -= gdt; if (tm.t <= 0) {
         G.timers.splice(i, 1);
@@ -497,8 +502,9 @@ function tick(dt, noDraw) {
     comboTick(dt);
     G.hero.stats.time += dt;
   }
-  netTick(dt);
-  dialogTick(dt);
+  crumb('net'); netTick(dt);
+  crumb('dialog'); dialogTick(dt);
+  crumb('world');
   G.focus = G.mode === 'play' && !pl.dead ? nearestInteract() : null;
   updateShadows();
   updatePortalFx(dt);
@@ -509,7 +515,8 @@ function tick(dt, noDraw) {
   // c.occ, or { z: -999 } for nothing)
   const occ = G.cine?.occ;
   WIND.uHero.value.set(occ ? occ.x ?? 0 : pl.x, 0, occ ? occ.z : pl.z);
-  updateFX(gdt, pl.x, pl.z);
+  crumb('fx'); updateFX(gdt, pl.x, pl.z);
+  crumb('audio');
   // music follows the fight
   let n = 0; for (const a of G.actors) if (a.aggro && !a.dead && a.team === 'foe' && !a.prop && Math.abs(a.x - pl.x) + Math.abs(a.z - pl.z) < 22) n++;
   Audio.intensity(clamp(n / 7, 0, 1));
@@ -520,10 +527,11 @@ function tick(dt, noDraw) {
   // the Field's frame-drum heartbeat while the dead have seen her
   if (G.zone.id === 'ashfield') Audio.mood({ seen: (pl.buffs.seen || 0) > 0 });
   if (noDraw || (NORENDER && !window.__shoot)) return;
-  render();
-  drawOverlay(dt);
-  updateHud(dt);
-  saveT += dt; if (saveT > 20) { saveT = 0; writeSave(); }
+  crumb('render'); render();
+  crumb('overlay'); drawOverlay(dt);
+  crumb('hud'); updateHud(dt);
+  saveT += dt; if (saveT > 20) { saveT = 0; crumb('save'); writeSave(); }
+  crumb('end');
 }
 function cineTick(dt) {
   const c = G.cine; c.t += dt;
