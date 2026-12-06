@@ -109,22 +109,22 @@ function tryHigh(seed, o) {
     block(tx, tz, 1.3);
   });
   stoneAt.forEach((c, k) => { S.stones.push({ id: STONES[k], x: c.x, z: c.z, r: c.a + Math.PI }); block(c.x, c.z, 0.45); });
-  // dens and what waits on the road (Act V's own, the ones that walk on land)
+  // dens and what waits on the road (the Stair's own: goblins, wargs, bats, a troll; the boot set, drawn on every phone)
   dens.forEach((c, k) => {
     if (k === 1) { S.shrines.push({ x: c.x, z: c.z }); for (let i = 0; i < 4; i++) { const a = (i / 4) * 6.28 + 0.4, px = c.x + Math.sin(a) * 3, pz = c.z + Math.cos(a) * 3; L.props.push({ t: 'cairn', x: px, z: pz, r: rng.next() * 6, s: rng.range(0.8, 1.2) }); block(px, pz, 0.7); } }
     else S.chests.push({ x: c.x, z: c.z - 1.5, rare: k === 3 });
     for (let i = 0; i < 6; i++) L.props.push({ t: 'bones', x: c.x + rng.range(-3, 3), z: c.z + rng.range(-3, 3), r: rng.range(0, 6.28), s: 1.2 });
-    L.packs.push({ x: c.x, z: c.z, n: k === 0 ? 2 : rng.int(3, 4), tag: k === 0 ? 'strandBear' : k === 2 ? 'skuaFlock' : 'sunkenCrew', dormant: false, elite: rng.chance(0.4) ? 'champion' : null });
+    L.packs.push({ x: c.x, z: c.z, n: k === 0 ? 1 : rng.int(3, 4), tag: k === 0 ? 'trollCave' : k === 2 ? 'passGoblins' : 'wolves', dormant: false, elite: rng.chance(0.4) ? 'champion' : null });
   });
-  for (const c of towers) L.packs.push({ x: c.x - Math.sin(c.a) * 3, z: c.z - Math.cos(c.a) * 3, n: 3, tag: 'sunkenCrew', dormant: false, elite: rng.chance(0.3) ? 'rare' : null });
+  for (const c of towers) L.packs.push({ x: c.x - Math.sin(c.a) * 3, z: c.z - Math.cos(c.a) * 3, n: 3, tag: 'passGoblins', dormant: false, elite: rng.chance(0.3) ? 'rare' : null });
   for (let i = at(0.2); i < trail.length - 14; i += rng.int(16, 21)) {
     const t = trail[i];
     if (Math.hypot(t.x - camp.x, t.z - camp.z) < 22) continue;
-    L.packs.push({ x: t.x + rng.range(-2, 2), z: t.z + rng.range(-2, 2), n: rng.int(2, 3), tag: rng.weighted([['sunkenCrew', 4], ['hullSwarm', 2], ['skuaFlock', 1]]), dormant: false, elite: rng.chance(0.15) ? 'champion' : null });
+    L.packs.push({ x: t.x + rng.range(-2, 2), z: t.z + rng.range(-2, 2), n: rng.int(2, 3), tag: rng.weighted([['passGoblins', 4], ['wolves', 2]]), dormant: false, elite: rng.chance(0.15) ? 'champion' : null });
   }
 
   // (nothing waits within sight of the Tower's hollow: its fight is its own)
-  L.packs = L.packs.filter((q) => Math.hypot(q.x - gx, q.z - gz) > AR + 22);
+  L.packs = L.packs.filter((q) => Math.hypot(q.x - gx, q.z - gz) > AR + 22 && Math.hypot(q.x - camp.x, q.z - camp.z) > camp.r + 20 && Math.hypot(q.x - L.start.x, q.z - L.start.z) > 22);
 
   // ---- dressing: the Stair's own (snow tufts, stones, boulders, small pines, rock faces, cliffs) ----
   const D = distField(L, 12);

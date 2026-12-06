@@ -28,10 +28,13 @@ function flush() {
 // leaves its name (three's SHADER_NAME, the material's) for the next start
 function traceGL(gl) {
   const sn = new WeakMap(), pn = new WeakMap(), used = new WeakSet(); let n = 0;
-  const note = (step, p) => { try { localStorage.setItem('skotos.gl', JSON.stringify({ t: Date.now(), zone: G.zone?.id || '', mode: G.mode, n, step, name: pn.get(p) || '?' })); } catch (e) { /* no storage */ } };
+  // (tail: the last ten steps, each with its shaders' lengths, which name a program exactly: 'MeshBasicMaterial' alone
+  // was the last word of two dead pages and told nothing)
+  const tail = [], ln = new WeakMap(), pl = new WeakMap();
+  const note = (step, p) => { try { tail.push((step === 'link' ? 'L' : 'U') + ':' + (pn.get(p) || '?') + ':' + (pl.get(p) || []).join('/') + ':' + (Date.now() % 100000)); if (tail.length > 10) tail.shift(); localStorage.setItem('skotos.gl', JSON.stringify({ t: Date.now(), zone: G.zone?.id || '', mode: G.mode, n, step, name: pn.get(p) || '?', tail })); } catch (e) { /* no storage */ } };
   const ss = gl.shaderSource.bind(gl), at = gl.attachShader.bind(gl), lp = gl.linkProgram.bind(gl), up = gl.useProgram.bind(gl);
-  gl.shaderSource = (s, src) => { const m = /#define SHADER_NAME (\S+)/.exec(src); sn.set(s, m ? m[1] : (/#define SHADER_TYPE (\S+)/.exec(src) || [])[1] || '?'); return ss(s, src); };
-  gl.attachShader = (p, s) => { if (!pn.has(p)) pn.set(p, sn.get(s)); return at(p, s); };
+  gl.shaderSource = (s, src) => { const m = /#define SHADER_NAME (\S+)/.exec(src); sn.set(s, m ? m[1] : (/#define SHADER_TYPE (\S+)/.exec(src) || [])[1] || '?'); ln.set(s, src.length); return ss(s, src); };
+  gl.attachShader = (p, s) => { if (!pn.has(p)) pn.set(p, sn.get(s)); const l = pl.get(p) || []; l.push(ln.get(s) || 0); pl.set(p, l); return at(p, s); };
   gl.linkProgram = (p) => { n++; note('link', p); return lp(p); };
   gl.useProgram = (p) => { if (p && !used.has(p)) { used.add(p); note('use', p); } return up(p); };
 }

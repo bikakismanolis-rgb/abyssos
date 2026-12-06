@@ -138,7 +138,13 @@ const READY = { deep: { folk: ['folk'], creatures: 'act2' }, wood: { folk: ['gro
   // Act IX: the host stands on the boot goblins, wargs and trolls; no people set (Halda is the boot smith)
   night: { folk: [], creatures: 'act7' } };
 const zonePacks = (id) => { const p = ZONES[id]?.pack; return p ? (id === 'forge' ? [p, 'deep'] : id === 'coast' ? ['deep'] : ZONES[id].act === 6 ? ['rime', p] : ZONES[id].act >= 7 ? (id === 'tarn' || id === 'ridge' ? ['rime'] : []) : [p]) : []; };
+// The High Snow on a phone loads nothing of Act V's own: no Saltborn set, no Act V creatures, and Acts II-IV are not let
+// go on the way in (the owner's phone lost its graphics two frames into it, as it froze in the Coast before it: what the
+// two shared was this loading). Its people and its Tower are drawn by their stand-ins there. ?lean=1 tests it anywhere
+const LEAN = (() => { try { return new URLSearchParams(location.search).has('lean'); } catch (e) { return false; } })();
+export const leanZone = (id) => id === 'coast' && (R.mobile || LEAN);
 function zoneFolk(id) {
+  if (leanZone(id)) return [];
   const h = G.hero, F = h?.flags || {}, out = [...(READY[ZONES[id]?.pack]?.folk || [])];
   if (id === 'farlight' && h.quest >= 29 && !F.seaLit) out.push('folk', 'grove');
   if (id === 'town' && ((h.quest >= 23 && F.newFire && (h.act4 ?? -1) >= 0) || F.alkyone)) out.push('frost');
@@ -150,15 +156,16 @@ function zoneFolk(id) {
 // (a creature group the build does not list yet counts nothing: its stand-ins take its place)
 const crew = (set) => { try { return set ? creatureCount(set) : 0; } catch (e) { return 0; } };
 export function zoneReady(id, onPart) {
-  const R0 = READY[ZONES[id]?.pack], folk = zoneFolk(id);
+  const lean = leanZone(id), R0 = lean ? null : READY[ZONES[id]?.pack], folk = zoneFolk(id);
   // (engine: Acts II-IV let go on the way into an Act V or VI zone, all but what this one loads: unload.js)
-  unloadOld(id, { packs: zonePacks(id), folk, group: R0?.creatures });
+  if (!lean) unloadOld(id, { packs: zonePacks(id), folk, group: R0?.creatures });
+  if (lean) return Promise.all(zonePacks(id).map((k) => loadPack(k).then((v) => { onPart?.(); return v; })));
   if (!R0 && !folk.length) return Promise.resolve();
   const part = (pr) => pr.then((v) => { onPart?.(); return v; });
   return Promise.all([...zonePacks(id).map((k) => part(loadPack(k))), ...folk.map((f) => part(loadFolk(f))), R0 && crew(R0.creatures) ? loadCreatures(R0.creatures, onPart) : null]);
 }
 // how many parts zoneReady reports (0: nothing to fetch)
-export const zoneParts = (id) => { const R0 = READY[ZONES[id]?.pack]; return zonePacks(id).length + zoneFolk(id).length + crew(R0?.creatures); };
+export const zoneParts = (id) => { if (leanZone(id)) return zonePacks(id).length; const R0 = READY[ZONES[id]?.pack]; return zonePacks(id).length + zoneFolk(id).length + crew(R0?.creatures); };
 
 // a zone's layout seed, the hero's own; Act V's two and Act VI's two are one per difficulty (a fresh coast on each), the
 // story the same (h.wps keeps the bare ids; seedKey: where it is kept in hero.seeds; a wake reads it there without making

@@ -192,7 +192,10 @@ async function startHero(hero, isNew, zone = 'town', force = false, home = false
   // loading bar at Continue, twice, while walking in from the waypoint loads. She walks in a moment later, and the visit
   // is laid on that zone as it is built: PAGE.held, travel)
   let walkIn = null;
-  if (wake && R.mobile && wake.id === 'farlight') { walkIn = wake; wake = null; PAGE.held = walkIn; }
+  // (6 December: and she no longer walks in by herself. The owner's phone lost its graphics in the High Snow too, and every
+  // Continue walked her straight back into it: the game could not be opened at all. She wakes in Whitecliff and goes
+  // when the player takes her)
+  if (wake && R.mobile && (wake.id === 'coast' || wake.id === 'farlight')) wake = null;
   await starterGear(hero);
   // saves from before the progression: a loadout, nothing learnt, the points kept spendable (progression.js)
   migrateHero(hero);
