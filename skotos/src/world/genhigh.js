@@ -123,6 +123,9 @@ function tryHigh(seed, o) {
     L.packs.push({ x: t.x + rng.range(-2, 2), z: t.z + rng.range(-2, 2), n: rng.int(3, 5), tag: rng.weighted([['sunkenCrew', 4], ['hullSwarm', 2], ['skuaFlock', 1.5]]), dormant: false, elite: rng.chance(0.15) ? 'champion' : null });
   }
 
+  // (nothing waits within sight of the Tower's hollow: its fight is its own)
+  L.packs = L.packs.filter((q) => Math.hypot(q.x - gx, q.z - gz) > AR + 22);
+
   // ---- dressing: the Stair's own (snow tufts, stones, boulders, small pines, rock faces, cliffs) ----
   const D = distField(L, 12);
   L.dist = D;
