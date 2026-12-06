@@ -1198,6 +1198,21 @@ export const GROUND7 = ['thaw', 'tarn'];
 // code-made meadow read as straw-gold stubble (hueA); B: the code-made gravel as dry earth (hueB); P: the trail, the
 // road's pale dust (hueP); W: the code-made crag. No water, no thaw slot.
 export const ACT8 = new Set(['tinder', 'vigil']);
+// Act IX (docs/act9-design.md): night again. 'ridge', the Ridge of Fires: the Hanging Lake's snow under a night sky (the
+// rime's snow, trodden snow on the road, ice where the wind has scoured it, the sea-cliff's night rock). 'hollow', the
+// Hollow under the roots: the code-made gravel and crag read as warm earth and root-brown rock, boot mud between.
+export const ACT9 = new Set(['ridge', 'hollow']);
+function ground9(type) {
+  if (type === 'ridge') {
+    const A = lay4('rime/snow', 'snow', 'leaves'), own = A === 'rime/snow', snowy = own || A === 'snow';
+    const B = lay4('rime/ice', 'rime/shore', 'snow', 'mud'), trod = lay4('rime/snowTrod', 'snow', 'trail'), W = lay4('rime/seaCliff', 'cliff', 'wall');
+    return { A, B, P: trod, W: W || undefined, s: [3.2, B === 'rime/ice' ? 7.5 : 5.0, trod === 'rime/snowTrod' ? 2.6 : 4.6], r: [0.6, 0.8, 0.85], ns: 1.6, tint: own ? 0xd4dae4 : 0xbcc4d0, dual: [1, 0], ws: 5.6, sat: own ? 0.9 : snowy ? 0.75 : 0.35, fake: !snowy };
+  }
+  const co = { mobile: R.mobile };
+  const A = codeLayer('gravel', co) || lay4('mud', 'leaves'), B = lay4('mud', 'leaves'), W = codeLayer('crag', co) || lay4('wall');
+  return { A, B, P: lay4('trail', 'mud', 'leaves'), W: W || undefined, s: [2.4, 2.6, 2.6], r: [0.95, 0.9, 0.9], ns: 1.0, tint: 0xa89c8c, dual: [1, 0], ws: 5.2,
+    hueA: [0.95, 0.72, 0.5], hueB: [1.0, 0.8, 0.6], hueP: [1.3, 1.05, 0.8], hueW: [0.75, 0.56, 0.42] };
+}
 function ground8(type) {
   const co = { mobile: R.mobile };
   const A = codeLayer('meadow', co) || lay4('leaves'), own = A === 'melt/meadow';
@@ -1345,7 +1360,7 @@ function buildGround(L, group) {
   }
   const day7 = ACT7.has(L.type) || ACT8.has(L.type);
   // (a level that is not Act VII's: the code-made layers' GPU copies go, gfx/env.js)
-  if (!day7) freeCodeLayers();
+  if (!day7 && !ACT9.has(L.type)) freeCodeLayers();
   for (let i = 0; i < n; i++) {
     const vx = Math.round(pos.getX(i)), vz = Math.round(pos.getZ(i));
     let pv = 0, fl = 0, dd = 0, cnt = 0, rm = 0, hole = 0, cave = 0, ave = 0, dk = 0, sp = 0, iron = 0;
@@ -1520,7 +1535,7 @@ function buildGround(L, group) {
     for (let c = 0; c < w * h; c++) if (!(far && (L.ice[c] || L.sea?.[c] || pit(c) || sealedF(c)))) for (let k = 0; k < 6; k++) keep.push(ix[c * 6 + k]);
     geo.setIndex(keep);
   }
-  const cfg = GROUND[L.type] || (ACT7.has(L.type) ? ground7(L.type, L.mode) : ACT8.has(L.type) ? ground8(L.type) : act5 ? ground5(L.type) : act6 ? ground6(L.type) : act4 ? ground4(L.type) : GROUND.forest);
+  const cfg = GROUND[L.type] || (ACT7.has(L.type) ? ground7(L.type, L.mode) : ACT8.has(L.type) ? ground8(L.type) : ACT9.has(L.type) ? ground9(L.type) : act5 ? ground5(L.type) : act6 ? ground6(L.type) : act4 ? ground4(L.type) : GROUND.forest);
   if (act5) cfg.frozen = L.mode === 'frozen';
   // (Act V: the ice windows' centres, the corner each 2 x 2 window's cells share: the ground cuts the round hole, G_WIN)
   if (act5 && L.window) { const wins = []; for (let z = 0; z < h - 1; z++) for (let x = 0; x < w - 1; x++) if (L.window[z * w + x] && L.window[z * w + x + 1] && L.window[(z + 1) * w + x] && L.window[(z + 1) * w + x + 1] && !(x > 0 && L.window[z * w + x - 1]) && !(z > 0 && L.window[(z - 1) * w + x])) wins.push(x + 1, z + 1); cfg.wins = wins.slice(0, 16); }
