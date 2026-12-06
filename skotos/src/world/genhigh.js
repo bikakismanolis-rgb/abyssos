@@ -114,13 +114,13 @@ function tryHigh(seed, o) {
     if (k === 1) { S.shrines.push({ x: c.x, z: c.z }); for (let i = 0; i < 4; i++) { const a = (i / 4) * 6.28 + 0.4, px = c.x + Math.sin(a) * 3, pz = c.z + Math.cos(a) * 3; L.props.push({ t: 'cairn', x: px, z: pz, r: rng.next() * 6, s: rng.range(0.8, 1.2) }); block(px, pz, 0.7); } }
     else S.chests.push({ x: c.x, z: c.z - 1.5, rare: k === 3 });
     for (let i = 0; i < 6; i++) L.props.push({ t: 'bones', x: c.x + rng.range(-3, 3), z: c.z + rng.range(-3, 3), r: rng.range(0, 6.28), s: 1.2 });
-    L.packs.push({ x: c.x, z: c.z, n: k === 0 ? 2 : rng.int(4, 6), tag: k === 0 ? 'strandBear' : k === 2 ? 'skuaFlock' : 'sunkenCrew', dormant: false, elite: rng.chance(0.4) ? 'champion' : null });
+    L.packs.push({ x: c.x, z: c.z, n: k === 0 ? 2 : rng.int(3, 4), tag: k === 0 ? 'strandBear' : k === 2 ? 'skuaFlock' : 'sunkenCrew', dormant: false, elite: rng.chance(0.4) ? 'champion' : null });
   });
-  for (const c of towers) L.packs.push({ x: c.x - Math.sin(c.a) * 3, z: c.z - Math.cos(c.a) * 3, n: rng.int(4, 5), tag: 'sunkenCrew', dormant: false, elite: rng.chance(0.3) ? 'rare' : null });
-  for (let i = at(0.2); i < trail.length - 14; i += rng.int(11, 15)) {
+  for (const c of towers) L.packs.push({ x: c.x - Math.sin(c.a) * 3, z: c.z - Math.cos(c.a) * 3, n: 3, tag: 'sunkenCrew', dormant: false, elite: rng.chance(0.3) ? 'rare' : null });
+  for (let i = at(0.2); i < trail.length - 14; i += rng.int(16, 21)) {
     const t = trail[i];
     if (Math.hypot(t.x - camp.x, t.z - camp.z) < 22) continue;
-    L.packs.push({ x: t.x + rng.range(-2, 2), z: t.z + rng.range(-2, 2), n: rng.int(3, 5), tag: rng.weighted([['sunkenCrew', 4], ['hullSwarm', 2], ['skuaFlock', 1.5]]), dormant: false, elite: rng.chance(0.15) ? 'champion' : null });
+    L.packs.push({ x: t.x + rng.range(-2, 2), z: t.z + rng.range(-2, 2), n: rng.int(2, 3), tag: rng.weighted([['sunkenCrew', 4], ['hullSwarm', 2], ['skuaFlock', 1]]), dormant: false, elite: rng.chance(0.15) ? 'champion' : null });
   }
 
   // (nothing waits within sight of the Tower's hollow: its fight is its own)

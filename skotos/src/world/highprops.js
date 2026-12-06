@@ -9,7 +9,7 @@ const mats = () => (M ||= {
   stone: new THREE.MeshLambertMaterial({ color: 0x6b7078 }),
   dark: new THREE.MeshLambertMaterial({ color: 0x3a3e46 }),
   snow: new THREE.MeshLambertMaterial({ color: 0xdfe6ee }),
-  ice: new THREE.MeshLambertMaterial({ color: 0xa9c8dc, transparent: true, opacity: 0.72 }),
+  ice: new THREE.MeshLambertMaterial({ color: 0x7fb2d0, transparent: true, opacity: 0.55 }),
   wood: new THREE.MeshLambertMaterial({ color: 0x4a3626 })
 });
 const G = {};
@@ -37,8 +37,8 @@ export function highProp(kind, o = {}) {
   }
   if (kind === 'iceWindow') {
     // a slab of clear ice lying in the snow, a rim of stones at its head
-    g.add(mesh(geo('slab', () => new THREE.CylinderGeometry(1.7, 1.8, 0.16, 10)), m.ice, 0, 0.08, 0));
-    for (let i = 0; i < 5; i++) { const a = -0.9 + i * 0.45; g.add(mesh(geo('rim', () => new THREE.DodecahedronGeometry(0.32, 0)), m.stone, Math.sin(a) * 1.9, 0.15, -Math.cos(a) * 1.9)); }
+    g.add(mesh(geo('slab', () => new THREE.CylinderGeometry(1.35, 1.45, 0.14, 10)), m.ice, 0, 0.08, 0));
+    for (let i = 0; i < 5; i++) { const a = -0.9 + i * 0.45; g.add(mesh(geo('rim', () => new THREE.DodecahedronGeometry(0.32, 0)), m.stone, Math.sin(a) * 1.55, 0.15, -Math.cos(a) * 1.55)); }
     g.userData.figureY = -0.05;
     return g;
   }
