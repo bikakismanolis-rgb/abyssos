@@ -28,7 +28,7 @@ import { envMesh, envChest, hasEnv, loadPack } from '../gfx/env.js';
 import { loadFolk, hasPerson } from '../gfx/people.js';
 import { loadCreatures, creatureCount } from '../gfx/creatures.js';
 import { setEmitters, setAmbient, clearFX, glowBurst, puff, sparks, ring, P, explosion, FX, sapBurst, fireStream, splash, teleCone, killTele } from '../gfx/fx.js';
-import { Actor, spawnMonster, spawnNpc, createPlayer, rollAffixes, monsterLevel, ghostly } from './actors.js';
+import { Actor, spawnMonster, spawnNpc, createPlayer, rollAffixes, monsterLevel, ghostly, makeAvatar } from './actors.js';
 import { PACKS, DIFFS, MONSTERS, PACK_LEAD, packKinds, HAZ5, monsterDmg, COOP, actHaz } from './data.js';
 import { NET, heroes } from '../net/state.js';
 import { startDrips, stopDrips } from './sap.js';
@@ -446,7 +446,7 @@ export function updatePacks() {
     spawnPack(z, p, D);
   }
   // Silverhorn rises only once the Long Sorrow is known (the bellow after the third Tear sets quest 13)
-  const asleep = (z.bossSpot?.kind === 'silverhorn' && G.hero.quest < 13) || (z.bossSpot?.kind === 'aithon' && embers8() < 3) || (z.bossSpot?.kind === 'ragna' && banks8() < 3);
+  const asleep = (z.bossSpot?.kind === 'silverhorn' && G.hero.quest < 13) || (z.bossSpot?.kind === 'aithon' && embers8() < 3) || (z.bossSpot?.kind === 'ragna' && banks8() < 3) || (z.bossSpot?.kind === 'mandra' && fires9() < 3) || (z.bossSpot?.kind === 'chief' && cracks9() < 3);
   if (z.bossSpot && !z.bossSpawned && !asleep && near(z.bossSpot.x, z.bossSpot.z, 30)) spawnBoss(z);
   // Act V: at high water the flood waves walk in from the sea's edge (tide.js keeps their clock: one each 25 s while the
   // water stands at 0.75 m or more, at most two alive; the pack is combat's)
@@ -608,7 +608,7 @@ function takeExit(z, e) {
   if (e.locked && !G.hero.flags[e.locked]) {
     emit('toast', t('locked')); Audio.sfx('denied');
     // (the north road: only a hero at Act III's end is sent to Isarn about it)
-    const why = { haldaOut: 'd.trackShut', kallistoRest: 'd.waterStairShut', aithonRest: 'd.vigilShut', weaver: 'd.weaver', stonewarden: 'd.gateShut', act1: 'd.mountainShut', act2: 'd.woodShut', hart: 'd.rootShut', fireTaken: G.hero.flags.act3 ? 'd.roadShut' : 'd.northShut', ivar: 'd.anvilShut', coal: 'd.coastShut', frozen: 'd.iceShut', coal6: 'd.ropeShut', ketosDown: 'd.wellShut', herFire: 'd.gateDark' }[e.locked];
+    const why = { mandraRest: 'd.hollowShut', haldaOut: 'd.trackShut', kallistoRest: 'd.waterStairShut', aithonRest: 'd.vigilShut', weaver: 'd.weaver', stonewarden: 'd.gateShut', act1: 'd.mountainShut', act2: 'd.woodShut', hart: 'd.rootShut', fireTaken: G.hero.flags.act3 ? 'd.roadShut' : 'd.northShut', ivar: 'd.anvilShut', coal: 'd.coastShut', frozen: 'd.iceShut', coal6: 'd.ropeShut', ketosDown: 'd.wellShut', herFire: 'd.gateDark' }[e.locked];
     if (why) emit('say', why);
     return;
   }
@@ -2767,14 +2767,176 @@ USE_DONE.sieve9 = (z, it) => {
   emit('toast', t(n.n ? 'sieve9.hung' : 'sieve9.none', n.n));
   emit('sieve9Hung', it, z, n.n);
 };
-function ridgeZone(z) { void z; }
-function ridgeEnter(z) { void z; }
-function hollowZone(z) { void z; }
-function hollowEnter(z) { void z; }
-function act9Tick(z, dt) {
-  if (z.id === 'ridge') wind9Tick(z, dt);
+// ---- the Ridge's terrace: the High Fire and Mandrakoukos (ai.js MANDRA). The hearth is lit by hand while he is awake
+// (st 1: a warm ring of 6 m that draws him); he stamps it out ('highOut') and it cannot be lit for 6 s. Once he rests it
+// burns for good (st 2) ----
+function ridgeZone(z) {
+  const S = z.L.spots, F = G.hero.flags, P9 = z.lvl?.act9 || {};
+  if (S.hearth) {
+    const it = z.act9.high = { kind: 'high9', x: S.hearth.x, z: S.hearth.z, r: 2.8, prompt: 'high9.light', used: true, st: 0, mesh: P9.high?.mesh, cool: 0 };
+    it.use = () => { if (it.used || it.st !== 0) return; touch(1.0, it, 1.2, () => USE_DONE.high9(z, it), { tough: true }); };
+    z.interact.push(it);
+  }
+  if (S.arena && !F.mandraRest) z.bossSpot = { kind: 'mandra', ...(z.map.nearestFloor(z.L.boss.x, z.L.boss.z, 4) || S.arena) };
 }
-if (import.meta.env?.DEV && typeof window !== 'undefined') window.__act9 = { lee9, fires9, warmAt, getLightPool };
+function high9Look(z, it, st) {
+  it.st = st; it.used = st !== 0 || !z.act9.fight;
+  it.mesh?.userData.setLit?.(st > 0); it.mesh?.userData.setRank?.(st === 2 ? 3 : st ? 2 : 0);
+  removeLightPool('high9');
+  if (st) addLightPool(it.x, it.z, st === 2 ? 9 : 6, Infinity, 'high9', { lamp: true, color: 0xffb060, intensity: st === 2 ? 30 : 24 });
+}
+function ridgeEnter(z) {
+  const it = z.act9.high; z.act9.fight = false;
+  if (it) { it.cool = 0; high9Look(z, it, G.hero.flags.mandraRest ? 2 : 0); }
+}
+USE_DONE.high9 = (z, it) => {
+  if (it.st !== 0) return;
+  high9Look(z, it, 1);
+  Audio.sfx('hearthCatch', { x: it.x, z: it.z }); glowBurst(it.x, 1.2, it.z, 0xffb050, 24, 2.5, 0.3, 0.7); ring(it.x, it.z, 6, 0xffb060, 0.8);
+  emit('high9Lit', it, z);
+};
+on('mandraWake', () => { const z = G.zone, it = z?.act9?.high; if (!it) return; z.act9.fight = true; if (it.st === 0) it.used = false; setAtmosphere(ATMOS.ridgeFight); emit('toast', t('high9.hint'), 'quest'); });
+on('highOut', (it) => { const z = G.zone; if (!z?.act9 || it !== z.act9.high) return; high9Look(z, it, 0); it.used = true; it.cool = 6; puff(it.x, 0.6, it.z, 16, 0x3a3430, 1.8, 2, 1.4); });
+on('bossRest', (kind, a) => {
+  if (kind !== 'mandra' || G.zone?.id !== 'ridge' || a?.echo) return;
+  const z = G.zone, it = z.act9.high; z.act9.fight = false;
+  if (it) { high9Look(z, it, 2); ring(it.x, it.z, 9, 0xffb060, 1.2); Audio.sfx('hearthCatch', { x: it.x, z: it.z }); }
+  setAtmosphere(ATMOS.ridge);
+  emit('toast', t('q.mandraDown'), 'big'); emit('say', 'd.mandra.rest'); Audio.mood({ rest: 1 });
+  later(9, () => { Audio.mood({ rest: 0 }); if (G.zone?.id === 'ridge') Audio.music(ZONES.ridge.music); });
+});
+// ---- the Hollow (zone 2), Cover the light: each cavern's crack is covered by hand (a touch of 1.5 s a blow breaks;
+// flags crack1..3). Covered, its cavern is dark (the atmosphere, while the hero stands in it) and its people who are not
+// fighting lie down (noise or a step beside them wakes them). The Sawpit: four small cracks (not saved: the fight's own),
+// the great crack (bare to the hand at the Chief's floor), and after him the nest, where the hero covers the Cradle ----
+export const cracks9 = (F = G.hero.flags) => [1, 2, 3].filter((k) => F['crack' + k]).length;
+const inCave9 = (c, x, zz) => Math.hypot(x - c.x, zz - c.z) < c.r + 1 || (c.lobes || []).some((l) => Math.hypot(x - l.x, zz - l.z) < l.r + 1);
+function hollowZone(z) {
+  const S = z.L.spots, F = G.hero.flags, P9 = z.lvl?.act9 || {}, A = z.act9;
+  for (const p of S.cracks || []) {
+    const h = P9.cracks?.find((q) => q.k === p.k);
+    const it = { kind: 'crack9', k: p.k, x: p.x, z: p.z, r: 3.0, prompt: 'crack9.cover', spot: p, h, covered: false };
+    it.use = () => { if (it.covered) return; touch(1.5, it, 0.4, () => USE_DONE.crack9(z, it), { take: true }); };
+    A.cracks.push(it); z.interact.push(it);
+  }
+  for (const p of S.pits || []) {
+    const h = P9.pits?.find((q) => q.k === p.k);
+    const it = { kind: 'pit9', k: p.k, x: p.x, z: p.z, r: 2.6, prompt: 'crack9.cover', spot: p, h, covered: false, used: true };
+    it.use = () => { if (it.covered || it.used) return; touch(1.5, it, 0.4, () => USE_DONE.pit9(z, it), { take: true }); };
+    A.pits.push(it); z.interact.push(it);
+  }
+  if (S.great) {
+    const it = A.great = { kind: 'great9', x: S.great.x, z: S.great.z, r: 3.6, prompt: 'great9.cover', used: true, covered: false, h: P9.great };
+    it.use = () => { if (it.used || it.covered) return; touch(2.0, it, 0.4, () => USE_DONE.great9(z, it), { take: true, tough: true }); };
+    z.interact.push(it);
+  }
+  if (S.nest) {
+    const it = A.cradle = { kind: 'cradle9', x: S.nest.x, z: S.nest.z - 2.2, r: 2.8, prompt: 'cradle9.cover', used: true };
+    it.use = () => { if (it.used) return; touch(3.0, it, 1.2, () => USE_DONE.cradle9(z, it), { tough: true }); };
+    z.interact.push(it);
+    // the small ones of the nest: not actors (nothing can strike them), five little bodies under the great root
+    A.small = [];
+    for (let i = 0; i < 5; i++) {
+      const g = (i / 5) * 6.283 + 0.4, x = S.nest.x + Math.sin(g) * 1.3, zz = S.nest.z + Math.cos(g) * 0.9;
+      let av = null;
+      try { av = makeAvatar('goblin', { scale: 0.5 + (i % 3) * 0.06, hunch: 0.3 }); av.setTint(0x1a1410, 0.7); av.group.position.set(x, 0, zz); av.group.rotation.y = g + 3.14; z.extra.push(av.group); } catch (e) { console.warn('nest', e); }
+      if (av) A.small.push({ av, x, z: zz, rot: g + 3.14, down: false });
+    }
+  }
+  if (S.arena && !F.chiefRest) z.bossSpot = { kind: 'chief', ...(z.map.nearestFloor(z.L.boss.x, z.L.boss.z, 4) || S.arena) };
+}
+function cover9(it, b) { it.covered = !!b; (it.h?.setCovered || it.h?.mesh?.userData?.setCovered)?.(!!b); }
+function hollowEnter(z) {
+  const F = G.hero.flags, A = z.act9;
+  for (const it of A.cracks) cover9(it, !!F['crack' + it.k]);
+  for (const it of A.pits) { cover9(it, !!F.chiefRest); it.used = true; }
+  if (A.great) { cover9(A.great, !!F.chiefRest); A.great.used = true; }
+  if (A.cradle) A.cradle.used = !F.chiefRest || !!F.dark9;
+  for (const s of A.small || []) small9(s, !!F.dark9);
+  A.fight = false; A.dark = -1; A.sleepT = 0; A.night = 0;
+  hollowAtmos(z, 0);
+}
+function small9(s, down) { s.down = down; try { s.av.play(down ? 'die' : 'idle', 1); if (down) for (let k = 0; k < 8; k++) s.av.update(0.4, { speed: 0 }); } catch (e) { /* a body without the clip stands */ } }
+// one of the host laid down to sleep where it stands (its def.wake: a step within 3 m, a blow or a noise wakes it)
+function sleep9(a) {
+  const W = a.def.wake, av = a.avatar; if (!W || !av || a.dormant || a.dead) return;
+  a.dormant = true; a.disguised = true; a.aggro = false; a.state = 'idle'; a.wakeIn = null; a.slept9 = true; a.counting = 0;
+  av.play(W.sleep, 1);
+}
+USE_DONE.crack9 = (z, it) => {
+  if (it.covered) return;
+  G.hero.flags['crack' + it.k] = true; cover9(it, true);
+  Audio.sfx('slam', { x: it.x, z: it.z, vol: 0.6 }); puff(it.x, 0.3, it.z, 14, 0x4a3a28, 1.6, 1.4, 1.2); ring(it.x, it.z, 10, 0x2a2838, 1.0);
+  const n = cracks9();
+  emit('toast', t(n >= 3 ? 'crack9.all' : 'crack9.done', n), n >= 3 ? 'big' : 'quest');
+  z.act9.sleepT = 0; emit('crack9', it, z, n); writeSave();
+};
+USE_DONE.pit9 = (z, it) => {
+  if (it.covered) return;
+  cover9(it, true);
+  Audio.sfx('slam', { x: it.x, z: it.z, vol: 0.6 }); puff(it.x, 0.3, it.z, 12, 0x4a3a28, 1.4, 1.2, 1.0); ring(it.x, it.z, 6, 0x2a2838, 0.8);
+  emit('pit9', it, z);
+};
+on('pitKick', (it) => { const z = G.zone; if (!z?.act9?.pits.includes(it)) return; cover9(it, false); glowBurst(it.x, 0.8, it.z, 0xffc070, 20, 2.4, 0.3, 0.7); });
+on('chiefWake', () => { const z = G.zone, A = z?.act9; if (!A?.pits) return; A.fight = true; for (const it of A.pits) it.used = false; emit('toast', t('pit9.hint'), 'quest'); });
+on('chiefFloor', () => { const it = G.zone?.act9?.great; if (it) { it.used = false; ring(it.x, it.z, 6, 0xfff0c0, 1.2); } });
+USE_DONE.great9 = (z, it) => {
+  if (it.covered) return;
+  cover9(it, true); it.used = true;
+  for (const p of z.act9.pits) { cover9(p, true); p.used = true; }
+  Audio.sfx('slam', { x: it.x, z: it.z }); shake(0.5); ring(it.x, it.z, 15, 0x2a2838, 1.4);
+  emit('great9', it, z);
+};
+on('bossRest', (kind, a) => {
+  if (kind !== 'chief' || G.zone?.id !== 'hollow' || a?.echo) return;
+  const z = G.zone, A = z.act9; A.fight = false;
+  for (const p of A.pits) { cover9(p, true); p.used = true; }
+  if (A.great) { cover9(A.great, true); A.great.used = true; }
+  if (A.cradle) A.cradle.used = false;
+  for (const b of z.actors) if (b.def?.kalli && !b.dead && !b.boss) { b.aggro = false; sleep9(b); }
+  emit('toast', t('q.chiefDown'), 'big'); emit('say', 'd.chief.rest'); Audio.mood({ rest: 1 });
+  later(10, () => { Audio.mood({ rest: 0 }); if (G.zone?.id === 'hollow') Audio.music(ZONES.hollow.music); });
+});
+// the Cradle covered (the hero's own light, with Halda's lid): the Hollow is all dark for a while, the small ones lie
+// down, and the story takes it from there (story.js 'dark9')
+USE_DONE.cradle9 = (z, it) => {
+  if (it.used) return;
+  it.used = true; G.hero.flags.dark9 = true; z.act9.night = 16;
+  Audio.sfx('lanternDrink', { x: it.x, z: it.z }); ring(it.x, it.z, 12, 0x101018, 1.6);
+  let i = 0; for (const s of z.act9.small || []) later(2 + (i++) * 1.4, () => { if (G.zone === z) small9(s, true); });
+  writeSave(); emit('dark9', it, z);
+};
+// how dark the Hollow is where she stands: a covered cavern, the Sawpit by its cracks, all of it while the Cradle is covered
+function hollowAtmos(z, dt) {
+  const A = z.act9, pl = G.player, F = G.hero.flags, S = z.L.spots; if (!pl) return;
+  let want = 0;
+  for (const c of z.L.caves || []) if (F['crack' + c.k] && inCave9(c, pl.x, pl.z)) want = 1;
+  if (S.arena && Math.hypot(pl.x - S.arena.x, pl.z - S.arena.z) < S.arena.r + 3) { const n = A.pits.filter((p) => p.covered).length + (A.great?.covered ? 2 : 0); want = n / 6; }
+  if (A.night > 0) { A.night -= dt; if (A.night <= 0) emit('dark9End', z); }
+  const k0 = A.dark, k1 = k0 < 0 ? want : k0 + clamp(want - k0, -dt * 0.8, dt * 0.8), nt = A.night > 0 ? clamp(Math.min(A.night, 16 - A.night) / 2, 0, 1) : 0;
+  if (k1 === k0 && nt === A.nt) return;
+  A.dark = k1; A.nt = nt;
+  const sm = k1 * k1 * (3 - 2 * k1);
+  let atm = sm <= 0.001 ? (A.fight ? ATMOS.hollowFight : ATMOS.hollow) : sm >= 0.999 ? ATMOS.hollowDark : mixAtmos(ATMOS.hollow, ATMOS.hollowDark, sm);
+  if (nt > 0) atm = mixAtmos(atm, ATMOS.hollowNight, nt);
+  setAtmosphere(atm);
+}
+function hollowTick(z, dt) {
+  const A = z.act9, F = G.hero.flags;
+  hollowAtmos(z, dt);
+  for (const s of A.small || []) { s.av.group.position.set(s.x, 0, s.z); s.av.group.rotation.y = s.rot; if (!s.down) s.av.update(dt, { speed: 0 }); }
+  // the people of a covered cavern who are not fighting lie down (once: woken, they stay up)
+  if (NET.mode !== 'guest' && (A.sleepT -= dt) <= 0) {
+    A.sleepT = 0.5;
+    const dark = (z.L.caves || []).filter((c) => F['crack' + c.k]);
+    if (dark.length) for (const a of z.actors) if (a.def?.kalli && !a.boss && !a.dead && !a.dormant && !a.aggro && !a.slept9 && !(a.counting > 0) && dark.some((c) => inCave9(c, a.x, a.z))) sleep9(a);
+  }
+}
+function act9Tick(z, dt) {
+  if (z.id === 'ridge') { wind9Tick(z, dt); const it = z.act9.high; if (it?.cool > 0 && (it.cool -= dt) <= 0 && it.st === 0 && z.act9.fight) it.used = false; }
+  if (z.id === 'hollow') hollowTick(z, dt);
+}
+if (import.meta.env?.DEV && typeof window !== 'undefined') window.__act9 = { lee9, fires9, cracks9, warmAt, getLightPool, USE_DONE };
 function goatTrack(z) {
   const L = z.L; if (L.exits.some((e) => e.to === 'thaw')) return;
   if (!((G.hero.act6 ?? -1) >= 0 || G.hero.flags.call7)) return;

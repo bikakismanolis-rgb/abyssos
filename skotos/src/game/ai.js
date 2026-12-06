@@ -891,6 +891,8 @@ const AI = {
   kallisto: (a, dt, pl, d) => boss(a, dt, pl, d, KALLISTO),
   aithon: (a, dt, pl, d) => boss(a, dt, pl, d, AITHON),
   ragna: (a, dt, pl, d) => boss(a, dt, pl, d, RAGNA),
+  mandra: (a, dt, pl, d) => boss(a, dt, pl, d, MANDRA),
+  chief: (a, dt, pl, d) => boss(a, dt, pl, d, CHIEF),
   kelados: (a, dt, pl, d) => { keladosPre(a); return boss(a, dt, pl, d, KELADOS); },
   pet: null
 };
@@ -2473,6 +2475,178 @@ const RAGNA = {
 on('flame8', (it, z) => {
   if (z !== G.zone || NET.mode === 'guest') return;
   const a = G.actors.find((b) => b.kind === 'ragna' && b.awake && !b.dead); if (!a) return;
+  for (const m of alive(a.calls)) { m.hpFloor = 0; kill(m, G.player); }
+  a.hpFloor = 0; a.dazed = 0; kill(a, G.player);
+});
+// ---------- Act IX: Mandrakoukos, the host's fire-stamper (docs/act9-design.md, Boss 1) ----------
+// The club, a sweep, snow thrown from range (it carries Cold), the host called from the second phase. And the fight's own
+// rule: the High Fire at the terrace's centre is lit by hand (world.js 'high9', a touch of 1 s that only a heavy blow
+// breaks). Lit, it is warm and it is the lee, and it draws him: he leaves the hero and walks to it, and every blow tells
+// more on him on the way (x1.4); at it he stamps it out (a circle of 6 m, 1.5 s) and the hearth cannot be lit for a while.
+const high9 = () => G.zone.act9?.high;
+function callHost(a, kinds, r) {
+  const c = arena(a); a.calls = alive(a.calls);
+  for (const kind of kinds) {
+    if (a.calls.length >= 4) break;
+    const f = rimAt(c, r, Math.random() * 6.28); if (!f) continue;
+    const m = spawnMonster(kind, f.x, f.z, { level: Math.max(1, a.level - 2) });
+    m.aggro = true; G.actors.push(m); a.calls.push(m); puff(f.x, 0.4, f.z, 6, 0x3a2a1a, 0.8, 0.8, 0.8);
+  }
+}
+const MANDRA = {
+  name: 'mandra', phases: [0.6, 0.3], wake: 15,
+  intro(a) {
+    emit('bossIntro', a); say('d.mandra');
+    Audio.sfx('bossRoar', { vol: 0.7 }); shake(0.5);
+    a.avatar?.play('warcry'); ring(a.x, a.z, 10, 0xffb060, 0.9);
+    a.calls = []; a.mcd.snow = 4; a.mcd.sweep = 2;
+    emit('mandraWake', a);
+  },
+  onPhase(a, ph) { say(ph === 1 ? 'd.mandra.p2' : 'd.mandra.p3'); ring(a.x, a.z, 9, 0xffb060, 0.8); if (ph === 1) a.mcd.host = 1; },
+  tick(a, dt) {
+    const it = high9(), lit = it?.st === 1;
+    a.dmgTaken = lit ? 1.4 : 1;
+    if (lit !== a.litWas) { a.litWas = lit; a.avatar?.setRim(lit ? 0xffe0a0 : 0xff9040, lit ? 1.2 : 0.55); if (lit && !a.litSaid) { a.litSaid = true; say('d.mandra.fire'); } }
+    if (!lit || a.move || a.dash) return null;
+    if (Math.hypot(it.x - a.x, it.z - a.z) > 3.4) return seek(a, it.x, it.z, a.speed * 1.1, dt);
+    a.rot = angleTo(a.x, a.z, it.x, it.z);
+    a.tele = teleCircle(it.x, it.z, 6, 1.5, 0xff8030);
+    a.avatar?.play('slam', 0.75, { hitIn: 1.5 });
+    a.move = { t: 1.5, t0: 1.5, fired: false, noFace: true, after: 0.9, fn() {
+      explosion(it.x, it.z, 6, 0xffb060, { smoke: 0x4a4038, shake: 0.6 }); ring(it.x, it.z, 6.5, 0xff9040, 0.6); Audio.sfx('slam'); Audio.sfx('golemStep', { vol: 0.6 });
+      for (const p of heroes()) if (!p.dead && Math.hypot(p.x - it.x, p.z - it.z) < 6.2) hitHero(a, p, 1.5, { target: p, push: 8 });
+      emit('highOut', it, a); tally(a, 'stampOut');
+    } };
+    return 0;
+  },
+  moves: [
+    { id: 'host', when: (a) => a.phase >= 1 && alive(a.calls).length < 2, phaseCd: [99, 24, 18], run(a) {
+      a.avatar?.play('warcry', 1); Audio.sfx('bossRoar', { vol: 0.4 }); say('d.mandra.call');
+      return { t: 0.9, fn() { callHost(a, heroes().length >= 3 ? ['snuffer', 'snuffer', 'kalliSling'] : ['snuffer', 'snuffer'], arenaR(14) - 2); }, after: 0.6 };
+    } },
+    { id: 'snow', when: (a, d) => d > 5 && d < 26, phaseCd: [8.5, 7, 5.5], run(a, pl) {
+      a.avatar?.play('castUp', 1); Audio.sfx('swingHeavy', { x: a.x, z: a.z });
+      const n = a.phase >= 2 ? 3 : a.phase >= 1 ? 2 : 1;
+      for (let i = 0; i < n; i++) later(0.5 + i * 0.7, inZone(a, () => {
+        const hs = heroes().filter((p) => !p.dead), tg = hs[i % Math.max(1, hs.length)] || pl, x = tg.x, z = tg.z;
+        teleCircle(x, z, 3, 1.0, 0xd0e8ff);
+        later(1.0, inZone(a, () => {
+          explosion(x, z, 3, 0xe8f0ff, { smoke: 0xc8d0d8, shake: 0.25 }); Audio.sfx('slam', { x, z, vol: 0.6 });
+          for (const p of heroes()) if (!p.dead && Math.hypot(p.x - x, p.z - z) < 3 + (p.radius || 0.5) * 0.5) hitHero(a, p, 1.15, { target: p, cold: 18 });
+          tally(a, 'snowHit');
+        }));
+      }));
+      return { t: 0.6, fn() {}, after: 0.4 + n * 0.7 };
+    } },
+    { id: 'sweep', when: (a, d) => d < 5.4, phaseCd: [7, 6, 5], run(a, pl) {
+      a.tele = teleCircle(a.x, a.z, 5.5, 1.1, 0xffc040);
+      a.avatar?.play('attack2', 1, { hitIn: 1.1 });
+      return { t: 1.1, fn() { stampFx(a, 5.5); for (const p of heroes()) if (!p.dead && Math.hypot(p.x - a.x, p.z - a.z) < 5.7) hitHero(a, p, 1.35, { target: p, push: 7 }); }, after: 0.7 };
+    } },
+    { id: 'club', basic: true, when: (a, d) => d < 4.8, cd: 1.7, run(a, pl) {
+      a.rot = angleTo(a.x, a.z, pl.x, pl.z);
+      a.tele = teleCone(a.x, a.z, a.rot, 4.8, 0.9, 0.6, 0xffc040);
+      a.avatar?.play('attack', 1, { hitIn: 0.6 });
+      return { t: 0.6, fn() { Audio.sfx('swingHeavy', { x: a.x, z: a.z }); if (meleeLands(a, pl, 4.8, 0.95)) hitHero(a, pl, 1.1, { push: 4 }); }, after: 0.45 };
+    } }
+  ]
+};
+// ---------- Act IX: the Lame Chief (docs/act9-design.md, Boss 2) ----------
+// He can count to three, and does: three rings where the hero stands, the third the widest. The Saw (a line across the
+// pit), a lame hop onto her, the crutch, the host called from the second phase. The Sawpit's four small cracks are his
+// light: each one covered by hand (world.js 'pit9') slows him, slows his moves and makes every blow tell more; from the
+// second phase he hops to a covered one and kicks its lid off. He cannot be brought below a twentieth of his life by
+// blows: there the great crack is bare to the hand (world.js 'great9', a touch of 2 s that only a heavy blow breaks).
+// Covered, the pit is dark and he sits down (`spare`). After 30 s at the floor he nods (a daze of 6 s every 12).
+const pits9 = () => G.zone.act9?.pits || [];
+const chiefFloor = (a) => a.hp <= a.hpMax * 0.0501;
+const CHIEF = {
+  name: 'chief', phases: [0.62, 0.3], wake: 15,
+  intro(a) {
+    emit('bossIntro', a); say('d.chief');
+    Audio.sfx('bossRoar', { vol: 0.5 }); shake(0.3);
+    a.avatar?.play('warcry'); ring(a.x, a.z, 10, 0xffc070, 0.9);
+    a.speed0 = a.speed; a.hpFloor = a.hpMax * 0.05; a.floorT = 0; a.calls = [];
+    a.mcd.count = 4; a.mcd.saw = 8; a.mcd.hop = 6;
+    emit('chiefWake', a);
+  },
+  onPhase(a, ph) { say(ph === 1 ? 'd.chief.p2' : 'd.chief.p3'); ring(a.x, a.z, 9, 0xffc070, 0.8); if (ph === 1) { a.mcd.host = 1; a.mcd.kick = 5; } },
+  tick(a, dt) {
+    const P = pits9(), k = P.length ? P.filter((p) => !p.covered).length / P.length : 1;
+    a.lightK = k;
+    a.speed = a.speed0 * (0.7 + 0.5 * k);
+    a.dmgTaken = 1 + 0.35 * (1 - k);
+    if (k < 1) for (const m in a.mcd) a.mcd[m] += dt * 0.45 * (1 - k);
+    if (k !== a.kWas) { a.kWas = k; a.avatar?.setRim(0xffc070, 0.15 + 0.6 * k); if (k === 0 && !a.darkSaid) { a.darkSaid = true; say('d.chief.dark'); } }
+    if (chiefFloor(a)) {
+      if (!a.floored) { a.floored = true; a.lockPhase = 2; say('d.chief.floor'); emit('toast', t('great9.bare'), 'quest'); emit('chiefFloor', a); }
+      a.floorT += dt;
+      if (a.floorT > 30 && (a.nodT = (a.nodT || 0) - dt) <= 0) { a.nodT = 12; a.dazed = 6; a.move = null; killTele(a.tele); a.tele = null; a.avatar?.play('hit', 0.3); say('d.chief.nod'); tally(a, 'nod'); }
+    }
+    return null;
+  },
+  moves: [
+    { id: 'host', when: (a) => a.phase >= 1 && alive(a.calls).length < 2 && !chiefFloor(a), phaseCd: [99, 22, 17], run(a) {
+      a.avatar?.play('warcry', 1); Audio.sfx('bossRoar', { vol: 0.35 }); say('d.chief.call');
+      return { t: 0.9, fn() { callHost(a, a.phase >= 2 || heroes().length >= 3 ? ['snuffer', 'snuffer', 'kalliSling'] : ['snuffer', 'snuffer'], arenaR(15) - 2); }, after: 0.6 };
+    } },
+    { id: 'kick', when: (a) => a.phase >= 1 && !chiefFloor(a) && pits9().some((p) => p.covered), phaseCd: [99, 21, 16], run(a) {
+      const P = pits9().filter((p) => p.covered).sort((p, q) => Math.hypot(p.x - a.x, p.z - a.z) - Math.hypot(q.x - a.x, q.z - a.z))[0];
+      const to = G.zone.map.nearestFloor(P.x + Math.sign(arena(a).x - P.x || 1) * 1.6, P.z, 3) || { x: a.x, z: a.z };
+      a.lx = a.x; a.lz = a.z; a.leapTo = to; a.rot = angleTo(a.x, a.z, to.x, to.z);
+      a.avatar?.play('attack2', 1); tally(a, 'kickGo');
+      return { t: 0.9, leap: true, noFace: true, fn() {
+        teleCircle(P.x, P.z, 3.2, 1.2, 0xffc040); a.avatar?.play('slam', 0.9, { hitIn: 1.2 });
+        later(1.2, inZone(a, () => {
+          if (a.dazed > 0 || a.counting > 0) return;
+          stampFx({ x: P.x, z: P.z }, 3.2);
+          for (const p of heroes()) if (!p.dead && Math.hypot(p.x - P.x, p.z - P.z) < 3.4) hitHero(a, p, 1.2, { target: p, push: 6 });
+          emit('pitKick', P, a); tally(a, 'kick');
+        }));
+      }, after: 1.5 };
+    } },
+    { id: 'count', when: (a, d) => d < 24, phaseCd: [10, 8, 6.5], run(a, pl) {
+      a.avatar?.play('castUp', 1); Audio.sfx('summon', { x: a.x, z: a.z, vol: 0.5 });
+      for (let i = 0; i < 3; i++) later(0.4 + i * 0.75, inZone(a, () => {
+        const hs = heroes().filter((p) => !p.dead), tg = hs[i % Math.max(1, hs.length)] || pl, x = tg.x, z = tg.z, r = i === 2 ? 4 : 2.4;
+        number(a.x, headH(a) + 0.4, a.z, t('chief.n' + (i + 1)), 'text', 0xffd890);
+        teleCircle(x, z, r, 1.0, 0xffb040);
+        later(1.0, inZone(a, () => {
+          explosion(x, z, r, 0xffc070, { smoke: 0x4a3a28, shake: i === 2 ? 0.4 : 0.2 }); Audio.sfx('slam', { x, z, vol: 0.6 });
+          for (const p of heroes()) if (!p.dead && Math.hypot(p.x - x, p.z - z) < r + (p.radius || 0.5) * 0.5) hitHero(a, p, i === 2 ? 1.4 : 1.0, { target: p });
+          tally(a, 'count' + (i + 1));
+        }));
+      }));
+      return { t: 0.6, fn() {}, after: 0.4 + 3 * 0.75 };
+    } },
+    { id: 'saw', when: (a, d) => d > 4 && d < 26, phaseCd: [12, 9.5, 8], run(a, pl) {
+      const rot = a.rot = angleTo(a.x, a.z, pl.x, pl.z);
+      a.tele = teleLine(a.x, a.z, rot, 22, 2.6, 1.15, 0xffc040); a.avatar?.play('castLong', 1);
+      return { t: 1.15, noFace: true, fn() {
+        Audio.sfx('swingHeavy', { x: a.x, z: a.z }); shake(0.3);
+        for (let u = 2; u < 22; u += 3) { const x = a.x + Math.sin(rot) * u, z = a.z + Math.cos(rot) * u; if (G.zone.map.walkable(x, z)) puff(x, 0.5, z, 8, 0xc8a878, 1.4, 1.2, 0.8); }
+        for (const p of heroes()) if (!p.dead && inLine(a.x, a.z, rot, 22, 2.6, p)) hitHero(a, p, 1.4, { target: p, push: 8 });
+        tally(a, 'sawFired');
+      }, after: 0.6 };
+    } },
+    { id: 'hop', when: (a, d) => d > 6 && d < 20, phaseCd: [9, 7.5, 6], run(a, pl) {
+      const to = { x: pl.x, z: pl.z };
+      a.lx = a.x; a.lz = a.z; a.leapTo = G.zone.map.nearestFloor(to.x, to.z, 3) || to; a.rot = angleTo(a.x, a.z, to.x, to.z);
+      a.tele = teleCircle(a.leapTo.x, a.leapTo.z, 3.2, 0.95, 0xffc040); a.avatar?.play('attack2', 1);
+      return { t: 0.95, leap: true, noFace: true, fn() { stampFx(a, 3.2); for (const p of heroes()) if (!p.dead && Math.hypot(p.x - a.x, p.z - a.z) < 3.4) hitHero(a, p, 1.25, { target: p, push: 5 }); }, after: 0.7 };
+    } },
+    { id: 'crutch', basic: true, when: (a, d) => d < 4.2, cd: 1.6, run(a, pl) {
+      a.rot = angleTo(a.x, a.z, pl.x, pl.z);
+      a.tele = teleCone(a.x, a.z, a.rot, 4.4, 0.9, 0.55, 0xffc040);
+      a.avatar?.play('attack', 1, { hitIn: 0.55 });
+      return { t: 0.55, fn() { Audio.sfx('swingHeavy', { x: a.x, z: a.z }); if (meleeLands(a, pl, 4.4, 0.95)) hitHero(a, pl, 1.0, { push: 3 }); }, after: 0.45 };
+    } }
+  ]
+};
+// the great crack covered by hand (world.js): he sits down, and what he called lies down with him
+on('great9', (it, z) => {
+  if (z !== G.zone || NET.mode === 'guest') return;
+  const a = G.actors.find((b) => b.kind === 'chief' && b.awake && !b.dead); if (!a) return;
   for (const m of alive(a.calls)) { m.hpFloor = 0; kill(m, G.player); }
   a.hpFloor = 0; a.dazed = 0; kill(a, G.player);
 });
@@ -5960,7 +6134,7 @@ function countTick(a, dt) {
 }
 // something loud within a sleeper's hearing (def.wake.loud metres) wakes it: it comes at the noise
 function loudWakes(x, z) {
-  if (!G.zone?.act7 || NET.mode === 'guest') return;
+  if (!(G.zone?.act7 || G.zone?.act9) || NET.mode === 'guest') return;
   for (const a of G.actors) { const W = a.def?.wake; if (!a.dormant || a.dead || !W?.loud || a.wakeIn != null || Math.hypot(a.x - x, a.z - z) > W.loud) continue; a.wakeIn = rand.range(0.05, 0.3); tally(a, 'loudWake'); }
 }
 on('loud', (x, z) => loudWakes(x, z));

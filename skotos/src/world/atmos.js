@@ -83,6 +83,8 @@ ATMOS.ridgeFight = { ...ATMOS.ridge, zoom: 1.22 };
 ATMOS.hollow = { fog: 0x1c1008, density: 0.024, sky: 0x7a5432, ground: 0x2c1c10, hemi: 0.72, moon: 0xffc888, moonI: 0.55, exposure: 1.18, heroI: 8, heroRange: 11, heroColor: 0xffe0b0, zoom: 1, aur: 0, aurDark: 0, drift: 0 };
 ATMOS.hollowDark = { ...ATMOS.hollow, fog: 0x050608, sky: 0x1c1e2a, ground: 0x0a0a0e, hemi: 0.3, moonI: 0.14, exposure: 1.25, heroI: 22, heroRange: 12 };
 ATMOS.hollowFight = { ...ATMOS.hollow, zoom: 1.2 };
+// (the Cradle covered: her own light is under Halda's lid, and there is no other)
+ATMOS.hollowNight = { ...ATMOS.hollowDark, hemi: 0.1, moonI: 0.04, heroI: 0.8, heroRange: 5, exposure: 1.0 };
 ATMOS.thawShade = { ...ATMOS.thaw, hemi: 0.95, moonI: 1.1, sky: 0xaebccc };
 ATMOS.tarnShade = { ...ATMOS.tarn, hemi: 0.95, moonI: 1.1, sky: 0xbcc8d8 };
 ATMOS.thawCine = { ...ATMOS.thaw, density: 0.006 };

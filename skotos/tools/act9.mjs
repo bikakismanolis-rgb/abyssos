@@ -1,6 +1,8 @@
 // Act IX's browser tests (Playwright, headless): BASE=http://localhost:5311/ node tools/act9.mjs <name> [outdir]
 //   fire   a peak fire lit and walled by hand, its ring, the lee, the gust's drift and the Cold
 //   sieve  a sieve hung by a pack: the host counts, stands still, and goes on after
+//   mandra the High Fire and Mandrakoukos: asleep till the three fires are kept, the fire draws him, he stamps it out, he rests
+//   hollow the cracks covered, the dark, the sleepers; the Chief: the pits, the kick, the floor, the great crack, the Cradle
 //   look   pictures of both zones at their named spots (no checks but "no error on the page")
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
@@ -20,7 +22,7 @@ const at = async (x, z, ms = 900) => { await ev(([x, z]) => { const G = window._
 // wait s seconds of the game's own clock (the headless page runs slower than the wall)
 const gt = async (s) => { const t0 = await ev(() => window.__G.time); await pg.waitForFunction(([t0, s]) => window.__G.time >= t0 + s, [t0, s], { timeout: 180000, polling: 100 }); };
 const shot = (n) => pg.screenshot({ path: out + '/' + n + '.png' });
-const use = (kind, k) => ev(([kind, k]) => { const G = window.__G, it = G.zone.interact.find((i) => i.kind === kind && i.k === k); G.player.act = null; it.use(); return !!it; }, [kind, k]);
+const use = (kind, k) => ev(([kind, k]) => { const G = window.__G, it = G.zone.interact.find((i) => i.kind === kind && (k == null || i.k === k)); G.player.act = null; it.use(); return !!it; }, [kind, k]);
 const T = {
   async fire() {
     await open('auto=ridge&lvl=52&flags=' + F9 + '&q=1&nopacks');
@@ -74,6 +76,86 @@ const T = {
     await gt(6.5);
     s = await ev(() => ({ c: window.__G.actors.filter((a) => a.counting > 0).length, used: window.__G.zone.act9.sieves[0].used, hung: window.__G.zone.act9.sieves[0].mesh?.userData.hung }));
     beat('then they go on; the post is spent for the visit', s.c === 0 && s.used && s.hung, s);
+  },
+  async mandra() {
+    await open('auto=ridge&lvl=52&flags=' + F9 + ',fire9_1,break9_1,fire9_2,break9_2,fire9_3&q=1&nopacks');
+    await ev(() => { const pl = window.__G.player; pl.hpMax = pl.hp = 1e9; });
+    const A = await ev(() => ({ ar: window.__G.zone.L.spots.arena, h: window.__G.zone.L.spots.hearth, boss: window.__G.zone.L.boss }));
+    await at(A.ar.x, A.ar.z + 10, 400); await gt(1.5);
+    let s = await ev(() => ({ boss: window.__G.actors.some((a) => a.kind === 'mandra'), used: window.__G.zone.act9.high.used }));
+    beat('with a fire unwalled he is not on the terrace', !s.boss && s.used, s);
+    await ev(() => { window.__G.hero.flags.break9_3 = true; }); await gt(1.5);
+    await at(A.ar.x + 5, A.ar.z, 400); await pg.waitForFunction(() => window.__G.actors.find((a) => a.kind === 'mandra')?.awake, null, { timeout: 60000 }).catch(() => {}); await gt(0.3);
+    s = await ev(() => { const G = window.__G, b = G.actors.find((a) => a.kind === 'mandra'); return { boss: !!b, awake: !!b?.awake, used: G.zone.act9.high.used, name: document.body.innerText.includes('Μαντρακούκος') }; });
+    beat('the three fires kept: he is there and wakes; the hearth can be lit', s.boss && s.awake && !s.used, s);
+    await shot('mandra-intro');
+    await at(A.h.x - 2.2, A.h.z + 0.5, 300);
+    await use('high9'); await gt(1.4);
+    s = await ev(() => { const G = window.__G, it = G.zone.act9.high, b = G.actors.find((a) => a.kind === 'mandra'); return { st: it.st, pool: window.__act9.getLightPool('high9')?.r, taken: b.dmgTaken }; });
+    beat('lit by hand: a warm ring of 6 m; every blow tells more on him', s.st === 1 && s.pool === 6 && s.taken === 1.4, s);
+    await at(A.ar.x + 10, A.ar.z + 8, 300);
+    await pg.waitForFunction(() => window.__G.zone.act9.high.st === 0, null, { timeout: 120000 });
+    s = await ev(() => { const G = window.__G, it = G.zone.act9.high, b = G.actors.find((a) => a.kind === 'mandra'); return { d: Math.hypot(b.x - it.x, b.z - it.z), used: it.used, pool: !!window.__act9.getLightPool('high9') }; });
+    beat('he leaves her, walks to it and stamps it out; it cannot be lit at once', s.d < 5 && s.used && !s.pool, s);
+    await shot('mandra-stamp');
+    await gt(7);
+    s = await ev(() => window.__G.zone.act9.high.used);
+    beat('after 6 s it can be lit again', !s, { used: s });
+    await ev(() => { const G = window.__G, b = G.actors.find((a) => a.kind === 'mandra'); window.__act7.damage(G.player, b, b.hp * 2, {}); }); await gt(2.5);
+    s = await ev(() => { const G = window.__G, it = G.zone.act9.high; return { rest: !!G.hero.flags.mandraRest, st: it.st, pool: window.__act9.getLightPool('high9')?.r, boss: !!G.bossActor }; });
+    beat('at 0 life he rests (not a corpse): mandraRest, the High Fire burns for good', s.rest && s.st === 2 && s.pool === 9 && !s.boss, s);
+    await shot('mandra-rest');
+  },
+  async hollow() {
+    await open('auto=hollow&lvl=55&flags=' + F9 + ',mandraRest&q=1');
+    await ev(() => { const pl = window.__G.player; pl.hpMax = pl.hp = 1e9; });
+    const H = await ev(() => { const z = window.__G.zone; return { cracks: z.L.spots.cracks, caves: z.L.caves, ar: z.L.spots.arena, great: z.L.spots.great, nest: z.L.spots.nest, pits: z.L.spots.pits }; });
+    // cavern 1: its people are up; cover the crack: dark, and those not fighting lie down
+    await at(H.cracks[0].x - 2, H.cracks[0].z, 300); await gt(1);
+    await ev(() => { for (const a of window.__G.actors) if (a.def?.kalli) { a.aggro = false; a.state = 'idle'; } });
+    const before = await ev(() => window.__G.actors.filter((a) => a.def?.kalli && !a.dead).length);
+    await ev(() => { const G = window.__G; window.__act9.USE_DONE.crack9(G.zone, G.zone.act9.cracks[0]); });
+    await ev(() => { for (const a of window.__G.actors) if (a.def?.kalli) { a.aggro = false; } }); await gt(2.5);
+    let s = await ev(() => { const G = window.__G; return { flag: !!G.hero.flags.crack1, cov: G.zone.act9.cracks[0].covered, dark: G.zone.act9.dark, asleep: G.actors.filter((a) => a.def?.kalli && a.dormant).length }; });
+    beat('a crack covered: the flag, the slab, the cavern dark, its people asleep', s.flag && s.cov && s.dark > 0.9 && s.asleep >= 1 && before >= 1, { ...s, before });
+    await shot('hollow-dark');
+    // a step beside a sleeper wakes it
+    const sl = await ev(() => { const a = window.__G.actors.find((a) => a.def?.kalli && a.dormant); return a ? { id: a.id, x: a.x, z: a.z } : null; });
+    if (sl) { await ev((p) => { const G = window.__G; G.player.x = p.x + 1.2; G.player.z = p.z; }, sl); await gt(1.5); }
+    s = await ev((id) => { const a = window.__G.actors.find((a) => a.id === id); return a ? { dormant: !!a.dormant, aggro: !!a.aggro } : null; }, sl?.id);
+    beat('a step beside a sleeper wakes it', s && !s.dormant, s);
+    // the Chief: asleep till the three are covered
+    await ev(() => { const F = window.__G.hero.flags; F.crack2 = F.crack3 = true; });
+    await at(H.ar.x + 5, H.ar.z - 2, 400); await pg.waitForFunction(() => window.__G.actors.find((a) => a.kind === 'chief')?.awake, null, { timeout: 60000 }).catch(() => {}); await gt(0.3);
+    s = await ev(() => { const G = window.__G, b = G.actors.find((a) => a.kind === 'chief'); return { boss: !!b, awake: !!b?.awake, pits: G.zone.act9.pits.map((p) => p.used), great: G.zone.act9.great.used }; });
+    beat('the three caverns dark: the Chief is in the Sawpit and wakes; the pits can be covered, the great crack not yet', s.boss && s.awake && s.pits.every((u) => !u) && s.great, s);
+    await shot('chief-intro');
+    await ev(() => { const G = window.__G; for (const p of G.zone.act9.pits) window.__act9.USE_DONE.pit9(G.zone, p); }); await gt(1.5);
+    s = await ev(() => { const G = window.__G, b = G.actors.find((a) => a.kind === 'chief'); return { k: b.lightK, sp: +(b.speed / b.speed0).toFixed(2), taken: b.dmgTaken, dark: +G.zone.act9.dark.toFixed(2) }; });
+    beat('the four covered: he is slow (x0.7), every blow tells more (x1.35), the pit darker', s.k === 0 && s.sp === 0.7 && Math.abs(s.taken - 1.35) < 0.01 && s.dark > 0.4, s);
+    await shot('chief-dark');
+    // the second phase: he kicks a lid off
+    await ev(() => { const G = window.__G, b = G.actors.find((a) => a.kind === 'chief'); b.hp = b.hpMax * 0.55; });
+    await pg.waitForFunction(() => window.__G.zone.act9.pits.some((p) => !p.covered), null, { timeout: 150000 }).catch(() => {});
+    s = await ev(() => window.__G.zone.act9.pits.filter((p) => !p.covered).length);
+    beat('from the second phase he kicks a lid off', s >= 1, { open: s });
+    // the floor: blows do not take him below a twentieth; the great crack is bare; covered, he rests
+    await ev(() => { const G = window.__G, b = G.actors.find((a) => a.kind === 'chief'); window.__act7.damage(G.player, b, b.hpMax * 3, {}); }); await gt(1.5);
+    s = await ev(() => { const G = window.__G, b = G.actors.find((a) => a.kind === 'chief'); return { hp: +(b.hp / b.hpMax).toFixed(3), dead: !!b.dead, great: G.zone.act9.great.used, floored: !!b.floored }; });
+    beat('blows do not take him below a twentieth; the great crack is bare to the hand', !s.dead && s.hp >= 0.049 && s.hp <= 0.051 && !s.great && s.floored, s);
+    await ev(() => { const G = window.__G; window.__act9.USE_DONE.great9(G.zone, G.zone.act9.great); }); await gt(2.5);
+    s = await ev(() => { const G = window.__G, A = G.zone.act9; return { rest: !!G.hero.flags.chiefRest, pits: A.pits.every((p) => p.covered), cradle: A.cradle.used, up: G.actors.filter((a) => a.def?.kalli && !a.boss && !a.dead && !a.dormant && Math.hypot(a.x - A.great.x, a.z - A.great.z) < 20).length }; });
+    beat('the great crack covered: chiefRest, all dark, the host there lies down, the Cradle can be covered', s.rest && s.pits && !s.cradle && s.up === 0, s);
+    await shot('chief-rest');
+    await at(H.nest.x, H.nest.z - 4, 300);
+    await ev(() => { const G = window.__G; window.__act9.USE_DONE.cradle9(G.zone, G.zone.act9.cradle); }); await gt(5);
+    s = await ev(() => { const G = window.__G, A = G.zone.act9; return { dark9: !!G.hero.flags.dark9, night: A.night > 0, nt: A.nt, small: A.small.map((q) => q.down) }; });
+    beat('the Cradle covered: dark9, the Hollow all dark, the small ones lying down one by one', s.dark9 && s.night && s.nt === 1 && s.small.filter(Boolean).length >= 2, s);
+    await shot('cradle-dark');
+    await gt(13);
+    s = await ev(() => { const A = window.__G.zone.act9; return { night: A.night > 0, nt: A.nt, small: A.small.every((q) => q.down) }; });
+    beat('after its time her light comes back; they all sleep', !s.night && s.nt === 0 && s.small, s);
+    await shot('cradle-after');
   },
   async look() {
     await open('auto=ridge&lvl=52&flags=' + F9 + '&q=1&nopacks');
