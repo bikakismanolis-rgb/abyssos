@@ -320,3 +320,29 @@ deaths; a move of hers is the lever if the owner wants it shorter.
 **1 December:** the warden measured at every boss of Acts I-VII on Ash and Skotos (section 6 of `v26-balance.md`): all
 laid to rest with few deaths; Act VII's two are long for every class. No change, nothing published. The next phase is
 Act IX, from its story (as `act8-design.md` began), on the owner's word.
+
+## Act IX: where it stands (6 December, kept up as the work goes)
+
+**Built on the branch `ccr-0ee96e45-njhdvv`, not published.** The owner's word of 6 December: «δες πού βρισκόμαστε στο
+Σκότος και προχώρησε». Read `docs/act9-design.md` (the plan), `docs/act9-briefs/owner-questions-el.md` (his five
+decisions, each with the default that is built) and `docs/act9-briefs/reports/stageA-E.md` (what is in, what was
+checked, what is owed).
+
+- **Act IX, «Οι Δώδεκα Νύχτες» / "The Twelve Nights"**: quests 56-63. Zones `ridge` (level 52, night, the North Wind)
+  and `hollow` (level 55). Bosses `mandra` (Mandrakoukos) and `chief` (the Lame Chief), both spared. Nobody is killed;
+  the hero's last act is to cover her own Cradle.
+- **Where the code is**: layouts `src/world/gen9.js` (checked by `tools/check-act9.mjs`), props `src/world/build9.js`,
+  the ground rows `build.js` `ground9`, the night rows `atmos.js` (`ridge`, `hollow`, `hollowDark`, `hollowNight`),
+  the rules in `world.js` under "Act IX" (`wind9Tick`, `lee9`, `fire9Look`, `USE_DONE.fire9 / sieve9 / high9 / crack9 /
+  pit9 / great9 / cradle9`, `hollowAtmos`, `sleep9`, `act9Presence`), the count and both bosses in `ai.js` (`countTick`,
+  `MANDRA`, `CHIEF`), kinds, packs and `HAZ9` in `data.js`, the story in `story.js` under "Act IX", strings
+  `src/i18n/text9.js`, music `audio.js` (`ridge`, `hollow`, `mandra`, `chief`).
+- **Tests**: `BASE=http://localhost:<port>/ node tools/act9.mjs fire|sieve|mandra|hollow|story|look <outdir>`. They wait
+  on the game's own clock (`gt`), because the headless page runs slower than the wall. `LIVE=1` prints each beat as it
+  lands. Balance: `tools/balance-act.mjs --zone ridge|hollow` / `--boss mandra|chief`; the small plan and its runs are in
+  `docs/act9-briefs/balance/`.
+- **Owed before a release**: the owner's play and his five answers; the balance campaign at full counts and on
+  Nightmare, Ash and Skotos; a two-page co-op run; a phone-sized run and frame times; then the release commit
+  (`SAVE_FMT`, co-op `VER`, the version line) and publishing, on his word only.
+- **Lessons**: a zone's test that reaches the act's panel must not wait on the game clock after it (the panel stops
+  it). A "not fighting" check in a test needs the hero out of the pack's sight, or the layout's seed decides the result.

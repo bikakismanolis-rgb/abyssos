@@ -243,7 +243,7 @@ export const MONSTERS = {
   aithon: { model: 'aithon', hp: 2000, dmg: 2.3, speed: 6.2, radius: 1.4, ai: 'aithon', reach: 4.6, atk: 'smash', atkTime: 1.6, flesh: 'flesh', xp: 320, boss: true, big: true, spare: true, sfx: 'hart', slideShare: 9, slideDaze: 4, look: { scale: 1.35, tint: 0x2a2018, tintAmt: 0.75, rim: 0xffffff, rimI: 0.45 } },
   // Mandrakoukos (docs/act9-design.md, Boss 1), the host's fire-stamper, on the boot troll, soot-dark. Not killed (`spare`):
   // at 0 life he sits down in the snow. The High Fire lit by hand draws him off the hero to stamp it out (ai.js MANDRA)
-  mandra: { model: 'troll', hp: 2000, dmg: 2.1, speed: 3.9, radius: 1.3, ai: 'mandra', reach: 4.4, atk: 'smash', atkTime: 1.7, flesh: 'flesh', xp: 340, boss: true, big: true, spare: true, kalli: true, weapon: 'club', style: 'heavy', hunch: 0.25, sfx: 'troll', look: { scale: 1.3, tint: 0x14100c, tintAmt: 0.85, rim: 0xff9040, rimI: 0.55 } },
+  mandra: { model: 'troll', hp: 1650, dmg: 2.1, speed: 3.9, radius: 1.3, ai: 'mandra', reach: 4.4, atk: 'smash', atkTime: 1.7, flesh: 'flesh', xp: 340, boss: true, big: true, spare: true, kalli: true, weapon: 'club', style: 'heavy', hunch: 0.25, sfx: 'troll', look: { scale: 1.3, tint: 0x14100c, tintAmt: 0.85, rim: 0xff9040, rimI: 0.55 } },
   // the Lame Chief (Boss 2), on the boot goblin at x2.3. Quick and angry in the light of the Sawpit's four cracks, slow in
   // the dark. Not killed (`spare`): at a twentieth of his life the great crack is covered by hand and he sits down (ai.js CHIEF)
   chief: { model: 'goblin', hp: 2100, dmg: 1.7, speed: 4.6, radius: 0.95, ai: 'chief', reach: 3.6, atk: 'stab', atkTime: 1.4, flesh: 'flesh', xp: 440, boss: true, spare: true, kalli: true, weapon: 'staffSkull', style: 'staff', hunch: 0.3, sfx: 'goblin', look: { scale: 2.3, tint: 0x1a1410, tintAmt: 0.75, rim: 0xffc070, rimI: 0.6 } },
@@ -589,7 +589,9 @@ export const RAGNA_HP = [1, 1, 1, 1, 1, 0.8];
 // Act IX's rows (docs/act9-design.md): Act VIII's as measured, to be moved by the act's own balance pass. The wind's own
 // columns: the hero's drift in a gust (m/s) and how much farther a shot carries downwind (and falls short upwind)
 // (cold, frost: the Cold's columns as Act V's rows have them; sieve: the seconds a hung sieve holds the host counting)
-export const HAZ9 = HAZ8.map((r, i) => ({ ...r, drift: [1.0, 1.5, 1.5, 1.7, 1.9, 2.1][i], carry: 0.3, sieve: [10, 8, 8, 7, 6, 6][i], cold: [0.8, 1, 1, 1.15, 1.3, 1.45][i], frost: [2.5, 5, 5, 6, 7, 8][i] }));
+// (hp, dmg: raised after the first balance pass, docs/act9-briefs/reports/stageA-E.md: at 55 the host's packs fell in a
+// second or two and took a twentieth of her life)
+export const HAZ9 = HAZ8.map((r, i) => ({ ...r, hp: +(r.hp * 1.5).toFixed(2), dmg: +(r.dmg * 1.2).toFixed(2), drift: [1.0, 1.5, 1.5, 1.7, 1.9, 2.1][i], carry: 0.3, sieve: [10, 8, 8, 7, 6, 6][i], cold: [0.8, 1, 1, 1.15, 1.3, 1.45][i], frost: [2.5, 5, 5, 6, 7, 8][i] }));
 export const HAZ_ACT = { 5: HAZ5, 6: HAZ6, 7: HAZ7, 8: HAZ8, 9: HAZ9 };
 export const actHaz = (act, diff) => { const H = HAZ_ACT[act] || HAZ5; return H[diff ?? 1] || H[1]; };
 // a zone object's own act for those rows (world.js sets z.act5 / z.act6 / z.act7 as it dresses the zone), 0 before Act V
