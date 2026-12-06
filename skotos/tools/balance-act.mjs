@@ -47,10 +47,10 @@ const OUT = args.out || null;
 const GROUP = +(process.env.GROUP || 40);
 
 // the order the bosses fall in, where they live, and the story a normal hero has behind her when she meets them
-export const BOSSES = ['weaver', 'barrowLord', 'stonewarden', 'moltenKing', 'silverhorn', 'amaranthe', 'ivar', 'karthax', 'tower', 'skotos', 'ketos', 'shade', 'kallisto', 'kelados', 'aithon', 'ragna'];
-export const ZONES = { forest: 1, crypt: 4, pass: 10, halls: 13, weep: 16, heart: 19, ashfield: 22, forge: 25, coast: 28, farlight: 31, drained: 34, bottom: 37, thaw: 49, tarn: 49, tinder: 52, vigil: 54 };
-export const BOSS_ZONE = { weaver: 'forest', barrowLord: 'crypt', stonewarden: 'pass', moltenKing: 'halls', silverhorn: 'weep', amaranthe: 'heart', ivar: 'ashfield', karthax: 'forge', tower: 'coast', skotos: 'farlight', ketos: 'drained', shade: 'bottom', kallisto: 'thaw', kelados: 'tarn', aithon: 'tinder', ragna: 'vigil' };
-const ACT = { forest: 1, crypt: 1, pass: 2, halls: 2, weep: 3, heart: 3, ashfield: 4, forge: 4, coast: 5, farlight: 5, drained: 6, bottom: 6, thaw: 7, tarn: 7, tinder: 8, vigil: 8 };
+export const BOSSES = ['weaver', 'barrowLord', 'stonewarden', 'moltenKing', 'silverhorn', 'amaranthe', 'ivar', 'karthax', 'tower', 'skotos', 'ketos', 'shade', 'kallisto', 'kelados', 'aithon', 'ragna', 'mandra', 'chief'];
+export const ZONES = { forest: 1, crypt: 4, pass: 10, halls: 13, weep: 16, heart: 19, ashfield: 22, forge: 25, coast: 28, farlight: 31, drained: 34, bottom: 37, thaw: 49, tarn: 49, tinder: 52, vigil: 54, ridge: 55, hollow: 57 };
+export const BOSS_ZONE = { weaver: 'forest', barrowLord: 'crypt', stonewarden: 'pass', moltenKing: 'halls', silverhorn: 'weep', amaranthe: 'heart', ivar: 'ashfield', karthax: 'forge', tower: 'coast', skotos: 'farlight', ketos: 'drained', shade: 'bottom', kallisto: 'thaw', kelados: 'tarn', aithon: 'tinder', ragna: 'vigil', mandra: 'ridge', chief: 'hollow' };
+const ACT = { forest: 1, crypt: 1, pass: 2, halls: 2, weep: 3, heart: 3, ashfield: 4, forge: 4, coast: 5, farlight: 5, drained: 6, bottom: 6, thaw: 7, tarn: 7, tinder: 8, vigil: 8, ridge: 9, hollow: 9 };
 // Act VII: each run's fixture (tools/fixtures7.mjs, the last flag of the chain it stands at). A zone run starts past its gates
 // (the thaw with the three weirs open: the Race at 0.3, the whole zone in reach); a boss run at its own door
 const A7UP = { thaw: 'weir3', tarn: 'tarnSeen', kallisto: 'weir3', kelados: 'keladosWake' };
@@ -87,12 +87,13 @@ async function installBot(cfg) {
     for (const id of PRIO[cls]) { if (!sk[id]) continue; while (pts > 0 && sk[id] < 5) { sk[id]++; pts--; } }
     return { sk, pts };
   }
-  const BOSS_LV = { weaver: 3, barrowLord: 7, stonewarden: 12, moltenKing: 16, silverhorn: 18, amaranthe: 22, ivar: 24, karthax: 28, tower: 30, skotos: 33, ketos: 36, shade: 40, kallisto: 50, kelados: 50, aithon: 52, ragna: 54 };
+  const BOSS_LV = { weaver: 3, barrowLord: 7, stonewarden: 12, moltenKing: 16, silverhorn: 18, amaranthe: 22, ivar: 24, karthax: 28, tower: 30, skotos: 33, ketos: 36, shade: 40, kallisto: 50, kelados: 50, aithon: 52, ragna: 54, mandra: 55, chief: 57 };
   const BEFORE = { forest: [], crypt: ['weaver'], pass: ['weaver', 'barrowLord'], halls: ['weaver', 'barrowLord', 'stonewarden'], weep: ['weaver', 'barrowLord', 'stonewarden', 'moltenKing'], heart: ['weaver', 'barrowLord', 'stonewarden', 'moltenKing', 'silverhorn'], ashfield: ['weaver', 'barrowLord', 'stonewarden', 'moltenKing', 'silverhorn', 'amaranthe'], forge: ['weaver', 'barrowLord', 'stonewarden', 'moltenKing', 'silverhorn', 'amaranthe', 'ivar'], coast: ['weaver', 'barrowLord', 'stonewarden', 'moltenKing', 'silverhorn', 'amaranthe', 'ivar', 'karthax'], farlight: ['weaver', 'barrowLord', 'stonewarden', 'moltenKing', 'silverhorn', 'amaranthe', 'ivar', 'karthax', 'tower'] };
   BEFORE.drained = Object.keys(BOSS_LV).slice(0, 10); BEFORE.bottom = [...BEFORE.drained, 'ketos'];
   // (Act VII: the Shade beaten before the Meltwaters, Kallisto before the Hanging Lake: her Claw worn there and never before)
   BEFORE.thaw = [...BEFORE.bottom, 'shade']; BEFORE.tarn = [...BEFORE.thaw, 'kallisto'];
   BEFORE.tinder = [...BEFORE.tarn, 'kelados']; BEFORE.vigil = [...BEFORE.tinder, 'aithon'];
+  BEFORE.ridge = [...BEFORE.vigil, 'ragna']; BEFORE.hollow = [...BEFORE.ridge, 'mandra'];
   // per slot: the best (by damage x toughness) of K drops round the item level a normal player wears there (job.ilvl, +-2;
   // default L-4..L), one of them an elite's, and the first-kill legendary of every boss already beaten (at that boss's
   // level: job.legLv, else BOSS_LV)
@@ -157,7 +158,9 @@ async function installBot(cfg) {
     ...(cfg.act7 ? { thaw: { quest: cfg.act7.thaw.quest, acts: 6, flags: on(cfg.act7.thaw.flags) }, tarn: { quest: cfg.act7.tarn.quest, acts: 6, flags: on(cfg.act7.tarn.flags) } } : {}),
     // Act VIII: Act VII done; the plain with its fires still banked, the House with every hall's fire banked (its doors
     // open: a zone run clears the whole zone) and Ragna still awake
-    ...(cfg.act7 ? { tinder: { quest: 49, acts: 7, flags: { ...on(cfg.act7.kelados.flags), keladosRest: true, call8: true, burnSeen: true } }, vigil: { quest: 53, acts: 7, flags: { ...on(cfg.act7.kelados.flags), keladosRest: true, call8: true, burnSeen: true, ember1: true, ember2: true, ember3: true, aithonRest: true, bank1: true, bank2: true, bank3: true } } } : {})
+    ...(cfg.act7 ? { tinder: { quest: 49, acts: 7, flags: { ...on(cfg.act7.kelados.flags), keladosRest: true, call8: true, burnSeen: true } }, vigil: { quest: 53, acts: 7, flags: { ...on(cfg.act7.kelados.flags), keladosRest: true, call8: true, burnSeen: true, ember1: true, ember2: true, ember3: true, aithonRest: true, bank1: true, bank2: true, bank3: true } } } : {}),
+    // Act IX: Act VIII done; the Ridge with its three fires kept (the wind as it blows), the Hollow with its three caverns dark
+    ...(cfg.act7 ? { ridge: { quest: 58, acts: 8, flags: { ...on(cfg.act7.kelados.flags), keladosRest: true, aithonRest: true, ragnaRest: true, act8: true, call9: true, wind9: true, fire9_1: true, fire9_2: true, fire9_3: true, break9_1: true, break9_2: true, break9_3: true } }, hollow: { quest: 61, acts: 8, flags: { ...on(cfg.act7.kelados.flags), keladosRest: true, aithonRest: true, ragnaRest: true, act8: true, call9: true, wind9: true, fire9_1: true, fire9_2: true, fire9_3: true, break9_1: true, break9_2: true, break9_3: true, mandraRest: true, crack1: true, crack2: true, crack3: true } } } : {})
   };
   const BFLAGS = {
     tower: { quest: 27, flags: { light_grey: true, mem_i1: true, light_wreck: true, mem_i2: true, light_fall: true, mem_i3: true, lights5: ['grey', 'wreck', 'fall'], towerWake: true } },
@@ -171,6 +174,9 @@ async function installBot(cfg) {
     ...(cfg.act7 ? { kallisto: { quest: cfg.act7.kallisto.quest, flags: on(cfg.act7.kallisto.flags) }, kelados: { quest: cfg.act7.kelados.quest, flags: on(cfg.act7.kelados.flags) } } : {}),
     // (Act VIII: Aithon with the three fires awake; Ragna with the three halls banked)
     aithon: { quest: 50, flags: { ember1: true, ember2: true, ember3: true, aithonRest: false } },
+    // (Act IX: Mandrakoukos with the three fires kept; the Chief with the three caverns dark)
+    mandra: { quest: 58, flags: { mandraRest: false } },
+    chief: { quest: 61, flags: { chiefRest: false } },
     ragna: { quest: 53, flags: { ragnaRest: false } }
   };
   const BOONS = ['ember', 'forge', 'amber', 'lantern', 'einar', 'bearer'];
@@ -200,7 +206,7 @@ async function installBot(cfg) {
     for (const k in h.flags) if (Array.isArray(h.flags[k])) h.flags[k] = h.flags[k].slice();
     if (job.lost) h.flags.lost6 = LOST6.slice(0, job.lost === true ? 7 : job.lost);
     for (let a = 1; a <= 6; a++) { h['act' + a] = a <= zf.acts ? 1 : -1; if (a <= zf.acts) h.flags['act' + a] = true; }
-    h.act7 = zf.acts >= 7 ? 1 : -1; if (zf.acts >= 7) h.flags.act7 = true; h.act8 = -1; G.selnaBack = false; G.shadeRetry = null; G.flame8Bare = false;
+    h.act7 = zf.acts >= 7 ? 1 : -1; if (zf.acts >= 7) h.flags.act7 = true; h.act8 = zf.acts >= 8 ? 1 : -1; if (zf.acts >= 8) h.flags.act8 = true; h.act9 = -1; G.great9Bare = false; G.selnaBack = false; G.shadeRetry = null; G.flame8Bare = false;
     // (no Names in runs A-C: none said, so none of their rules runs; no lookout's rank)
     if (zf.acts >= 6) { h.names = { learnt: (h.names?.learnt || []).slice(), said: [null, null, null], deep: [], slots: 1, free: 0 }; h.fires = []; h.rest = 0; }
     h.boons = BOONS.slice(0, zf.acts);
@@ -1074,6 +1080,11 @@ async function installBot(cfg) {
         if (st.counting) { if (b.status?.fear > 0) st.bossFearS = (st.bossFearS || 0) + dt; if (b.status?.freeze > 0) st.bossFreezeS = (st.bossFreezeS || 0) + dt; if (b.status?.stun > 0) st.bossStunS = (st.bossStunS || 0) + dt; }
         if (st.ct > cfg.bossMax || st.deaths >= cfg.maxDeaths) st.over = true;
         // (Act VIII: Ragna at her floor: the Flame is bare, and the bot's hand goes to it as a player's would, 6 s after)
+        // (Act IX: the Chief at his floor: the great crack, 6 s after; in the fight the bot covers a pit it stands by, and lights
+        // the High Fire when it stands by the cold hearth, as a player would with a moment's hand)
+        if (b.kind === 'chief' && b.floored && !b.dead) { st.flameT = (st.flameT || 0) + dt; const it = G.zone.act9?.great; if (it && !it.used && st.flameT > 6) { st.flameT = -1e9; window.__act9.USE_DONE.great9(G.zone, it); } }
+        if (b.kind === 'chief' && b.awake && !b.floored && (st.handT = (st.handT || 0) - dt) <= 0) { const it = (G.zone.act9?.pits || []).find((p) => !p.covered && !p.used && Math.hypot(p.x - G.player.x, p.z - G.player.z) < 4.5); if (it) { st.handT = 10; window.__act9.USE_DONE.pit9(G.zone, it); } }
+        if (b.kind === 'mandra' && b.awake && (st.handT = (st.handT || 0) - dt) <= 0) { const it = G.zone.act9?.high; if (it && !it.used && it.st === 0 && Math.hypot(it.x - G.player.x, it.z - G.player.z) < 6) { st.handT = 4; window.__act9.USE_DONE.high9(G.zone, it); } }
         if (b.kind === 'ragna' && b.floored && !b.dead) { st.flameT = (st.flameT || 0) + dt; const it = G.zone.act8?.flame; if (it && !it.used && st.flameT > 6) { st.flameT = -1e9; bus.emit('flame8', it, G.zone); } }
         // the Skotos waits under the ice edge until the Farthest Light is touched (story.js: it rises in a scene)
         if (st.job.boss === 'skotos' && !st.rose && G.mode === 'play' && G.zone.act5?.farIt) { st.rose = true; G.zone.act5.farIt.use(); }
@@ -1144,7 +1155,7 @@ try {
     page.on('pageerror', (e) => logs.push('pageerror: ' + e.message));
     page.on('console', (m) => { if (m.type() === 'error') logs.push('console: ' + m.text().slice(0, 200)); });
     // (Act VII: the page opens on the run's own fixture, with no story scene to hold the world)
-    const q = ACT[j0.zone] === 7 ? `${fx7(A7UP[j0.boss || j0.zone], j0.zone, { lvl: j0.lvl })}&cls=${j0.cls}&diff=${j0.diff}&sim=${SIM}&q=0&norender&nostory` : `auto=${j0.zone}&lvl=${j0.lvl}&cls=${j0.cls}&diff=${j0.diff}&sim=${SIM}&q=0&norender${ACT[j0.zone] === 8 ? '&nostory&flags=act7,aithonRest,ember1,ember2,ember3,bank1,bank2,bank3' : ''}`;
+    const q = ACT[j0.zone] === 7 ? `${fx7(A7UP[j0.boss || j0.zone], j0.zone, { lvl: j0.lvl })}&cls=${j0.cls}&diff=${j0.diff}&sim=${SIM}&q=0&norender&nostory` : `auto=${j0.zone}&lvl=${j0.lvl}&cls=${j0.cls}&diff=${j0.diff}&sim=${SIM}&q=0&norender${ACT[j0.zone] === 8 ? '&nostory&flags=act7,aithonRest,ember1,ember2,ember3,bank1,bank2,bank3' : ACT[j0.zone] === 9 ? '&nostory&flags=act7,act8,call9,wind9,fire9_1,fire9_2,fire9_3,break9_1,break9_2,break9_3' + (j0.zone === 'hollow' ? ',mandraRest,crack1,crack2,crack3' : '') : ''}`;
     await page.goto(`${BASE}?${q}`);
     await page.waitForFunction(() => window.__ready && window.__G?.player, null, { timeout: 240000 });
     await page.evaluate(installBot, cfg);

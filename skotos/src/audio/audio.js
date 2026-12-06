@@ -3498,6 +3498,89 @@ const THEMES = {
       if (ph >= 2 && i % 2 === 0) INS.ost(nv(th), t, bassNote(S.ch, 38), S.sd * 1.6, 0.11, { br: 6 });
     },
   },
+  // ---------- Act IX ----------
+  // the Ridge of Fires: 4/4 at 60 bpm, E Aeolian. A midwinter night on a bare ridge: a low drone in fifths, a plucked
+  // string in slow chords, a shepherd's phrase every eight bars. In a fight a frame drum at a walk. A fire lit
+  // (MOOD.hearth): the hearth motif.
+  ridge: {
+    bpm: 60, beats: 4, sub: 2, bpc: 2, gain: 1.9, order: [0], scale: [4, 6, 7, 9, 11, 0, 2],
+    progs: [['Em', 'C', 'Em', 'D'], ['Em', 'Am', 'C', 'Em'], ['C', 'D', 'Em', 'Em']],
+    bar(S) {
+      const { th, t, bd, ch, sd } = S, st = th.st, r = bassNote(ch, 40);
+      if (S.nc) { INS.brass(nv(th), t, [r - 12, r - 5], bd * 1.9, { vel: 0.1, att: 0.7, rel: 1.4, bright: 420, wet: 0.5 }); st.pv = voicing(ch, 52, 69, st.pv, 3); st.pv.forEach((m, k) => INS.pluck(nv(th), t + k * 0.09, m, { vel: 0.1, dec: 3.2, bright: 3, saw: 0.2, wet: 0.5 })); }
+      if (S.bar % 8 === 3 && th.prog) phrase(th, t, genMelody([0, 1, 2, 3].map((k) => chordOf(th.prog[k])), 2, S.d.scale, 71, 88, 79, 0.2), bd / 2, { vel: 0.09, wet: 0.6 });
+      if (MOOD.hearth) { MOOD.hearth = 0; hearthMotif(th, t, sd * 2, { major: false, vel: 0.15, bright: 800 }); }
+    },
+    step(S) {
+      const { th, i, lvl, t } = S;
+      if (chance(0.06)) glass(nv(th), t, pick(tones(S.ch, 76, 91)), rand(0.03, 0.05));
+      if (lvl > 0.3) { if (i === 0) handDrum(nv(th), t, 0.24 * lvl); else if (i === 3 || i === 6) handDrum(nv(th), t, 0.14 * lvl, true); if (i % 4 === 0) INS.ost(nv(th), t, bassNote(S.ch, 40), S.sd * 3, 0.08 * lvl, { br: 5 }); }
+    },
+  },
+  // the Hollow: 3/4 at 66 bpm, G Dorian. Warm and sleepless under the roots: a lullaby that keeps starting again, a
+  // plucked bass on the one, two soft answers, a low drum far off. In a fight the hand drum takes the two and the three.
+  hollow: {
+    bpm: 66, beats: 3, sub: 2, bpc: 2, gain: 1.8, order: [0], scale: [7, 9, 10, 0, 2, 4, 5],
+    progs: [['Gm', 'C', 'Gm', 'F'], ['Gm', 'Bb', 'C', 'Gm'], ['Bb', 'F', 'Gm', 'Gm']],
+    bar(S) {
+      const { th, t, bd, ch } = S, st = th.st;
+      INS.pluck(nv(th), t, bassNote(ch, 43), { vel: 0.17, dec: 2.2, bright: 3, saw: 0.3 });
+      if (S.nc) st.pv = voicing(ch, 55, 70, st.pv, 3);
+      if (S.bar % 4 === 1 && th.prog) phrase(th, t, genMelody([ch, ch], 3, S.d.scale, 67, 82, 74, 0.1), bd / 3, { vel: 0.085, wet: 0.55 });
+      if (S.bar % 8 === 0) INS.taiko(nv(th), t, 0.16, { f: 55, dec: 1.6 });
+    },
+    step(S) {
+      const { th, i, lvl, t } = S, st = th.st;
+      if ((i === 2 || i === 4) && st.pv) INS.pluck(nv(th), t, st.pv[(i >> 1) % st.pv.length], { vel: 0.07, dec: 1.6, bright: 4, saw: 0.15, wet: 0.45 });
+      if (lvl > 0.3 && (i === 2 || i === 4)) handDrum(nv(th), t, 0.2 * lvl, i === 4);
+    },
+  },
+  // Mandrakoukos: 4/4 at 104 bpm, E Aeolian. A big tired thing stamping: the drum is his boot (one and three), low
+  // brass in fifths, the frame drum from his second phase. When he sits down (MOOD.rest) the rest motif, alone.
+  mandra: {
+    bpm: 104, beats: 4, sub: 4, gain: 1.25, int: 'always', order: [0], scale: [4, 6, 7, 9, 11, 0, 2],
+    progs: [['Em', 'D', 'Em', 'C'], ['Em', 'G', 'D', 'Em'], ['Em', 'C', 'D', 'Em']],
+    bar(S) {
+      const { th, t, bd, ch } = S, st = th.st, r = bassNote(ch, 40);
+      if (MOOD.rest) return;
+      INS.brass(nv(th), t, [r, r + 7], bd * 0.9, { vel: 0.26, att: 0.12, rel: 0.6, bright: 900, wet: 0.4 });
+      st.pv = voicing(ch, 52, 67, st.pv, 3);
+      if (S.bar % 2 === 1) st.pv.forEach((m, k) => INS.pluck(nv(th), t + k * 0.02, m, { vel: 0.12, dec: 1.4, bright: 5, saw: 0.4, wet: 0.3 }));
+    },
+    step(S) {
+      const { th, i, t } = S, st = th.st, ph = MOOD.phase;
+      if (MOOD.rest) { if (!st.sat && i % 4 === 0) { st.sat = true; INS.taiko(nv(th), t, 0.5, { f: 54, dec: 1.6 }); restMotif(() => nv(th), t + S.sd * 4, S.sd * 5, { vel: 0.2 }); } return; }
+      st.sat = false;
+      if (i === 0 || i === 8) INS.taiko(nv(th), t, 0.55, { f: 54, dec: 1.0 });
+      if (i === 11 || i === 14) INS.taiko(nv(th), t, 0.26, { f: 70, dec: 0.6 });
+      if (ph >= 1) { if (KD_LO[i]) handDrum(nv(th), t + rand(0, 0.005), KD_LO[i] * 0.36); if (KD_HI[i]) handDrum(nv(th), t + rand(0, 0.005), KD_HI[i] * 0.24, true); }
+      if (ph >= 2 && i % 2 === 0) INS.ost(nv(th), t, bassNote(S.ch, 40), S.sd * 1.6, 0.1, { br: 6 });
+    },
+  },
+  // the Lame Chief: 3/4 at 132 bpm, G Dorian. He counts to three: a drum on the one, the hand drum on the two and a
+  // late, limping three; a plucked figure that never gets past its third note; brass in his last phase. When he sits
+  // down (MOOD.rest) one low drum and the rest motif.
+  chief: {
+    bpm: 132, beats: 3, sub: 2, gain: 1.2, int: 'always', order: [0], scale: [7, 9, 10, 0, 2, 4, 5],
+    progs: [['Gm', 'F', 'Gm', 'C'], ['Gm', 'Bb', 'F', 'Gm'], ['C', 'Bb', 'Gm', 'Gm']],
+    bar(S) {
+      const { th, t, bd, ch } = S, r = bassNote(ch, 43), ph = MOOD.phase;
+      if (MOOD.rest) return;
+      if (ph >= 2) INS.brass(nv(th), t, [r, r + 7], bd * 0.95, { vel: 0.22, att: 0.1, rel: 0.5, bright: 1000, wet: 0.4 });
+      if (S.bar % 4 === 3 && th.prog) phrase(th, t, genMelody([ch, ch], 3, S.d.scale, 67, 82, 74, 0.12), bd / 3, { vel: 0.08, wet: 0.5 });
+    },
+    step(S) {
+      const { th, i, t } = S, st = th.st, ph = MOOD.phase;
+      if (MOOD.rest) { if (!st.sat) { st.sat = true; INS.taiko(nv(th), t, 0.45, { f: 56, dec: 1.6 }); restMotif(() => nv(th), t + S.sd * 3, S.sd * 4, { vel: 0.2 }); } return; }
+      st.sat = false;
+      const tn3 = tones(S.ch, 55, 72);
+      if (i === 0 || i === 2 || i === 4) INS.pluck(nv(th), t + (i === 4 ? S.sd * 0.3 : 0), tn3[(i >> 1) % tn3.length], { vel: 0.13, dec: 0.9, bright: 5, saw: 0.35, wet: 0.3 });
+      if (i === 0) INS.taiko(nv(th), t, 0.44, { f: 60, dec: 0.9 });
+      else if (i === 2) handDrum(nv(th), t, 0.22);
+      else if (i === 4) handDrum(nv(th), t + S.sd * 0.3, 0.2, true);
+      if (ph >= 1 && i % 2 === 1) INS.ost(nv(th), t, bassNote(S.ch, 43), S.sd * 0.9, 0.09, { br: 6 });
+    },
+  },
   // Ragna: 3/4 at 126 bpm, A Phrygian. A lesson that will not end: a bell on every bar line, a low string figure that
   // never rests, a drum from her second phase, brass in her third. When she sleeps (MOOD.rest) one last bell and the
   // rest motif, alone.

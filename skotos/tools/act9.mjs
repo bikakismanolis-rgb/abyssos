@@ -16,7 +16,7 @@ const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
 pg.on('console', (m) => { if (m.type() === 'error' && !/GL Driver|WebGL/.test(m.text())) errs.push('console: ' + m.text().slice(0, 200)); });
 const open = async (q) => { await pg.goto(BASE + '?' + q, { waitUntil: 'load' }); await pg.waitForFunction(() => window.__ready, null, { timeout: 90000 }); await pg.waitForTimeout(1200); await pg.evaluate(async () => { const H = await import('/src/ui/hud.js'); clearInterval(window.__dlg); window.__dlg = setInterval(() => { try { if (H.dialogOpen()) H.advanceDialog(); } catch (e) {} }, 250); clearInterval(window.__imm); window.__imm = setInterval(() => { const pl = window.__G?.player; if (window.__immortal && pl && !pl.dead && pl.hp < pl.hpMax * 0.5) pl.hp = pl.hpMax; }, 50); }); };
 const ev = (f, a) => pg.evaluate(f, a);
-const beats = [], beat = (b, ok, info) => beats.push({ b, ok: !!ok, ...(info ? { info } : {}) });
+const beats = [], beat = (b, ok, info) => { if (process.env.LIVE) console.error((ok ? 'ok ' : 'xx ') + b); beats.push({ b, ok: !!ok, ...(info ? { info } : {}) }); };
 const F9 = 'act7,act8';
 // set her down at (x, z) and wait for the camera
 const at = async (x, z, ms = 900) => { await ev(([x, z]) => { const G = window.__G, p = G.zone.map.nearestFloor(x, z, 5) || { x, z }; G.player.x = p.x; G.player.z = p.z; }, [x, z]); await pg.waitForTimeout(ms); };
@@ -116,7 +116,9 @@ const T = {
     await ev(() => { for (const a of window.__G.actors) if (a.def?.kalli) { a.aggro = false; a.state = 'idle'; } });
     const before = await ev(() => window.__G.actors.filter((a) => a.def?.kalli && !a.dead).length);
     await ev(() => { const G = window.__G; window.__act9.USE_DONE.crack9(G.zone, G.zone.act9.cracks[0]); });
-    await ev(() => { for (const a of window.__G.actors) if (a.def?.kalli) { a.aggro = false; } }); await gt(2.5);
+    // (those who are fighting stay up: she steps back to the Foot, and they have nobody to fight)
+    await ev(() => { const G = window.__G, c = G.zone.L.spots.camp; G.player.x = c.x; G.player.z = c.z; for (const a of G.actors) if (a.def?.kalli) { a.aggro = false; a.state = 'idle'; } }); await gt(2.5);
+    await ev((c) => { const G = window.__G; G.player.x = c.x - 2; G.player.z = c.z; }, H.cracks[0]); await gt(1.8);
     let s = await ev(() => { const G = window.__G; return { flag: !!G.hero.flags.crack1, cov: G.zone.act9.cracks[0].covered, dark: G.zone.act9.dark, asleep: G.actors.filter((a) => a.def?.kalli && a.dormant).length }; });
     beat('a crack covered: the flag, the slab, the cavern dark, its people asleep', s.flag && s.cov && s.dark > 0.9 && s.asleep >= 1 && before >= 1, { ...s, before });
     await shot('hollow-dark');
@@ -149,6 +151,7 @@ const T = {
     beat('the great crack covered: chiefRest, all dark, the host there lies down, the Cradle can be covered', s.rest && s.pits && !s.cradle && s.up === 0, s);
     await shot('chief-rest');
     await at(H.nest.x, H.nest.z - 4, 300);
+    await ev(() => { window.__G.hero.flags.act9 = true; });   // (the act's panel would stop the clock: the story's own test sees it)
     await ev(() => { const G = window.__G; window.__act9.USE_DONE.cradle9(G.zone, G.zone.act9.cradle); }); await gt(5);
     s = await ev(() => { const G = window.__G, A = G.zone.act9; return { dark9: !!G.hero.flags.dark9, night: A.night > 0, nt: A.nt, small: A.small.map((q) => q.down) }; });
     beat('the Cradle covered: dark9, the Hollow all dark, the small ones lying down one by one', s.dark9 && s.night && s.nt === 1 && s.small.filter(Boolean).length >= 2, s);

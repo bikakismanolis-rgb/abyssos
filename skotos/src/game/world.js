@@ -86,8 +86,8 @@ export const ZONES = {
   // Act IX: the Ridge of Fires above Whitecliff at midwinter, and the Hollow under the roots where the host lives
   // (docs/act9-design.md). Night on Act VII's kit; no light kind (the hero's own light is the atmosphere's; a fire's
   // warmth and light are pools of light.js); the Cold runs on the Ridge (z.cold, the wind's)
-  ridge: { level: 52, music: 'farlight', ambient: 'farlight', atmos: 'ridge', act: 9, pack: 'night' },
-  hollow: { level: 55, music: 'heart', ambient: 'crypt', atmos: 'hollow', act: 9, pack: 'night' },
+  ridge: { level: 52, music: 'ridge', ambient: 'farlight', atmos: 'ridge', act: 9, pack: 'night' },
+  hollow: { level: 55, music: 'hollow', ambient: 'crypt', atmos: 'hollow', act: 9, pack: 'night' },
   gate: { level: 1, music: 'gate', ambient: 'gate', atmos: 'gate' }
 };
 // beacons that have answered Whitecliff's: Arna's hill after Act I, Deepstone after Act II, and after Act III the
@@ -2753,6 +2753,7 @@ USE_DONE.fire9 = (z, it) => {
   z.checkpoint = z.map.nearestFloor(it.x - 2, it.z + 1.5, 3) || z.checkpoint;
   writeSave();
 };
+on('fire9Kept', () => Audio.mood({ hearth: 1 }));
 // ---- the Sieve (Mechanic 3) ----
 on('sieve9', (it, z) => {
   if (it.used || G.zone !== z || G.mode !== 'play') return;
@@ -2931,6 +2932,15 @@ function hollowTick(z, dt) {
     const dark = (z.L.caves || []).filter((c) => F['crack' + c.k]);
     if (dark.length) for (const a of z.actors) if (a.def?.kalli && !a.boss && !a.dead && !a.dormant && !a.aggro && !a.slept9 && !(a.counting > 0) && dark.some((c) => inCave9(c, a.x, a.z))) sleep9(a);
   }
+}
+// on a co-op guest's page as the host's flags come (net/coop.js presenceAgain): the fires, the windbreaks, the High Fire
+// once he rests, the cracks (the fights' own state, the High Fire lit and the pits covered, is each page's)
+export function act9Presence(z) {
+  const A = z?.act9, F = G.hero.flags; if (!A) return;
+  for (const it of A.fires) { const st = F['break9_' + it.k] ? 2 : F['fire9_' + it.k] ? 1 : 0; if (st !== it.st) fire9Look(z, it); }
+  if (A.high && F.mandraRest && A.high.st !== 2) high9Look(z, A.high, 2);
+  for (const it of A.cracks) if (!!F['crack' + it.k] !== it.covered) cover9(it, !!F['crack' + it.k]);
+  if (F.chiefRest) { for (const p of A.pits) cover9(p, true); if (A.great) cover9(A.great, true); if (A.cradle) A.cradle.used = !!F.dark9; }
 }
 function act9Tick(z, dt) {
   if (z.id === 'ridge') { wind9Tick(z, dt); const it = z.act9.high; if (it?.cool > 0 && (it.cool -= dt) <= 0 && it.st === 0 && z.act9.fight) it.used = false; }

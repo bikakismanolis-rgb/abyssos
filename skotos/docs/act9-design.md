@@ -28,7 +28,7 @@ light. So they put out every fire they can reach, to make a dark to sleep in. Th
 
 Halda knows the old ways: a fire kept all night, and a sieve at the door, because a kallikantzaros must count the
 holes and cannot count past two. The hero climbs the Ridge by night against the north wind, relights the three fires
-and walls them against the wind, drives Mandrakoukos off the Third Fire, and goes down the hole the host came out of.
+and walls them against the wind, drives Mandrakoukos off the High Fire above them, and goes down the hole the host came out of.
 In the Hollow the hero covers the cracks one by one, and the caverns go dark, and their people lie down. In the
 Sawpit, at the root that holds the mountain, the Lame Chief stands between the fire-bearer and the small ones who
 have not slept for a year. He is not killed. The last crack is covered, and then the hero does the one thing left:
@@ -39,15 +39,15 @@ puts Halda's lid on the Cradle, and stands in the dark with them until they slee
 
 | slot | choice |
 |---|---|
-| Zone 1 | `ridge`, «Η Ράχη των Φωτιών» / "The Ridge of Fires", level 52. Night, snow, the north wind, an aurora. The beacon road along the spine above Whitecliff: the Keepers' Hut (the camp), three peak fires in their bowls, sieve posts, the Third Fire's terrace (Mandrakoukos's arena), the hole |
+| Zone 1 | `ridge`, «Η Ράχη των Φωτιών» / "The Ridge of Fires", level 52. Night, snow, the north wind, an aurora. The beacon road along the spine above Whitecliff: the Keepers' Hut (the camp), three peak fires in their bowls, sieve posts, the High Fire's terrace above them (Mandrakoukos's arena), the hole |
 | Zone 2 | `hollow`, «Η Κουφάλα» / "The Hollow", level 55. Under the roots: warm amber light coming up through cracks in the floor, brown earth and root. Three caverns, each with its crack; a crack covered puts its cavern in the dark (the hero's own light returns) and its people lie down. Then the Sawpit (the Lame Chief's arena) |
-| Boss 1 | **Mandrakoukos** (Ο Μαντρακούκος), the host's fire-stamper, on the boot troll, soot-dark. He stamps the Third Fire out; relit, it draws him back to it. Driven off (`spare`): he goes down the hole |
+| Boss 1 | **Mandrakoukos** (Ο Μαντρακούκος), the host's fire-stamper, on the boot troll, soot-dark. He stamps the High Fire out; lit by hand in the fight, it draws him off the hero to stamp it out again, and every blow tells more on him on the way. Beaten (`spare`), he sits down in the snow and the fire burns for good |
 | Boss 2 | **The Lame Chief** (Ο Κουτσός), on the boot goblin at ×2.3. «Μετράει ως το τρία. Γι' αυτό είναι αρχηγός.» Four cracks in the Sawpit's floor: in their light he is quick and angry, in the dark he calms. He is not killed: at his floor the last crack is covered by hand and he sits down (`spare`) |
 | Mechanic 1 | **The North Wind** (Ο Βοριάς): Act V's gusts (`z.gust`, cold.js) with one new input, a heading. In a gust, out of the lee: Cold rises, the hero drifts downwind, shots carry downwind and fall short upwind, small foes are blown about. The lee is behind any rock, in a fire's warm ring, behind a raised windbreak |
 | Mechanic 2 | **Keep the fire** (Κράτα τη φωτιά): Bank and Wake's hearth with one new input, the wind. A relit fire is a warm ring and a checkpoint, and the Call is made at it; a gust presses it small until its windbreak is raised by hand |
 | Mechanic 3 | **The Sieve** (Το Κόσκινο): a sieve hung on a post makes every kallikantzaros within 12 m stop and count the holes for a few seconds (once a post a visit). The Chief can count to three, so he ends a count early |
 | Zone 2's rule | **Cover the light**: the Vigil House the other way round. Each crack covered by hand (a touch a blow breaks) darkens its cavern; its kallikantzaroi that are not fighting lie down and sleep (noise wakes them) |
-| Cap | Nothing new on the plan of record. Stretch: a ninth Name, Oreithyia (the keeper the wind took), learnt from the ledger in the Keepers' Hut |
+| Cap | Nothing new on the plan of record. Not built: a ninth Name |
 | Optional, later | Blessing ×3, two echoes, two first-fall legendaries (as Act VIII built them after its release); Vows on the Shadow Gates stay a later patch |
 
 Levels 52 and 55 follow Act VIII's 46 and 49. The balance rules are Act VII's contract's (the boss law, heavy blows
@@ -59,7 +59,7 @@ as shares of her life, Wanderer as pace), with Act VIII's measured rows as the a
 |---|---|---|
 | 56 | «Οι φωτιές της Ράχης σβήνουν. Μίλα με τη Χάλντα» / "The fires of the Ridge are going out. Speak with Halda" | `call9` |
 | 57 | «Ανέβα στη Ράχη: άναψε τις φωτιές και στήσε τους ανεμοφράχτες ({0}/3)» / "Climb the Ridge: relight the fires and raise their windbreaks ({0}/3)" | `fire9_1..3`, `break9_1..3` |
-| 58 | «Διώξε τον Μαντρακούκο από την Τρίτη Φωτιά» / "Drive Mandrakoukos off the Third Fire" | `mandraRest` |
+| 58 | «Διώξε τον Μαντρακούκο από την Ψηλή Φωτιά» / "Drive Mandrakoukos off the High Fire" | `mandraRest` |
 | 59 | «Κατέβα στην Κουφάλα, από την τρύπα που ανέβηκαν» / "Go down into the Hollow, by the hole they came up" | |
 | 60 | «Σκέπασε τις χαραμάδες του φωτός ({0}/3)» / "Cover the cracks of light ({0}/3)" | `crack1..3` |
 | 61 | «Βρες τον Κουτσό στο Πριονιστήρι» / "Find the Lame Chief in the Sawpit" | `chiefRest` |

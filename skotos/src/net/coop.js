@@ -42,7 +42,7 @@ import { cells6, cells6Apply, slushAt } from '../game/tide.js';
 import { vaultAt, vaultLine, vaultRing, flues, fireFlue, loud } from '../game/forge.js';
 import { inLane } from '../world/gen7.js';
 // Act VII (docs/act7-contract.md, Co-op, protocol 6)
-import { act7Presence, thawK, act8Presence, hall8 } from '../game/world.js';
+import { act7Presence, thawK, act8Presence, hall8, act9Presence } from '../game/world.js';
 import { setThaw } from '../world/build.js';
 import { setSunT } from '../game/sun7.js';
 import { firesSync } from '../game/fires7.js';
@@ -1028,7 +1028,7 @@ function presenceAgain(z) {
     const sk = z.id === 'coast' && G.hero.flags.towerDown && z.L.spots.skerry;
     if (sk && sk.cells.some(([x, zz]) => z.map.walkable(x + 0.5, zz + 0.5))) skerryClose(z, sk);
     const act = ZONES[z.id]?.act;
-    if (act === 8) act8Presence(z); else if (act === 7) { act7Presence(z); firesSync(z); if (z.id === 'thaw') setThaw(thawK()); } else if (act === 6) act6Presence(z); else if (act === 5) act5Presence(z); else if (act === 4) act4Presence(z); else if (act === 3) act3Presence(z); else if (z.id === 'town') townFires(z);
+    if (act === 9) act9Presence(z); else if (act === 8) act8Presence(z); else if (act === 7) { act7Presence(z); firesSync(z); if (z.id === 'thaw') setThaw(thawK()); } else if (act === 6) act6Presence(z); else if (act === 5) act5Presence(z); else if (act === 4) act4Presence(z); else if (act === 3) act3Presence(z); else if (z.id === 'town') townFires(z);
   } catch (e) { console.error(e); }
 }
 async function guestEnter(Z) {
