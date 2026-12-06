@@ -154,6 +154,8 @@ function tick(dt) {
   if (T.mere || T.mstep || T.mdir) mereTick(z, T, dt);
   if (T.sl) slushTick(z, T, dt);
   SEA.uLevel.value = T.u; SEA.uWetLevel.value = T.wet; BAY.value = T.force ? T.u : T.mu || 0;
+  // (a bare zone's flat sea, world.js bareZone: the sheet itself rides the tide)
+  if (z.flatSea) for (const m of z.flatSea) m.position.y = T.u - 0.03;
   if ((T.moodT -= dt) <= 0) { T.moodT = 0.5; Audio.mood({ tide: clamp(T.u / lv(TOP), 0, 1) }); }
   if (T.h >= 0.75 - 1e-6 && !T.force) T.waveT -= dt;
   if (T.lane && pl) tickLane(z, T, pl, dt);

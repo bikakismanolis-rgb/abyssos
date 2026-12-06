@@ -325,7 +325,14 @@ const LOWQ = (() => { try { return new Set((new URLSearchParams(location.search)
 function bareZone(z) {
   const plain = new Map();
   const swap = (m) => {
-    if (!m || m.userData?.keepBare || (m.onBeforeCompile === THREE.Material.prototype.onBeforeCompile && !m.isShaderMaterial)) return m;
+    if (!m || (m.onBeforeCompile === THREE.Material.prototype.onBeforeCompile && !m.isShaderMaterial)) return m;
+    // (the sea and the ice too: the phone froze with only those two left as they were. The water a flat sheet at the tide's
+    // height, which the ground hides where it stands above it (tide.js lifts it); the ice one pale colour)
+    if (m.userData?.keepBare) {
+      let p = plain.get(m);
+      if (!p) { const sea = m.isMeshBasicMaterial; p = sea ? new THREE.MeshBasicMaterial({ color: 0x1b2a36, transparent: true, opacity: 0.86, depthWrite: false }) : new THREE.MeshLambertMaterial({ color: 0x9fb0c0, transparent: !!m.transparent, opacity: m.transparent ? 0.5 : 1, depthWrite: m.depthWrite }); p.userData.own = true; p.userData.flatSea = sea; plain.set(m, p); }
+      return p;
+    }
     if (m.isShaderMaterial) return null;
     let p = plain.get(m);
     if (!p) { p = new THREE.MeshLambertMaterial({ color: m.color ? m.color.clone() : new THREE.Color(0x8a96a4), map: m.map || null, transparent: !!m.transparent, opacity: m.opacity ?? 1, side: m.side, vertexColors: !!m.vertexColors, alphaTest: m.alphaTest || 0, depthWrite: m.depthWrite }); p.userData.own = true; plain.set(m, p); }
@@ -334,7 +341,7 @@ function bareZone(z) {
   const one = (o) => {
     if (!o.isMesh && !o.isPoints && !o.isLine) return;
     if (Array.isArray(o.material)) { o.material = o.material.map((m) => swap(m) || m); return; }
-    const p = swap(o.material); if (p === null) o.visible = false; else o.material = p;
+    const p = swap(o.material); if (p === null) o.visible = false; else { o.material = p; if (p.userData?.flatSea) (z.flatSea ||= []).push(o); }
   };
   z.lvl.group.traverse(one); for (const m of z.extra) m.traverse(one);
 }
