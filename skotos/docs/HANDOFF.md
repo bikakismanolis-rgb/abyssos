@@ -323,7 +323,9 @@ Act IX, from its story (as `act8-design.md` began), on the owner's word.
 
 ## Act IX: where it stands (6 December, kept up as the work goes)
 
-**Built on the branch `ccr-0ee96e45-njhdvv`, not published.** The owner's word of 6 December: «δες πού βρισκόμαστε στο
+**Published as v30 on 6 December** on the owner's word («Τελείωσε το και ανέβασε το να το παίξουμε»): `main` at
+`a4e7bee` (Pages deploy), artifact version `1796560157-0ce5` (18 changed files sent, 18 stale removed, 145 in all).
+Built on the branch `ccr-0ee96e45-njhdvv` after his earlier word of the same day: «δες πού βρισκόμαστε στο
 Σκότος και προχώρησε». Read `docs/act9-design.md` (the plan), `docs/act9-briefs/owner-questions-el.md` (his five
 decisions, each with the default that is built) and `docs/act9-briefs/reports/stageA-E.md` (what is in, what was
 checked, what is owed).
