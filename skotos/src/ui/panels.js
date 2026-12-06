@@ -33,7 +33,9 @@ const lostBoon = (id) => !!G.hero?.flags?.lostAll && !!BOONS[6]?.some((b) => b.i
 const firesBoon = (id) => { const f = (G.hero?.__real || G.hero)?.fires; return Array.isArray(f) && [0, 1, 2, 3, 4, 5].every((i) => f[i] > 0) && !!BOONS[7]?.some((b) => b.id === id); };
 // (Act VIII's: the Seven Good Nights, flags.gnAll)
 const nightsBoon = (id) => !!G.hero?.flags?.gnAll && !!BOONS[8]?.some((b) => b.id === id);
-const boonDesc = (id) => t('boon.' + id + (unboundBoon(id) || ((rememberedBoon(id) || lostBoon(id) || firesBoon(id) || nightsBoon(id)) && has('boon.' + id + '.du')) ? '.du' : '.d'));
+// (Act IX's: every sieve of the Ridge hung, flags.sieves9All)
+const sievesBoon = (id) => !!G.hero?.flags?.sieves9All && !!BOONS[9]?.some((b) => b.id === id);
+const boonDesc = (id) => t('boon.' + id + (unboundBoon(id) || ((rememberedBoon(id) || lostBoon(id) || firesBoon(id) || nightsBoon(id) || sievesBoon(id)) && has('boon.' + id + '.du')) ? '.du' : '.d'));
 // a difficulty's colour as text: a dark one (Skotos's night blue) is lifted toward white so it reads on the panels
 function diffText(d) {
   const c = parseInt(d.color.slice(1), 16), r = c >> 16, g = (c >> 8) & 255, b = c & 255;

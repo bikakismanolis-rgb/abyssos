@@ -90,9 +90,9 @@ export const LOUD = { leap: 10, quake: 10, charge: 10, bulwark: 10, dawn: 10, cr
 // the save format this build reads and writes (save.js heroFits refuses a hero of a higher one as 'newer'; every hero this
 // build makes or takes up is stamped with it, boot.js startHero): 1 for Acts I-VI (a hero without `fmt` is 1; Act VI shipped at 1), 2 with Act
 // VII's fields, 3 with Act VIII's (`act8`, the act's flags and its zones), 4 with Act VIII's blessing (boons[7]: a page of
-// 3 refuses such a hero as 'newer') and the eighth Name, 5 with Act IX's (`act9`, its flags and its two zones). (No public build may write 2 before a public build refuses it: the bump waits for one that carries
+// 3 refuses such a hero as 'newer') and the eighth Name, 5 with Act IX's (`act9`, its flags and its two zones), 6 with Act IX's blessing (boons[8]) and the ninth Name. (No public build may write 2 before a public build refuses it: the bump waits for one that carries
 // this check, docs/act6-contract.md, Saves. Here, not in save.js: data.js imports nothing, so state.js reads it too)
-export const SAVE_FMT = 5;
+export const SAVE_FMT = 6;
 
 // ---------- classes ----------
 // resource: fury builds on hit and fades; energy and mana regenerate
@@ -469,6 +469,12 @@ export const BOONS = {
     { id: 'ashlid', icon: 'shield', stats: { lifePct: 12, armorPct: 12 } },
     { id: 'smallfire', icon: 'flame', stats: { dmgPct: 10, area: 12 } },
     { id: 'morning', icon: 'star', stats: { cdr: 8, resRegen: 15 } }
+  ],
+  // Act IX («Οι Δώδεκα Νύχτες»): x1.25 once every sieve of the Ridge has been hung (sieves9All, stats.js)
+  9: [
+    { id: 'windbreak', icon: 'shield', stats: { armorPct: 12, regen: 15 } },
+    { id: 'sieve', icon: 'star', stats: { crit: 5, critDmg: 20 } },
+    { id: 'darkhole', icon: 'roll', stats: { move: 6, lifeOnHit: 12 } }
   ]
 };
 export const UNBOUND = 1.5;

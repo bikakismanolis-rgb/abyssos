@@ -229,7 +229,7 @@ function dying(a, dt) {
   if (a.kind === 'tower' && towerHome(a, dt)) return;
   if (a.kind === 'skotos') { skotosDying(a, dt); return; }
   // Act VII: Kallisto and Kelados are not killed: the body stays, at rest (restBody)
-  if (a.def.spare && !a.echo) { restBody(a, dt); return; }
+  if (a.def.spare && !a.echo) { if (a.leave) leaveBody(a, dt); else restBody(a, dt); return; }
   const av = a.avatar; if (!av) { a.cone?.userData.dispose?.(); a.remove(); return; }
   // gone under the water: it sinks out of sight, no corpse left to burn away
   if (a.drowned) {
@@ -6708,6 +6708,27 @@ function restBody(a, dt) {
   if (a.y > 0) a.y = Math.max(0, a.y - dt * 7);
   av.group.visible = true; av.group.position.set(a.x, a.y || 0, a.z); av.group.rotation.y = a.rot;
   av.update(a.deadT < 2.4 ? dt : 0, { speed: 0, float: false }); av.setFlash(0);
+}
+// Mandrakoukos does not stay by the High Fire: a while after he has sat down he gets up, walks to the hole the host
+// came up by and is gone down it (the story's line first: story.js 'bossRest'). Nothing can target him on the way
+on('bossRest', (kind, a) => {
+  if (kind !== 'mandra' || !a || a.echo) return;
+  const z = G.zone, h = z?.L?.spots?.hole; if (!h) return;
+  later(12, () => {
+    if (G.zone !== z || !z.actors.includes(a) || a.leave) return;
+    const to = z.map.nearestFloor(h.x, h.z + 1.5, 4) || h;
+    a.leave = { x: to.x, z: to.z, t: 0, k: 0 }; a.avatar?.anim?.stop?.(0.5); say('d.mandra.go'); tally(a, 'leave');
+  });
+});
+function leaveBody(a, dt) {
+  const av = a.avatar, L = a.leave; if (!av) { a.remove(); return; }
+  L.t += dt;
+  let v = 0;
+  if (L.k > 0 || (L.t > 1.4 && (Math.hypot(L.x - a.x, L.z - a.z) < 1.6 || L.t > 40))) { L.k += dt / 1.4; av.setDissolve?.(clamp(L.k, 0, 1)); }
+  else if (L.t > 1.4) v = seek(a, L.x, L.z, 2.6, dt) || 0;
+  av.group.visible = true; av.group.position.set(a.x, a.y || 0, a.z); av.group.rotation.y = a.rot;
+  av.update(dt, { speed: v, float: false }); av.setFlash(0);
+  if (L.k >= 1) { a.cone?.userData.dispose?.(); a.gone9 = true; a.remove(); }
 }
 // every rock, rolling boulder and ring gone (a test's clean slate; a zone left drops its own in act7Tick)
 function clear7() { PEND7.length = 0; while (ROCKS7.length) dropRock(ROCKS7.length - 1, true); for (const b of ROLL7.splice(0)) R.scene.remove(b.mesh); for (const g of RING7.splice(0)) R.scene.remove(g.mesh); }

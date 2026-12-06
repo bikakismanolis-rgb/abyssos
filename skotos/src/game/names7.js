@@ -55,7 +55,14 @@ export const N7 = [
   { id: 'founder', nameKey: 'name7.founder.n', unlock: { flag: 'mem8_2' }, play: 'last', cap: 1.25,
     kept: { when: 'lastFoe', within: 12, dmg: 1.25 },
     deep: { when: 'lastFoe', hurt: 0.85 },
-    call: { lastFoe: true } }
+    call: { lastFoe: true } },
+  // Act IX: Halda's grandmother, who hung a sieve on her door every midwinter and counted its holes aloud so the
+  // kallikantzaroi would have to (story.js sets asta9 the first time a hung sieve makes one of them count). The count:
+  // every third blow of hers is raised; Deep, for 3 s after it she is hurt less. The Call: every blow is the third.
+  { id: 'asta', nameKey: 'name7.asta.n', unlock: { flag: 'asta9' }, play: 'count', cap: 1.28,
+    kept: { when: 'third', every: 3, dmg: 1.28 },
+    deep: { when: 'afterThird', within: 3, hurt: 0.85 },
+    call: { third: true } }
 ];
 for (const n of N7) { n.d = 'name7.' + n.id + '.d'; n.d2 = 'name7.' + n.id + '.d2'; n.how = n.unlock.flag ? 'name7.' + n.id + '.how' : null; }
 export const N7_BY = Object.fromEntries(N7.map((n) => [n.id, n]));
@@ -213,6 +220,7 @@ export const N7rt = () => ({
   dodgeT: -Infinity, dodgeHit: true, dodgeBack: true,    // Keyx: the dodge's time; its hit taken; its refund taken
   drinkT: -Infinity,                                     // Isarn: the last flask
   arnaT: -Infinity,                                      // Arna in the Call: the last "counts as full"
+  count: 0, thirdT: -Infinity,                           // Asta: her blows since the last third one; when it landed
   call: { until: -Infinity, last: -Infinity, spent: {} } // the Call
 });
 // Asger: a skill used (bus 'skillUsed'; the basic attack is not a skill: it neither adds nor ends). A skill that is
@@ -244,6 +252,8 @@ export function N7onDrink(rt, now) { rt.drinkT = now; }
 export function N7onHit(rt, now, mods) {
   if (mods?.parts?.keyx) rt.dodgeHit = true;
   if (mods?.arnaCall) rt.arnaT = now;
+  // Asta's count: a third blow begins it again; any other blow of hers adds one (only while she says the Name)
+  if (mods?.parts?.asta) { rt.count = 0; rt.thirdT = now; } else if (mods?.counted) rt.count = Math.min(N7_BY.asta.kept.every - 1, (rt.count || 0) + 1);
 }
 // the ctx N7mods reads, from the runtime and what the caller knows of this blow (the caller adds foeFull, dist, res,
 // crit, sinceOpenS where it has them)
@@ -254,7 +264,9 @@ export function N7ctx(rt, now, more) {
     weave: N7weave(rt, now),
     standingS: rt.standS,
     afterDrinkS: now - rt.drinkT,
-    sinceArnaS: now - rt.arnaT
+    sinceArnaS: now - rt.arnaT,
+    third: (rt.count || 0) >= N7_BY.asta.kept.every - 1,
+    afterThirdS: now - (rt.thirdT ?? -Infinity)
   }, more);
 }
 
@@ -272,14 +284,17 @@ export function N7ctx(rt, now, more) {
 //   standingS    seconds she has not moved, 0-4 (N7stand)                                     (Ivar)
 //   afterDrinkS  seconds since she drank                                                      (Isarn, Deep)
 //   lastFoe      one foe alone is left awake within 12 m of her (N7lastFoe counts them)       (the founder)
+//   third        this blow of hers is the third since the last third one                      (Asta)
+//   afterThirdS  seconds since her last third blow                                            (Asta, Deep)
 //   inSun, inShade, wading, lifeFrac, nearHearth: taken and not read; no Name turns on them.
 // The result (a key at its neutral value changes nothing):
 //   dmg        × her blow. The product of: Arna 1.4 (foeFull); Pherousa 1.18 (res ≥ 70); Einar 1.2 (dist > 9);
 //              Keyx 1.6 (afterDodgeS ≤ 2); Asger 1 + 0.1 × weave; Ivar 1 + 0.06 × whole seconds stood (≤ 4);
-//              the founder 1.25 (lastFoe); or 1.3 when she says no Name and the Call runs
+//              the founder 1.25 (lastFoe); Asta 1.28 (third); or 1.3 when she says no Name and the Call runs
 //   parts      { id: its factor } for each Name that raised dmg (tests, the balance bot, N7onHit)
 //   hurt       × what she takes. Ivar 1 − 0.05 × whole seconds stood; Isarn Deep 0.7 (afterDrinkS ≤ 4);
-//              the founder Deep 0.85 (lastFoe)
+//              the founder Deep 0.85 (lastFoe); Asta Deep 0.85 (afterThirdS ≤ 3)
+//   counted    Asta is said and this blow was not the third: N7onHit adds one to her count
 //   flaskCd    the flask's refill in seconds, or null (the shipped 18). Isarn 12; in the Call 6
 //   flaskReady the Call with Isarn said: the flask is ready at once (N7call's result carries it too)
 //   costK      × a skill's cost. Pherousa Deep 0.85 (res ≥ 70)
@@ -294,7 +309,7 @@ export function N7ctx(rt, now, more) {
 //   stacks     { weave, stand } as counted here
 export function N7mods(hero, ctx = {}) {
   const c = ctx || {}, called = !!c.called, said = N7said(hero);
-  const m = { dmg: 1, parts: {}, hurt: 1, flaskCd: null, flaskReady: false, costK: 1, resFloor: 0, refund: 0, reveal: 0, dodgeBack: false, dodgeCdK: 1, basicResK: 1, planted: false, arnaCall: false, stacks: { weave: 0, stand: 0 } };
+  const m = { dmg: 1, parts: {}, hurt: 1, flaskCd: null, flaskReady: false, costK: 1, resFloor: 0, refund: 0, reveal: 0, dodgeBack: false, dodgeCdK: 1, basicResK: 1, planted: false, arnaCall: false, counted: false, stacks: { weave: 0, stand: 0 } };
   if (!said.length) { if (called) { m.dmg = N7_CALL.none; m.parts.none = N7_CALL.none; } return m; }
   const num = (v) => (typeof v === 'number' && !Number.isNaN(v) ? v : null);
   const within = (v, s) => num(v) != null && v >= 0 && v <= s;
@@ -346,6 +361,10 @@ export function N7mods(hero, ctx = {}) {
       }
       case 'founder':
         if (called || c.lastFoe) { up('founder', K.dmg); if (s.deep) m.hurt *= D.hurt; }
+        break;
+      case 'asta':
+        if (called || c.third) up('asta', K.dmg); else m.counted = true;
+        if (s.deep && (called || within(c.afterThirdS, D.within))) m.hurt *= D.hurt;
         break;
     }
   }

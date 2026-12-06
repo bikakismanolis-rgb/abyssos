@@ -78,6 +78,12 @@ three classes, Wanderer, Warden and Hero, two runs a cell, level 55 (52 on Wande
 - The bot lights the High Fire when it stands by the cold hearth and covers a pit it stands by; it does not use the
   sieve, the lee or the windbreaks.
 
+## After the release (v31, 6 December)
+
+Built on the owner's word, and tested (`tools/act9.mjs leave`, `asta`, `echo9`: 3, 7 and 9 beats pass): Mandrakoukos
+walks down the hole; the ninth Name (Asta); the act's blessing; the two echoes. The list below is as it stood at v30;
+of it, first-fall legendaries and the act's own ambient sound are still not built.
+
 ## Not built
 
 - The ninth Name (the plan's stretch).

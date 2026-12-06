@@ -4,6 +4,7 @@
 //   mandra the High Fire and Mandrakoukos: asleep till the three fires are kept, the fire draws him, he stamps it out, he rests
 //   hollow the cracks covered, the dark, the sleepers; the Chief: the pits, the kick, the floor, the great crack, the Cradle
 //   story  the whole act by its flags and scenes, from the hook in Whitecliff to the act's panel (quests 55 -> 63)
+//   leave  Mandrakoukos gets up and goes down the hole; asta: the ninth Name, the sieves, the blessing; echo9: the two echoes
 //   look   pictures of both zones at their named spots (no checks but "no error on the page")
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
@@ -61,7 +62,7 @@ const T = {
   },
   async sieve() {
     await open('auto=ridge&lvl=52&flags=' + F9 + '&q=1');
-    await ev(() => { const pl = window.__G.player; pl.hpMax = pl.hp = 1e9; });
+    await ev(() => { const pl = window.__G.player; pl.hpMax = pl.hp = 1e9; window.__G.hero.flags.asta9 = true; });   // (the Name's own test is asta: learning it counts her life again)
     const p = await ev(() => window.__G.zone.L.spots.sieves[0]);
     await at(p.x, p.z + 1.2, 400); await gt(1.5);
     let s = await ev(([x, z]) => window.__G.actors.filter((a) => a.def?.kalli && !a.dead && Math.hypot(a.x - x, a.z - z) < 12).length, [p.x, p.z]);
@@ -202,6 +203,101 @@ const T = {
     await pg.waitForTimeout(2500); await shot('story-dark');
     beat('the act closes: quest 63, act9 on this difficulty, the panel', await W(() => window.__G.hero.quest === 63 && window.__G.hero.act9 >= 0 && !!window.__G.hero.flags.act9, null, 90000), await ev(() => ({ q: window.__G.hero.quest, act9: window.__G.hero.act9, panel: window.__G.panel })));
     await pg.waitForTimeout(1500); await shot('story-panel');
+  },
+  // what came after the release: Mandrakoukos leaves by the hole; the ninth Name and the sieves; the blessing; the echoes
+  async leave() {
+    await open('auto=ridge&lvl=52&flags=' + F9 + ',fire9_1,break9_1,fire9_2,break9_2,fire9_3,break9_3&q=1&nopacks');
+    await ev(() => { const pl = window.__G.player; pl.hpMax = pl.hp = 1e9; });
+    const A = await ev(() => ({ ar: window.__G.zone.L.spots.arena, hole: window.__G.zone.L.spots.hole }));
+    await at(A.ar.x + 5, A.ar.z, 400); await pg.waitForFunction(() => window.__G.actors.find((a) => a.kind === 'mandra')?.awake, null, { timeout: 60000 }).catch(() => {}); await gt(0.3);
+    await ev(() => { const G = window.__G, b = G.actors.find((a) => a.kind === 'mandra'); window.__m = b; window.__act7.damage(G.player, b, b.hp * 2, {}); }); await gt(3);
+    let s = await ev(() => ({ rest: !!window.__G.hero.flags.mandraRest, here: window.__G.zone.actors.includes(window.__m), leave: !!window.__m.leave }));
+    beat('he rests by the fire first', s.rest && s.here && !s.leave, s);
+    await pg.waitForFunction(() => window.__m.leave, null, { timeout: 120000 }).catch(() => {});
+    const p0 = await ev(() => ({ x: window.__m.x, z: window.__m.z }));
+    await gt(4); await shot('mandra-leaves');
+    s = await ev(([p0, h]) => { const m = window.__m; return { moved: Math.hypot(m.x - p0.x, m.z - p0.z), d0: Math.hypot(p0.x - h.x, p0.z - h.z), d1: Math.hypot(m.x - h.x, m.z - h.z) }; }, [p0, A.hole]);
+    beat('then he gets up and walks toward the hole', s.moved > 2 && s.d1 < s.d0 - 2, s);
+    await pg.waitForFunction(() => window.__m.gone9, null, { timeout: 240000 }).catch(() => {});
+    s = await ev((h) => { const G = window.__G, m = window.__m; return { gone: !!m.gone9, here: G.zone.actors.includes(m), d: Math.hypot(m.x - h.x, m.z - h.z), boss: !!G.bossActor }; }, A.hole);
+    beat('and is gone down it', s.gone && !s.here && s.d < 6, s);
+  },
+  async asta() {
+    await open('auto=ridge&lvl=52&flags=' + F9 + '&q=1');
+    await ev(() => { const pl = window.__G.player; pl.hpMax = pl.hp = 1e9; window.__G.hero.quest = 57; setInterval(() => { const q = window.__G.player; if (q && !q.dead) q.hp = q.hpMax; }, 50); });
+    const p = await ev(() => window.__G.zone.L.spots.sieves[0]);
+    let s = await ev(() => ({ learnt: window.__G.hero.names.learnt.includes('asta'), n: window.__G.zone.act9.sieves.length }));
+    beat('before a sieve is hung the ninth Name is not known', !s.learnt && s.n >= 2, s);
+    await at(p.x, p.z + 1.2, 400);
+    await pg.waitForFunction(([x, z]) => window.__G.actors.filter((a) => a.def?.kalli && !a.dead && !a.dormant && Math.hypot(a.x - x, a.z - z) < 10).length >= 2, [p.x, p.z], { timeout: 60000 }).catch(() => {});
+    await ev(([x, z]) => { const G = window.__G; G.player.x = x; G.player.z = z + 1.2; G.player.act = null; window.__act9.USE_DONE.sieve9(G.zone, G.zone.act9.sieves[0]); }, [p.x, p.z]); await gt(0.6);
+    s = await ev((k) => { const F = window.__G.hero.flags; return { asta9: !!F.asta9, sv: !!F['sv9_' + k], counting: window.__G.actors.filter((a) => a.counting > 0).length }; }, p.k);
+    beat('a sieve hung and counted: asta9, the post is kept', s.asta9 && s.sv && s.counting >= 1, s);
+    await pg.waitForFunction(() => window.__G.hero.names?.learnt?.includes('asta'), null, { timeout: 60000 }).catch(() => {});
+    s = await ev(() => window.__G.hero.names.learnt);
+    beat('the Name is learnt', s.includes('asta'), s);
+    await ev(() => { const pl = window.__G.player; pl.dead = false; pl.hpMax = pl.hp = 1e9; });
+    // said, her blows are counted: one, two, three
+    s = await ev(async () => {
+      const G = window.__G, N = await import('/src/game/names7.js'); const r = N.N7say(G.hero, 'asta', 0, { town: true });
+      const pl = G.player; pl.n7 ||= N.N7rt(); pl.n7.count = 0;
+      const b = G.actors.filter((a) => a.team === 'foe' && !a.dead).sort((p, q) => Math.hypot(p.x - pl.x, p.z - pl.z) - Math.hypot(q.x - pl.x, q.z - pl.z))[0]; b.hpMax = b.hp = 1e9;
+      const cs = []; for (let i = 0; i < 6; i++) { window.__act7.damage(pl, b, 100, {}); cs.push(pl.n7.count); }
+      return { ok: r.ok, cs, third: pl.n7.thirdT > 0, mods: N.N7mods(G.hero, { third: true }).dmg };
+    });
+    beat('said: her blows are counted, the third raised', s.ok && s.cs.join() === '1,2,0,1,2,0' && s.third && s.mods === 1.28, s);
+    // every sieve of the Ridge
+    await ev(() => { const G = window.__G; for (const it of G.zone.act9.sieves) if (!it.used) window.__act9.USE_DONE.sieve9(G.zone, it); }); await gt(1);
+    s = await ev(() => ({ all: !!window.__G.hero.flags.sieves9All, n: window.__G.zone.act9.sieves.filter((it) => window.__G.hero.flags['sv9_' + it.k]).length, of: window.__G.zone.act9.sieves.length }));
+    beat('every sieve hung: sieves9All', s.all && s.n === s.of, s);
+    // the blessing: offered once the act is done, worth a quarter again
+    s = await ev(async () => {
+      const G = window.__G, S = await import('/src/game/story.js'), St = await import('/src/game/stats.js');
+      const c0 = St.computeStats(G.hero).crit;
+      G.hero.flags.act9 = true; G.hero.act9 = 0; for (let i = 0; i < 8; i++) G.hero.boons[i] ||= 'x'; G.panel = null;
+      const off = S.offerBoons(); await new Promise((r) => setTimeout(r, 600));
+      const cards = [...document.querySelectorAll('[data-a^="boon:"]')].map((e) => e.dataset.a), txt = document.querySelector('[data-a="boon:sieve"]')?.innerText || '';
+      document.querySelector('[data-a="boon:sieve"]')?.click(); await new Promise((r) => setTimeout(r, 600));
+      return { off, cards, txt, boon: G.hero.boons[8], dc: St.computeStats(G.hero).crit - c0 };
+    });
+    beat('the act\'s blessing: three offered, the one chosen is kept and counts x1.25', s.off && s.cards.length === 3 && s.boon === 'sieve' && s.dc === 6 && /25/.test(s.txt), s);
+    await shot('asta-boon');
+  },
+  async echo9() {
+    await open('auto=ridge&lvl=55&flags=' + F9 + ',fire9_1,break9_1,fire9_2,break9_2,fire9_3,break9_3,mandraRest,crack1,crack2,crack3,chiefRest,dark9,act9&q=1&nopacks');
+    await ev(() => { const pl = window.__G.player; pl.hpMax = pl.hp = 1e9; window.__G.hero.quest = 63; });
+    let e = await ev(() => { const it = window.__G.zone.interact.find((i) => i.kind === 'echo'); return it ? { x: it.x, z: it.z, boss: it.boss } : null; });
+    beat('after the act: an echo by the High Fire', e?.boss === 'mandra', e);
+    await at(e.x + 1, e.z + 1, 400); await use('echo');
+    await pg.waitForFunction(() => window.__G.actors.find((a) => a.kind === 'mandra' && a.echo)?.awake, null, { timeout: 90000 }).catch(() => {}); await gt(0.5);
+    let s = await ev(() => { const G = window.__G, b = G.actors.find((a) => a.kind === 'mandra' && a.echo), it = G.zone.act9.high; return { boss: !!b, awake: !!b?.awake, st: it.st, used: it.used }; });
+    beat('Mandrakoukos\'s echo rises; the High Fire is cold again and can be lit', s.boss && s.awake && s.st === 0 && !s.used, s);
+    await shot('echo-mandra');
+    const h = await ev(() => window.__G.zone.L.spots.hearth);
+    await at(h.x - 2.2, h.z + 0.5, 300); await use('high9'); await gt(1.4);
+    s = await ev(() => window.__G.zone.act9.high.st);
+    beat('lit by hand in the echo\'s fight', s === 1, { st: s });
+    await ev(() => { const G = window.__G, b = G.actors.find((a) => a.kind === 'mandra' && a.echo); window.__m = b; window.__act7.damage(G.player, b, b.hp * 2, {}); }); await gt(5);
+    s = await ev(() => { const G = window.__G, it = G.zone.act9.high; return { dead: !!window.__m.dead, leave: !!window.__m.leave, st: it.st, q: G.hero.quest, echoK: G.zone.act9.echoK ?? null, fought: !!G.zone.interact.find((i) => i.kind === 'echo')?.fought }; });
+    beat('the echo falls: the fire burns as the act left it, the story untouched', s.dead && !s.leave && s.st === 2 && s.q === 63 && !s.echoK && s.fought, s);
+    // the Lame Chief's
+    await open('auto=hollow&lvl=55&flags=' + F9 + ',fire9_1,break9_1,fire9_2,break9_2,fire9_3,break9_3,mandraRest,crack1,crack2,crack3,chiefRest,dark9,act9&q=1&nopacks');
+    await ev(() => { const pl = window.__G.player; pl.hpMax = pl.hp = 1e9; window.__G.hero.quest = 63; });
+    e = await ev(() => { const it = window.__G.zone.interact.find((i) => i.kind === 'echo'); return it ? { x: it.x, z: it.z, boss: it.boss } : null; });
+    s = await ev(() => { const A = window.__G.zone.act9; return { pits: A.pits.map((p) => p.covered), great: A.great.covered, boss: window.__G.actors.some((a) => a.kind === 'chief') }; });
+    beat('after the act: an echo in the Sawpit, dark and empty', e?.boss === 'chief' && s.pits.every(Boolean) && s.great && !s.boss, { e, ...s });
+    await at(e.x + 1, e.z + 1, 400); await use('echo');
+    await pg.waitForFunction(() => window.__G.actors.find((a) => a.kind === 'chief' && a.echo)?.awake, null, { timeout: 90000 }).catch(() => {}); await gt(0.5);
+    s = await ev(() => { const G = window.__G, A = G.zone.act9, b = G.actors.find((a) => a.kind === 'chief' && a.echo); return { awake: !!b?.awake, pits: A.pits.map((p) => p.covered), used: A.pits.map((p) => p.used), great: A.great.covered, gused: A.great.used }; });
+    beat('the Chief\'s echo rises; the cracks are open again, the pits to the hand, the great one not yet', s.awake && s.pits.every((c) => !c) && s.used.every((u) => !u) && !s.great && s.gused, s);
+    await shot('echo-chief');
+    await ev(() => { const G = window.__G, b = G.actors.find((a) => a.kind === 'chief' && a.echo); window.__m = b; window.__act7.damage(G.player, b, b.hp * 2, {}); });
+    await pg.waitForFunction(() => window.__m.floored, null, { timeout: 60000 }).catch(() => {}); await gt(0.3);
+    s = await ev(() => ({ floored: !!window.__m.floored, dead: !!window.__m.dead, gused: window.__G.zone.act9.great.used, bare: !!window.__G.great9Bare }));
+    beat('at his floor the great crack is bare; the quest is not', s.floored && !s.dead && !s.gused && !s.bare, s);
+    await ev(() => { const G = window.__G; window.__act9.USE_DONE.great9(G.zone, G.zone.act9.great); }); await gt(5);
+    s = await ev(() => { const G = window.__G, A = G.zone.act9; return { dead: !!window.__m.dead, pits: A.pits.map((p) => p.covered), great: A.great.covered, q: G.hero.quest, cradle: A.cradle?.used, echoK: A.echoK ?? null }; });
+    beat('covered by hand: the echo sits down, the Sawpit dark again, the story untouched', s.dead && s.pits.every(Boolean) && s.great && s.q === 63 && s.cradle && !s.echoK, s);
   },
   async look() {
     await open('auto=ridge&lvl=52&flags=' + F9 + '&q=1&nopacks');

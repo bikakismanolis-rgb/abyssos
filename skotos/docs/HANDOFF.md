@@ -325,6 +325,13 @@ Act IX, from its story (as `act8-design.md` began), on the owner's word.
 
 **Published as v30 on 6 December** on the owner's word («Τελείωσε το και ανέβασε το να το παίξουμε»): `main` at
 `a4e7bee` (Pages deploy), artifact version `1796560157-0ce5` (18 changed files sent, 18 stale removed, 145 in all).
+**v31, the same day**, on his word («κάνε και τα δύο τελευταία και ανέβασε τα»): Mandrakoukos gets up 12 s after he
+sits and walks down the hole (ai.js `leaveBody`); the ninth Name, Asta (Halda's grandmother: every third blow +28%;
+Deep, 15% less hurt for 3 s after it; learnt the first time a hung sieve makes the host count, flag `asta9`); the act's
+blessing (`BOONS[9]`: the Windbreak, Asta's Sieve, the Dark Hole; x1.25 with every sieve of the Ridge hung,
+`sieves9All`, posts kept as `sv9_<k>`); the two echoes (world.js `echoes9`, `echo9Set`, `echo9Clear`). `SAVE_FMT` 6,
+co-op `VER` 11. Tests: `tools/act9.mjs leave | asta | echo9`. Not built: first-fall legendaries for the two; ambient
+sound of the act's own. Not checked: co-op in Act IX, Nightmare and up, a person playing it.
 Built on the branch `ccr-0ee96e45-njhdvv` after his earlier word of the same day: «δες πού βρισκόμαστε στο
 Σκότος και προχώρησε». Read `docs/act9-design.md` (the plan), `docs/act9-briefs/owner-questions-el.md` (his five
 decisions, each with the default that is built) and `docs/act9-briefs/reports/stageA-E.md` (what is in, what was

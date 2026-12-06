@@ -716,7 +716,7 @@ function act3Zone(z) {
 }
 // a fallen boss's tree keeps the memory of the fight: touched, it lets an amber echo of the boss rise to be fought again
 // (story.js 'echo'); like the small Tears, once a day
-const ECHO_PROMPT = { aithon: 'echo.aithon', ragna: 'echo.ragna', kallisto: 'echo.kallisto', kelados: 'echo.kelados', silverhorn: 'echo.hart', amaranthe: 'echo.lady', ivar: 'echo.ivar', karthax: 'echo.karthax', tower: 'echo.tower', skotos: 'echo.skotos', ketos: 'echo.ketos', shade1: 'echo.shade' };
+const ECHO_PROMPT = { aithon: 'echo.aithon', ragna: 'echo.ragna', kallisto: 'echo.kallisto', kelados: 'echo.kelados', silverhorn: 'echo.hart', amaranthe: 'echo.lady', ivar: 'echo.ivar', karthax: 'echo.karthax', tower: 'echo.tower', skotos: 'echo.skotos', ketos: 'echo.ketos', shade1: 'echo.shade', mandra: 'echo.mandra', chief: 'echo.chief' };
 export function echoAt(z, boss, x, zz) {
   const it = { kind: 'echo', boss, x, z: zz, r: 2.8, prompt: ECHO_PROMPT[boss] };
   it.use = () => emit('echo', it, z);
@@ -2789,6 +2789,32 @@ function high9Look(z, it, st) {
 function ridgeEnter(z) {
   const it = z.act9.high; z.act9.fight = false;
   if (it) { it.cool = 0; high9Look(z, it, G.hero.flags.mandraRest ? 2 : 0); }
+  echoes9(z);
+}
+// the two echoes after the act (once a day each, story.js 'echo'): Mandrakoukos by the High Fire, the Lame Chief by the
+// great crack of the Sawpit. They sit down again; nothing of the story is touched
+function echoes9(z) {
+  const F = G.hero.flags, S = z.L.spots;
+  if (!F.act9 || z.interact.some((it) => it.kind === 'echo')) return;
+  if (z.id === 'ridge' && S.arena && F.mandraRest) { const p = z.map.nearestFloor(S.arena.x + 4.5, S.arena.z + 4.5, 4); if (p) echoAt(z, 'mandra', p.x, p.z); }
+  if (z.id === 'hollow' && S.great && F.chiefRest) { const p = z.map.nearestFloor(S.great.x + 4.5, S.great.z + 4.5, 4); if (p) echoAt(z, 'chief', p.x, p.z); }
+}
+// an echo's fight laid out as the first one was, and put back after (story.js 'echo' and its kill): the High Fire cold
+// again, to be lit by hand and stamped out; the Sawpit's four cracks and the great one open again, the great one bare
+// to the hand at his floor (ai.js CHIEF) and covered there (bus 'great9') lays the echo down
+export function echo9Set(z, k) {
+  const A = z?.act9; if (!A) return;
+  A.echoK = k; A.echoT = 4;
+  if (k === 'mandra') { if (A.high) { A.high.cool = 0; high9Look(z, A.high, 0); } return; }
+  for (const p of A.pits) { cover9(p, false); p.used = true; }
+  if (A.great) { cover9(A.great, false); A.great.used = true; }
+}
+export function echo9Clear(z, k) {
+  const A = z?.act9; if (!A) return;
+  A.fight = false; A.echoK = null;
+  if (k === 'mandra') { if (A.high) high9Look(z, A.high, 2); setAtmosphere(ATMOS.ridge); return; }
+  for (const p of A.pits) { cover9(p, true); p.used = true; }
+  if (A.great) { cover9(A.great, true); A.great.used = true; }
 }
 USE_DONE.high9 = (z, it) => {
   if (it.st !== 0) return;
@@ -2855,6 +2881,7 @@ function hollowEnter(z) {
   if (A.cradle) A.cradle.used = !F.chiefRest || !!F.dark9;
   for (const s of A.small || []) small9(s, !!F.dark9);
   A.fight = false; A.dark = -1; A.sleepT = 0; A.night = 0;
+  echoes9(z);
   hollowAtmos(z, 0);
 }
 function small9(s, down) { s.down = down; try { s.av.play(down ? 'die' : 'idle', 1); if (down) for (let k = 0; k < 8; k++) s.av.update(0.4, { speed: 0 }); } catch (e) { /* a body without the clip stands */ } }
@@ -2938,11 +2965,14 @@ function hollowTick(z, dt) {
 export function act9Presence(z) {
   const A = z?.act9, F = G.hero.flags; if (!A) return;
   for (const it of A.fires) { const st = F['break9_' + it.k] ? 2 : F['fire9_' + it.k] ? 1 : 0; if (st !== it.st) fire9Look(z, it); }
+  if (A.echoK) return;
   if (A.high && F.mandraRest && A.high.st !== 2) high9Look(z, A.high, 2);
   for (const it of A.cracks) if (!!F['crack' + it.k] !== it.covered) cover9(it, !!F['crack' + it.k]);
   if (F.chiefRest) { for (const p of A.pits) cover9(p, true); if (A.great) cover9(A.great, true); if (A.cradle) A.cradle.used = !!F.dark9; }
 }
 function act9Tick(z, dt) {
+  // (an echo's fight left without its end, her death or a wake out of it: the place is put back as the act left it)
+  { const A = z.act9; if (A.echoK && (A.echoT -= dt) <= 0 && !(z.boss && !z.boss.dead && z.boss.echo)) echo9Clear(z, A.echoK); }
   if (z.id === 'ridge') { wind9Tick(z, dt); const it = z.act9.high; if (it?.cool > 0 && (it.cool -= dt) <= 0 && it.st === 0 && z.act9.fight) it.used = false; }
   if (z.id === 'hollow') hollowTick(z, dt);
 }

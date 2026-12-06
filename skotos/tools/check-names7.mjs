@@ -16,7 +16,7 @@ const done = (name, r) => is(name, [r.ok, r.why], [true, null]);
 
 // a level-50 hero of her own game at quest q with these flags and Mastery levels (points: all free)
 const hero = (q = 40, flags = {}, mlvl = 0) => { const h = { cls: 'warden', level: 50, mlvl, quest: q, flags, points: 49 + mlvl }; migrate7(h); return h; };
-const ALL = { remembered: true, landing6: true, asgerRest: true, ivarEcho7: true, mem8_2: true };
+const ALL = { remembered: true, landing6: true, asgerRest: true, ivarEcho7: true, mem8_2: true, asta9: true };
 const earned = (h) => Math.max(0, h.level - 1) + (h.mlvl || 0);
 // a hero saying these Names (deep: all of them Deep), paid for from her points
 function build(ids, deep = true, mlvl = 10) {
@@ -28,9 +28,9 @@ function build(ids, deep = true, mlvl = 10) {
 }
 
 // ---------- the table ----------
-is('eight Names', N7_IDS, ['arna', 'isarn', 'pherousa', 'einar', 'keyx', 'asger', 'ivar', 'founder']);
-const UNLOCK = { arna: { quest: 40 }, isarn: { quest: 40 }, pherousa: { quest: 40 }, einar: { flag: 'remembered' }, keyx: { flag: 'landing6' }, asger: { flag: 'asgerRest' }, ivar: { flag: 'ivarEcho7' }, founder: { flag: 'mem8_2' } };
-const PLAY = { arna: 'open', isarn: 'drink', pherousa: 'hold', einar: 'far', keyx: 'dodge', asger: 'weave', ivar: 'stand', founder: 'last' };
+is('nine Names', N7_IDS, ['arna', 'isarn', 'pherousa', 'einar', 'keyx', 'asger', 'ivar', 'founder', 'asta']);
+const UNLOCK = { arna: { quest: 40 }, isarn: { quest: 40 }, pherousa: { quest: 40 }, einar: { flag: 'remembered' }, keyx: { flag: 'landing6' }, asger: { flag: 'asgerRest' }, ivar: { flag: 'ivarEcho7' }, founder: { flag: 'mem8_2' }, asta: { flag: 'asta9' } };
+const PLAY = { arna: 'open', isarn: 'drink', pherousa: 'hold', einar: 'far', keyx: 'dodge', asger: 'weave', ivar: 'stand', founder: 'last', asta: 'count' };
 for (const N of N7) {
   yes(N.id + ' has a Kept rule', N.kept && typeof N.kept.when === 'string');
   yes(N.id + ' has a Deep rule', N.deep && typeof N.deep.when === 'string');
@@ -52,6 +52,7 @@ is('Keyx', [N7_BY.keyx.kept.within, N7_BY.keyx.kept.dmg, N7_BY.keyx.call.dodgeCd
 is('Asger', [N7_BY.asger.kept.per, N7_BY.asger.kept.max, N7_BY.asger.kept.fall, N7_BY.asger.deep.basicResK], [0.1, 3, 6, 2]);
 is('Ivar', [N7_BY.ivar.kept.per, N7_BY.ivar.kept.hurtPer, N7_BY.ivar.kept.max, N7_BY.ivar.kept.hold, N7_BY.ivar.kept.end], [0.06, 0.05, 4, 1, 3]);
 is('the founder', [N7_BY.founder.kept.within, N7_BY.founder.kept.dmg, N7_BY.founder.deep.hurt, N7_BY.founder.call.lastFoe], [12, 1.25, 0.85, true]);
+is('Asta', [N7_BY.asta.kept.every, N7_BY.asta.kept.dmg, N7_BY.asta.deep.within, N7_BY.asta.deep.hurt, N7_BY.asta.call.third], [3, 1.28, 3, 0.85, true]);
 // the shipped flask is still 18 s (a warning only: data.js is another builder's)
 try { if (!/POTION\s*=\s*\{\s*cd:\s*18\b/.test(readFileSync(new URL('../src/game/data.js', import.meta.url), 'utf8'))) console.log('note: data.js POTION.cd is no longer 18; N7_FLASK says 18'); } catch (e) { /* not there */ }
 
@@ -59,7 +60,7 @@ try { if (!/POTION\s*=\s*\{\s*cd:\s*18\b/.test(readFileSync(new URL('../src/game
 is('slot costs', N7_SLOT_COST, [0, 6, 12]);
 is('Deep cost', N7_DEEP_COST, 8);
 is('three Deep Names said', N7spent(build(['arna', 'isarn', 'pherousa'])), 42);
-{ const h = hero(40, ALL, 33); N7openSlot(h); N7openSlot(h); for (const id of N7_IDS) N7deepen(h, id); is('every Name Deep', N7spent(h), 82); is('points left', h.points, 82 - 82); }
+{ const h = hero(40, ALL, 41); N7openSlot(h); N7openSlot(h); for (const id of N7_IDS) N7deepen(h, id); is('every Name Deep', N7spent(h), 90); is('points left', h.points, 90 - 90); }
 is('nothing bought', N7spent(hero()), 0);
 is('no names field', N7spent({}), 0);
 
@@ -130,10 +131,10 @@ is('haldaOut gives the three', N7learned({ quest: 39, flags: { haldaOut: true } 
 
 // ---------- the modifiers: each Name alone, under its condition and not under its negation ----------
 const solo = (id, deep = false) => { const h = hero(40, ALL, 10); done('solo ' + id, N7say(h, id, 0, { town: true })); if (deep) done('solo deep ' + id, N7deepen(h, id)); return h; };
-const NEUTRAL = { dmg: 1, parts: {}, hurt: 1, flaskCd: null, flaskReady: false, costK: 1, resFloor: 0, refund: 0, reveal: 0, dodgeBack: false, dodgeCdK: 1, basicResK: 1, planted: false, arnaCall: false, stacks: { weave: 0, stand: 0 } };
-const AGAINST = { foeFull: false, res: 69, dist: 9, afterDodgeS: 2.01, weave: 0, standingS: 0.99, afterDrinkS: 4.01, sinceOpenS: 4.01, crit: true, lastFoe: false, inSun: true, inShade: true, wading: true, lifeFrac: 0.1, nearHearth: true };
+const NEUTRAL = { dmg: 1, parts: {}, hurt: 1, flaskCd: null, flaskReady: false, costK: 1, resFloor: 0, refund: 0, reveal: 0, dodgeBack: false, dodgeCdK: 1, basicResK: 1, planted: false, arnaCall: false, counted: false, stacks: { weave: 0, stand: 0 } };
+const AGAINST = { foeFull: false, res: 69, dist: 9, afterDodgeS: 2.01, weave: 0, standingS: 0.99, afterDrinkS: 4.01, sinceOpenS: 4.01, crit: true, lastFoe: false, third: false, afterThirdS: 3.01, inSun: true, inShade: true, wading: true, lifeFrac: 0.1, nearHearth: true };
 for (const id of N7_IDS) for (const deep of [false, true]) {
-  const m = N7mods(solo(id, deep), AGAINST), want = Object.assign({}, NEUTRAL, id === 'isarn' ? { flaskCd: 12 } : {}, id === 'keyx' && deep ? { dodgeBack: true } : {});
+  const m = N7mods(solo(id, deep), AGAINST), want = Object.assign({}, NEUTRAL, id === 'isarn' ? { flaskCd: 12 } : {}, id === 'keyx' && deep ? { dodgeBack: true } : {}, id === 'asta' ? { counted: true } : {});
   is(id + (deep ? ' Deep' : ' Kept') + ' played the wrong way: nothing', m, want);
   is(id + ' with no ctx', N7mods(solo(id, deep)), want);
 }
@@ -189,6 +190,14 @@ is('founder Deep: the last one hurts less', N7mods(solo('founder', true), { last
 is('founder Deep: not while more stand', N7mods(solo('founder', true), { lastFoe: false }).hurt, 1);
 is('founder: the Call makes every foe the last', [N7mods(solo('founder'), { called: true }).dmg, N7mods(solo('founder', true), { called: true }).hurt], [1.25, 0.85]);
 is('the count: one alone is the last, none is not', [M.N7lastFoe(0), M.N7lastFoe(1), M.N7lastFoe(2)], [false, true, false]);
+// Asta (Act IX): every third blow; the runtime's count
+is('Asta: the third blow', N7mods(solo('asta'), { third: true }).dmg, 1.28);
+is('Asta: not the third', [N7mods(solo('asta'), { third: false }).dmg, N7mods(solo('asta'), { third: false }).counted], [1, true]);
+is('Asta Deep: after a third blow', [N7mods(solo('asta', true), { afterThirdS: 3 }).hurt, N7mods(solo('asta', true), { afterThirdS: 3.1 }).hurt, N7mods(solo('asta'), { afterThirdS: 1 }).hurt], [0.85, 1, 1]);
+is('Asta: the Call makes every blow the third', [N7mods(solo('asta'), { called: true }).dmg, N7mods(solo('asta', true), { called: true }).hurt], [1.28, 0.85]);
+{ const h = solo('asta'), rt = M.N7rt(), got = []; for (let i = 0; i < 7; i++) { const m = N7mods(h, N7ctx(rt, 10 + i)); got.push(m.dmg); M.N7onHit(rt, 10 + i, m); }
+  is('Asta: one, two, three', got, [1, 1, 1.28, 1, 1, 1.28, 1]); is('Asta: the last third is stamped', rt.thirdT, 15);
+  const o = solo('arna'), rt2 = M.N7rt(); for (let i = 0; i < 5; i++) M.N7onHit(rt2, i, N7mods(o, N7ctx(rt2, i))); is('no count for a hero who does not say her', rt2.count, 0); }
 // a Name learnt and not said does nothing
 { const h = solo('arna'); is('unsaid Names are silent', N7mods(h, { res: 100, dist: 30, afterDodgeS: 0, weave: 3, standingS: 4 }), NEUTRAL); }
 // a Name in a slot she has not opened does nothing
@@ -280,7 +289,7 @@ is('the Call: 20 s, 90 s apart, +30% with no Name', [N7_CALL.dur, N7_CALL.gap, N
   const i = solo('isarn', true); N7onDrink(rt, 30); is('drink window', [N7mods(i, N7ctx(rt, 34)).hurt, N7mods(i, N7ctx(rt, 34.1)).hurt], [0.7, 1]); }
 
 // ---------- co-op: the blow cap's table and the look's three bytes ----------
-is('ceilings', Object.fromEntries(N7.map((x) => [x.id, x.cap])), { arna: 1.4, isarn: 1, pherousa: 1.18, einar: 1.2, keyx: 1.6, asger: 1.3, ivar: 1.24, founder: 1.25 });
+is('ceilings', Object.fromEntries(N7.map((x) => [x.id, x.cap])), { arna: 1.4, isarn: 1, pherousa: 1.18, einar: 1.2, keyx: 1.6, asger: 1.3, ivar: 1.24, founder: 1.25, asta: 1.28 });
 for (const N of N7) is('cap alone: ' + N.id, N7blowCap(solo(N.id, true)), N.cap);
 { let top = 0, who = null; for (const a of N7_IDS) for (const b of N7_IDS) for (const c of N7_IDS) if (a < b && b < c) { const k = N7_BY[a].cap * N7_BY[b].cap * N7_BY[c].cap; if (k > top) { top = k; who = [a, b, c]; } }
   is('the highest three', who.sort(), ['arna', 'asger', 'keyx']); is('at most 2.912', top, 2.912); yes('under the contract\'s 2.92', top <= 2.92); }
@@ -297,6 +306,9 @@ is('nm of a hero with no Names', N7nm({}), [0, 0, 0]);
   is('an older page reads no Name for it', nm.map(old), [null, 'arna', 'keyx']);
   is('Kept: 16', N7nm(build(['founder'], false)), [16, 0, 0]);
   is('cap with the founder', N7blowCap(nm), 1.25 * 1.4 * 1.6); }
+{ const nm = N7nm(build(['asta', 'arna'], true));
+  is('Asta nm bytes', nm, [17 + 8, 1 + 8, 0]); is('Asta nm read back', N7fromNm(nm), [{ id: 'asta', deep: true }, { id: 'arna', deep: true }]);
+  is('cap with Asta', N7blowCap(nm), 1.28 * 1.4); }
 
 // ---------- the text table: every key the module names is in docs/act7-design/60-text-names.md ----------
 try {

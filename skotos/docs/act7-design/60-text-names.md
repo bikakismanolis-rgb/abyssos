@@ -51,6 +51,7 @@ rows and the three drafted rows are only here.
 | `name7.asger.d` | Κάθε δεξιότητα που δεν είναι η προηγούμενη: +10%. Ως τρεις. | Each skill that is not the one before it: +10%. Up to three. |
 | `name7.ivar.d` | Κάθε δευτερόλεπτο που δεν κουνιέσαι: +6% ζημιά, −5% πόνος. Ως τέσσερις φορές. | Each second you do not move: +6% damage, −5% hurt. Up to four times. |
 | `name7.founder.d` | Όταν μένει ένας μόνο εχθρός ξύπνιος γύρω σου, ως 12 μ., τον χτυπάς +25%. | When only one foe is left awake around you, within 12 m, you hit it +25%. |
+| `name7.asta.d` | Κάθε τρίτο σου χτύπημα: +28%. Ένα, δύο, τρία. | Every third hit of yours: +28%. One, two, three. |
 
 **The Deep rules** (`name7.<id>.d2`)
 
@@ -64,6 +65,7 @@ rows and the three drafted rows are only here.
 | `name7.asger.d2` | Στις τρεις, η απλή σου επίθεση δίνει διπλό πόρο. | At three, your basic attack gives twice the resource. |
 | `name7.ivar.d2` | Στις τέσσερις, τίποτα δεν σε σπρώχνει και κανένα χτύπημα δεν κόβει ό,τι κάνεις. | At four, nothing moves you and no blow breaks what you are doing. |
 | `name7.founder.d2` | Κι ο τελευταίος σε πονάει 15% λιγότερο. | And the last one hurts you 15% less. |
+| `name7.asta.d2` | Για 3 δευτ. μετά το τρίτο, πονάς 15% λιγότερο. | For 3 s after the third, you are hurt 15% less. |
 
 **The deeds, as the dark tiles say them** (`name7.<id>.how`; the three given at quest 40 have none)
 
@@ -75,6 +77,8 @@ rows and the three drafted rows are only here.
 | `name7.ivar.how` | Νίκησε την ηχώ του στο Τελευταίο Λυχνάρι. | Beat his echo at the Last Lamp. |
 | `name7.founder.how` | Ξύπνα τη δεύτερη σκεπασμένη φωτιά του Ξερόκαμπου και δες τι θυμάται. | Wake the second banked fire of the Tindergrass and see what it remembers. |
 | `name7.founder.n` | Γρηγορία | Grigoria |
+| `name7.asta.how` | Κρέμασε ένα κόσκινο στη Ράχη των Φωτιών και δες τους να μετράνε. | Hang a sieve on the Ridge of Fires and watch them count. |
+| `name7.asta.n` | Άστα | Asta |
 
 **The Call**
 
