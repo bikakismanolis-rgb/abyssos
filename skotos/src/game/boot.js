@@ -440,8 +440,15 @@ window.addEventListener('pagehide', (e) => { if (e.isTrusted && !R.lost && PAGE.
 let last = performance.now(), saveT = 0;
 const SIM = +(new URLSearchParams(location.search).get('sim') || 0); // test mode: N fixed steps per frame
 const NORENDER = new URLSearchParams(location.search).has('norender');  // test mode: game logic only, no drawing
+// a page whose frames have stopped while its script still runs says so on the device (the next start sends it: report.js)
+let beat = 0;
+setInterval(() => {
+  if (!beat || document.hidden || (G.mode !== 'play' && G.mode !== 'cine')) { beat = 0; return; }
+  const ms = performance.now() - beat; if (ms < 3000) return;
+  try { localStorage.setItem('skotos.stall', JSON.stringify({ t: Date.now(), zone: G.zone?.id || '', ms: Math.round(ms), lost: !!R.renderer?.getContext().isContextLost() })); } catch (e) { /* no storage */ }
+}, 1000);
 function loop(now) {
-  let dt = (now - last) / 1000; last = now;
+  let dt = (now - last) / 1000; last = now; beat = performance.now();
   crumb('adapt');
   if (!SIM) adaptResolution(Math.min(100, dt * 1000));
   if (dt > 0.05) dt = 0.05;

@@ -96,6 +96,7 @@ button { font: inherit; color: inherit; }
    the Cold climbs; a flash of it when she goes into the water or the frost bites */
 #frost { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none !important; opacity: 0; --fi: 78%; --fo: 118%;
   -webkit-mask-image: radial-gradient(ellipse farthest-corner at 50% 50%, transparent var(--fi), #000 var(--fo)); mask-image: radial-gradient(ellipse farthest-corner at 50% 50%, transparent var(--fi), #000 var(--fo)); }
+#frost.plain { -webkit-mask-image: none; mask-image: none; background: radial-gradient(ellipse farthest-corner at 50% 50%, rgba(232, 244, 255, 0) var(--fi), rgba(236, 246, 255, .7) var(--fo)); }
 body.memory-ice #frost { opacity: .75 !important; --fi: 46% !important; --fo: 104% !important; transition: opacity 1s ease; }
 /* a Great Bellows being woken: a ring that fills over 20 s, dim while it waits */
 #ring { position: absolute; top: calc(54px + var(--st)); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; pointer-events: none; }

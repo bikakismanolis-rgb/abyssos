@@ -425,3 +425,13 @@ checked, what is owed).
   (`SAVE_FMT`, co-op `VER`, the version line) and publishing, on his word only.
 - **Lessons**: a zone's test that reaches the act's panel must not wait on the game clock after it (the panel stops
   it). A "not fighting" check in a test needs the hero out of the pack's sight, or the layout's seed decides the result.
+
+## v38 (7 December): the frost on the screen, plain on a phone
+
+The owner's phone still stopped five frames into the High Snow with v37 (snapshot: frames 5, 4 s, bare, pr 0.45). What the
+old Coast and the High Snow share and no other zone on that phone has is not in the scene at all: `ui/overlay.js` frostTick
+makes the `#frost` canvas on a cold zone's first play frame (tens of thousands of 2D strokes, then a CSS mask over the whole
+screen). On a phone (by user agent, or `?plainfrost`) it is now a plain `div.plain` with a radial gradient, no canvas, no mask.
+Not yet confirmed on the phone. Also: a 1 s watchdog in `boot.js` writes `skotos.stall` (frames stopped, script alive, context
+lost or not), sent as `prev.stall` by the next start's report. If this was the cause, the lean/bare/warm handling of Act V on
+phones and the removal of the old Coast were never needed and can be undone.

@@ -42,6 +42,7 @@ function bar(g, x, y, w, h, frac, col, back = 'rgba(0,0,0,0.65)') {
 // it is wanted, at the screen's shape: hoarfrost as on a window, small six-armed crystals with branching needles, thick at
 // the edges and thinning inward, over a white haze
 const FR = { el: null, key: '', flash: 0, asp: 0 };
+const PHONE = (() => { try { return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || new URLSearchParams(location.search).has('plainfrost'); } catch (e) { return false; } })();
 function frostDraw(c) {
   const W = 640, H = Math.max(220, Math.round((W * innerHeight) / Math.max(1, innerWidth)));
   c.width = W; c.height = H;
@@ -91,9 +92,14 @@ function frostTick(dt, act) {
   // (made on the first frame in an Act V zone, under the zone's own entry, so it never costs a frame in a fight)
   if (!FR.el) {
     if (!act && !mem) return;
-    FR.el = document.createElement('canvas'); FR.el.id = 'frost';
+    // (a phone: a plain white edge, no drawn crystals. 7 December: the owner's phone stopped five frames into every cold
+    // zone, the old Coast and the High Snow alike, whatever the zone drew: the one thing made on a cold zone's first
+    // frame was this canvas, some tens of thousands of strokes under a mask over the whole screen)
+    FR.plain = PHONE;
+    FR.el = document.createElement(FR.plain ? 'div' : 'canvas'); FR.el.id = 'frost'; if (FR.plain) FR.el.className = 'plain';
     document.getElementById('app').appendChild(FR.el);
   }
+  if (FR.plain) { const f = frostVignette(v), key = f.inner + '|' + f.outer + '|' + f.opacity; if (key !== FR.key) { FR.key = key; const st = FR.el.style; st.opacity = f.opacity; st.setProperty('--fi', f.inner + '%'); st.setProperty('--fo', f.outer + '%'); } return; }
   // (drawn for the screen's shape: again if a phone is turned)
   const asp = innerWidth / Math.max(1, innerHeight);
   if (!FR.asp || Math.abs(asp / FR.asp - 1) > 0.25) { FR.asp = asp; frostDraw(FR.el); }
