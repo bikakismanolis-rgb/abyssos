@@ -3278,10 +3278,7 @@ const PROP4 = {
     const fill = new THREE.Mesh(drapable(new THREE.PlaneGeometry(2, 2, 16, 16).rotateX(-Math.PI / 2), 0.04), fm);
     fill.renderOrder = 2; fill.visible = false;
     // (the blending follows the zone: additive elsewhere, as it always was; a GL state, no recompile)
-    // (never on a phone: the owner's Adreno 618 stopped drawing for good a few frames into Act V, the old Coast and the
-    // High Snow alike, and these two destination-colour blends were the last programs it took up every time; there the
-    // ring stays additive, as in every zone that phone draws)
-    m.onBeforeRender = () => { const s5 = !R.mobile && (WIND.uSnow.value > 0.5 || DAY.on); uS5.value = s5 ? 1 : WIND.uSnow.value; mat.blending = s5 ? THREE.CustomBlending : THREE.AdditiveBlending; fill.visible = s5; };
+    m.onBeforeRender = () => { const s5 = WIND.uSnow.value > 0.5 || DAY.on; uS5.value = s5 ? 1 : WIND.uSnow.value; mat.blending = s5 ? THREE.CustomBlending : THREE.AdditiveBlending; fill.visible = s5; };
     const g = new THREE.Group(); g.add(m, fill);
     g.userData.setColor = (c) => { m.material.color.set(c); fm.color.set(c); };
     g.userData.setOpacity = (a) => { m.material.opacity = a; fm.opacity = a; };

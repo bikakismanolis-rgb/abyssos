@@ -435,3 +435,12 @@ screen). On a phone (by user agent, or `?plainfrost`) it is now a plain `div.pla
 Not yet confirmed on the phone. Also: a 1 s watchdog in `boot.js` writes `skotos.stall` (frames stopped, script alive, context
 lost or not), sent as `prev.stall` by the next start's report. If this was the cause, the lean/bare/warm handling of Act V on
 phones and the removal of the old Coast were never needed and can be undone.
+
+## v39 (7 December): the Frozen Coast is back
+
+The owner confirmed v38 on the phone: the frost canvas was the cause. So the High Snow is gone (`genhigh.js`, `highprops.js`
+deleted) and `world.js`, `actors.js`, `build.js`, the texts and `tools/scenario.mjs` are as at v33 (72555dd): zone `coast` is
+the Frozen Coast again, with its tide, bell, boats and bay. Kept: the plain frost on phones, the stall watchdog, the crumbs,
+and a phone waking in Whitecliff instead of in Act V. Changed: Act V is no longer drawn bare from the start on a 4 GB phone
+(`zoneLight`: only where a page really ended early), and the early-end records start afresh (`skotos.heavy3`).
+`scenario coast` passes. The full Coast is not yet confirmed on the owner's phone.

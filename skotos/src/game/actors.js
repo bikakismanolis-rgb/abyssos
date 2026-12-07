@@ -15,7 +15,7 @@ import { G, uid } from './state.js';
 import { rand, clamp } from '../core/util.js';
 import { list, t } from '../i18n/i18n.js';
 import { weaponLook } from './items.js';
-import { highProp } from '../world/highprops.js';
+import { act5Prop } from '../world/build5.js';
 import { skotosSkin, TICKS } from '../world/sea.js';
 
 // ---------- model cache ----------
@@ -462,7 +462,7 @@ function act5Spawn(id, def, a, av, o, pk) {
 // on its back. a.skerry: the ruin (setLit, ring, fireY); a.skerrySock: the socket
 function skerryOn(a, av) {
   let m = null;
-  try { m = highProp('skerryLight', { back: true }); } catch (e) { m = null; }
+  try { m = act5Prop('skerryLight', { back: true }); } catch (e) { m = null; }
   if (!m) return;
   m.scale.setScalar(1 / (av.scale || 1)); m.position.y = 0.6; av.group.add(m);
   a.skerry = m; a.skerrySock = socketOf(av);

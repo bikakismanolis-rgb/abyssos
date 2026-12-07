@@ -18,9 +18,10 @@ const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null')
 // catch). The last page's last snapshot is read once at the start: in a zone other than the village, at most 30 frames
 // drawn (a page that lived went on to 60 and then a snapshot every 4 s). Such a zone is built light from then on
 // (world.js zoneLight). ?lowzone=<id> names one for a test; ?nolow lets none be.
-const HEAVY = 'skotos.heavy';
+// (heavy3: the records before 7 December were all the frost's doing, ui/overlay.js, and are left behind)
+const HEAVY = 'skotos.heavy3';
 // (the coast is another zone since 6 December, the High Snow: what the old one's record says of this phone is not its)
-const hk = (z) => (z === 'coast' ? 'coast.h' : z);
+const hk = (z) => z;
 const heavy = (() => {
   const h = read(HEAVY) || {}, l = read(KEY);
   // (kept: one more than the lightness it was drawn at when it ended the page: 1 light, 2 bare)
