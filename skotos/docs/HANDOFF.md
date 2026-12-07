@@ -321,6 +321,18 @@ deaths; a move of hers is the lever if the owner wants it shorter.
 laid to rest with few deaths; Act VII's two are long for every class. No change, nothing published. The next phase is
 Act IX, from its story (as `act8-design.md` began), on the owner's word.
 
+## v36-v37: where it stops, and the lantern ring (7 December)
+
+v36 added crumbs (`skotos.crumb`, gfx/diag.js crumb, sent as `prev.crumb`): his phone's last one in the High Snow was
+`f:5 k:idle`: frame 5 ended whole and frame 6 never began, so the page is not hung in the game's loop; the GPU stops
+taking frames. The GL trail's last two programs, every time (old Coast on 22 Nov, High Snow on 6 and 7 Dec), were two
+MeshBasicMaterials; matched here by their shader lengths and the object drawn (scratch who.mjs) they are the hero's
+lantern ring and its fill (world/build.js 'ring5', 'ring5f'): CustomBlending with destination-colour factors, used
+only where `WIND.uSnow > 0.5 || DAY.on` (the Stair, Act V, the tarn, daylight). v37: on a phone the ring stays
+additive and the fill is never shown. Unproven until his phone draws the High Snow. If it does: the lean mode, the
+bare Farthest Light and perhaps the High Snow itself were never needed, and the old Coast could come back (genCoast is
+still in gen5.js). Main `607fd87`, artifact `1796674947-d5c2`.
+
 ## v35: the phone's report on the High Snow, and what was done (6 December, evening)
 
 His phone lost its GL context two frames (7 s) into the High Snow (report 19:00: zone coast, light 0, tex 210, tris
