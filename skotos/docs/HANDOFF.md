@@ -426,6 +426,45 @@ checked, what is owed).
 - **Lessons**: a zone's test that reaches the act's panel must not wait on the game clock after it (the panel stops
   it). A "not fighting" check in a test needs the hero out of the pack's sight, or the layout's seed decides the result.
 
+## Act X: where it stands (10 December)
+
+<!-- publish line: filled in when it is published -->
+
+**Act X, «Το Καταμεσήμερο» / "The Noonday"**: quests 64-71, from the hook in Whitecliff (the reapers home without their
+voices) to the water shared by turns. Zones `floors` (the Threshing Floors, level 58) and `gully` (the Drakos's Water,
+level 61), down the Harvest Road out of Whitecliff's south-east. Bosses `kyra` (the Lady of the Dance) and `drakos`, both
+spared: her kerchief is taken by hand at 5%, the Great Dam is opened by hand at his. The Voice (a whirlwind, a Wind-maid's
+song, the inside of a dance: only the basic blow), the dances, shade, the dams, Milk and Honey (nine bowls, the act's
+blessing x1.25), two legendaries (the Lady's Kerchief, the Water-keeper's Tally), two echoes.
+
+- **Built on another branch first.** Designed and built on 9 December on `act10-noonday` (from `claude/sleepy-tesla-4030vd`
+  at cab70f5), whose Act IX is not this one: the Folds and the Burrows, the Lame One and the Stoicheio, never published.
+  When the owner said to publish («ΝΑΙ»), the live Act IX here turned out different; he chose to move Act X onto it
+  («Βάλ' τη στο κανονικό»): the branch `act10-live` from `main` at 0309ebd. **Work from `main` from now on**; the other
+  Act IX stays on those two branches.
+- **What the move changed** (the report's last section): the hook (quest 64) waits for this Act IX's home line
+  (`d.home9`); `takeExit` exported from world.js for the Harvest Road; `HAZ10` from Act VIII's rows with the factors the
+  first branch measured; Act X's tests and the bot's flags are this Act IX's; the legendaries handed back gain the Lady's
+  and the Drakos's; `SAVE_FMT` 7, co-op `VER` 12.
+- **Where the code is**: layouts `src/world/gen10.js` (checked by `tools/check-act10.mjs`), props `src/world/build10.js`,
+  `build.js` `ground10`, `atmos.js` (`floors`, `floorsFight`, `gully`, `gullyFight`), the rules `src/game/world10.js`
+  (the Voice, the dances, shade and the Drakos's eye, the dams, the bowls, the boasts, the Harvest Road, `act10Presence`,
+  `snap10`/`guest10` for co-op), the foes and both bosses in `ai.js` (`windmaid`, `dancer`, `KYRA`, `DRAKOS`), kinds, packs,
+  `HAZ10`, `BOONS[10]` and the two legendaries in `data.js`, the story in `story.js`'s last block, strings
+  `src/i18n/text10.js`, music `audio.js` (`floors`, `gully`, `kyra`, `drakos`).
+- **Docs**: `docs/act10-design.md`, `docs/act10-contract.md` (§16: where the build differs from its first lines),
+  `docs/act10-briefs/reports/stages-A-E.md` (what was built, tested, balanced, moved), `docs/act10-briefs/balance/`.
+- **Tests**: `BASE=http://localhost:<port>/ node tools/act10.mjs floors|gully|road|mute|dance|bowls|shade|dams|kyra|
+  drakos|play10|echo10|wake <outdir>` (they run the game six steps a frame, `&sim=6`: `SIM=0` for real time);
+  `node tools/coop.mjs act10`; `node tools/check-act10.mjs 400`; `node tools/audio10.mjs <base>`. Balance:
+  `tools/balance-act.mjs --zone floors|gully` / `--boss kyra|drakos`.
+- **Not done, not checked**: a real phone and a real graphics card; the bot with co-op parties, on Ash and Skotos, and
+  through the dances and the dams; the owner's play (the Lady on Warden for the warden class ran long twice in six).
+- **Lessons**: Act IX's `asta` test waits 60 s of the wall's clock for the Name, which the game gives 8 s of its own
+  clock after the sieve; on a laptop drawing three frames a second (each frame at most 0.05 s of game) that is too short,
+  and it passes only with a longer wait (`hollow`'s 150 s for the Chief's kick is near the edge too). A wait for
+  something the game does in its own time belongs on its clock (`gt`), or the page runs `&sim=6` as Act X's tests do.
+
 ## v38 (7 December): the frost on the screen, plain on a phone
 
 The owner's phone still stopped five frames into the High Snow with v37 (snapshot: frames 5, 4 s, bare, pr 0.45). What the

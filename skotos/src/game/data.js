@@ -90,9 +90,10 @@ export const LOUD = { leap: 10, quake: 10, charge: 10, bulwark: 10, dawn: 10, cr
 // the save format this build reads and writes (save.js heroFits refuses a hero of a higher one as 'newer'; every hero this
 // build makes or takes up is stamped with it, boot.js startHero): 1 for Acts I-VI (a hero without `fmt` is 1; Act VI shipped at 1), 2 with Act
 // VII's fields, 3 with Act VIII's (`act8`, the act's flags and its zones), 4 with Act VIII's blessing (boons[7]: a page of
-// 3 refuses such a hero as 'newer') and the eighth Name, 5 with Act IX's (`act9`, its flags and its two zones), 6 with Act IX's blessing (boons[8]) and the ninth Name. (No public build may write 2 before a public build refuses it: the bump waits for one that carries
+// 3 refuses such a hero as 'newer') and the eighth Name, 5 with Act IX's (`act9`, its flags and its two zones), 6 with Act IX's blessing (boons[8]) and the ninth Name, 7 with Act X's
+// (`act10`, its flags and its two zones, its blessing boons[9]: a page of 6 refuses such a hero as 'newer'). (No public build may write 2 before a public build refuses it: the bump waits for one that carries
 // this check, docs/act6-contract.md, Saves. Here, not in save.js: data.js imports nothing, so state.js reads it too)
-export const SAVE_FMT = 6;
+export const SAVE_FMT = 7;
 
 // ---------- classes ----------
 // resource: fury builds on hit and fades; energy and mana regenerate

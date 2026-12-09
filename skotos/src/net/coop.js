@@ -52,7 +52,9 @@ import { actHaz } from '../game/data.js';
 
 // (the game's version: pages of another do not list or join each other's games. 4: the Supabase wire of the economy
 // (docs/coop/diet.md), which a page of 3 cannot read nor be read by; 6: Act VII's fields, docs/act7-contract.md; 7: Act VIII's, `o.c8` and its guests' touches; 8: the eighth Name, the act's blessing, its echoes and Good Nights; 9: v26's numbers, the warden class's damage and the top difficulties' bosses, so a party plays by one table) 10: Act IX's (act9 in the world state, its touches through the host); 11: the ninth Name, Act IX's blessing and its echoes
-export const VER = 11;
+// (12: Act X's fields, `o.c10`, `act10` in the world message, the guests' touches on its kerchiefs, wayside stones, dams,
+// bowls, boast stones and the Great Dam)
+export const VER = 12;
 const SNAP_HZ = 10, SNAP_MAX = 3900, REL_MAX = 1700, REL_Q = 200, FX_MAX = 900, FX_MIN = 500, FX_RATE = 600, NEAR = 40, NEAREST = 10, OVERDUE = 1000, CHUNK = 3300, HOST_LOST = 25000, HOST_GONE = 10000, STALL = 6000, DOWNED = 30, REVIVE = 2.5, LAG = 130, WAIT_MAX = 300000, NO_WORLD = 15000;
 const CODE_CH = 'abcdefghjkmnpqrstuvwxyz23456789';
 const KINDS = Object.keys(MONSTERS), KIDX = new Map(KINDS.map((k, i) => [k, i]));

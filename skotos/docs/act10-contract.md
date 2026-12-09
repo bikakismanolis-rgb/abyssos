@@ -13,8 +13,9 @@ pass* are the bot's to tune in stage E (and the owner's to judge in play).
   is reached (world10.js `harvestRoad`, label `exit.floors`).
 - **Levels:** `floors` 58, `gully` 61. Hero cap 50 + Mastery, as Act IX.
 - **Damage rows:** `HAZ10` = `HAZ9` with the creatures' life x1.12 and blows x1.1 (*first pass*); `HAZ_ACT[10] = HAZ10`.
-- **Formats** (the release commit only, stage E): `SAVE_FMT` 6 (a page of 5 refuses a hero holding `act10` or Act X's
-  blessing: save.js `newer`), co-op `VER` 11. Until then `SAVE_FMT` stays 5 and `VER` 10.
+- **Formats** (the release commit only, stage E): on the branch it was built on, `SAVE_FMT` 6 and co-op `VER` 11;
+  moved onto the live game (whose Act IX already took 6 and 11, v31), `SAVE_FMT` 7 (a page of 6 refuses a hero holding
+  `act10` or Act X's blessing: save.js `newer`) and co-op `VER` 12.
 - **Nothing downloaded.** Bodies: `spider`, `warg`, the people set's `villager2` (boot), and `smokeEater`, `emberTick`,
   `skua`, `deepworm` (creature group `act10`). Layers: the code-made meadow, gravel and crag (gfx/codetex.js), the boot
   trail.

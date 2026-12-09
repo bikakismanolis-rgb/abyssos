@@ -2,7 +2,8 @@
 
 The owner chose the Noonday («1») out of three ideas and a new branch for it (`act10-noonday`, from cab70f5, the tip of
 Act IX's work), and asked for the design, the contract and every stage without stopping to ask. One session on his
-Windows laptop, no sub-agents. **Not on `main`, not in the artifact, not pushed:** publishing waits for his word.
+Windows laptop, no sub-agents. Publishing waited for his word; when it came, the act was moved onto the live game first
+(the last section but one).
 
 ## Built
 
@@ -110,9 +111,52 @@ Warden 134-185 s, the Stoicheio 148-294 s; a pack in the Folds 8.7 s for the war
   newer version's), co-op `VER` 11. After it: save15, save16, coop join, coop act10 and `act10.mjs wake` pass (save15
   on its second run: the first lost its page to the laptop's connection).
 
+## Moved onto the live game (10 December)
+
+The owner said «ΝΑΙ» to publishing. The live game (`main`, v30-v39) turned out to carry another Act IX than the one Act
+X was built on: «Οι Δώδεκα Νύχτες», the Ridge and the Hollow, Mandrakoukos and the Lame Chief (v30-v31), and the phone
+fixes of v32-v39. Asked, he chose to move Act X onto it («Βάλ' τη στο κανονικό»): the branch `act10-live` from `main` at
+0309ebd, Act X's own files whole and its lines in the shared files; the other Act IX (the Folds and the Burrows, the Lame
+One and the Stoicheio) stays on `act10-noonday` and `claude/sleepy-tesla-4030vd`, unpublished. What changed in the move:
+
+- The hook in Whitecliff (quest 64): this Act IX says its own line on the first return after it (`d.home9`, at 3 s);
+  Act X's hook waits for it and comes 2.5 s after it (9 s when it was said on an earlier visit).
+- `takeExit` is exported from world.js (the Harvest Road's exit takes it).
+- `HAZ10` from Act VIII's rows with the factors the built branch measured (that branch's `HAZ9` was Act VIII's x1.35
+  life and x1.18 blows; this Act IX's rows have wind and cold columns of their own), so Act X's numbers are the
+  balanced ones.
+- Act X's tests and the bot's zone flags use this Act IX's flags (the fires and their windbreaks, Mandrakoukos's rest,
+  the cracks, the Chief's rest, `dark9`, `home9`); the bot's heroes carry the Windbreak as Act IX's blessing.
+- The legendaries handed back on a later visit gain the Lady's and the Drakos's (this Act IX's two bosses have none).
+- `SAVE_FMT` 7 and co-op `VER` 12 (this Act IX took 6 and 11 in v31).
+
+Tests on `act10-live` (the same laptop and server):
+
+- **Act X's thirteen** (`tools/act10.mjs`): all pass; `dams` on its second run (on the first the second pool's water
+  had not finished running in the test's 40 s, and the third dam's touch was not done in its eight tries).
+- **This Act IX's eight** (`tools/act9.mjs fire sieve mandra hollow story leave asta echo9`): all pass. `sieve` on its
+  third run (twice a different beat lost to the pace: the host not yet at the post; one of them sliding 2.5 m while it
+  counted), `hollow` and `leave` on their second (the Chief's kick not seen in 150 s of the wall's clock; the hero not
+  yet made when the test reached for her). `asta` failed twice at the same beat, the Name not learnt: the game gives it
+  8 s of its own clock after the sieve, the test waits 60 s of the wall's, and at three frames a second (each frame at
+  most 0.05 s of game) that is not enough. With a copy of the tool that waits 15 minutes (outside the repository; the
+  tool itself unchanged) it passes whole: the Name learnt, the third blow raised, every sieve, the blessing.
+- `node tools/check-act9.mjs 60` and `node tools/check-act10.mjs 60`: 0 hard faults.
+- After the release numbers (`SAVE_FMT` 7, co-op `VER` 12): `coop.mjs act10` and `coop.mjs join`, all passed;
+  `audio10.mjs`, the four themes pass; `scenario.mjs save15` and `save16` (heroes stamped 7), `title`, `combat`, `shop`
+  pass; `act10.mjs wake` passes. `panels` lost its first page to the laptop (Whitecliff not open in 180 s, where `title`
+  had just opened it).
+  Run again alone, `panels` passes.
+- **The bot on this game** (12 runs, Warden, no co-op): the Lady for the warden class 74-215 s (lowest life 33%), the
+  Drakos 95-177 s (52%), for the mage 107 s and the ranger 89 s; the Floors 6.2 s a pack, the gully 7.4 s; **no
+  death**. Inside the bands measured on the first branch, the Drakos for the warden class a little quicker (there
+  180-188 s): a seed gives another hero here (the item tables differ, so do the rolls), and two of the four ran faster
+  with heroes who dealt more. The boss tables (life, blows, phases) are the same numbers on both.
+
 ## Not done, not checked
 
-- Not pushed, not on `main`, not in the artifact: that waits for the owner's word.
+- Published from `act10-live` on the owner's word (HANDOFF.md, "Act X: where it stands", says where and when).
+  `act10-noonday` (the first branch, over the other Act IX) is not pushed and stays as it is.
 - A real phone and a real graphics card (here the software renderer, 3-4 frames a second); the frame-rate gate.
 - The bot: co-op parties, the Ash and Skotos difficulties, the dances and the dams, the whole walk of the act.
 - The code graph is not refreshed: graphify is not installed on this laptop.
