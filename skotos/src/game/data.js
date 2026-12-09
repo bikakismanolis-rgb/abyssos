@@ -255,6 +255,26 @@ export const MONSTERS = {
   ridgeWolf: { model: 'warg', hp: 1.2, dmg: 0.95, speed: 6.8, radius: 0.65, ai: 'pounce', reach: 1.6, atk: 'bite', atkTime: 1.1, flesh: 'flesh', xp: 1.9, sfx: 'wolf', heavy: 'longPounce', look: { scale: 1.15, tint: 0xdfe6ee, tintAmt: 0.75 } },
   pagano: { model: 'troll', hp: 6.5, dmg: 1.5, speed: 3.3, radius: 1.15, ai: 'brute', reach: 2.8, atk: 'smash', atkTime: 2.2, flesh: 'flesh', xp: 10, weapon: 'club', style: 'heavy', hunch: 0.25, sfx: 'troll', big: true, kalli: true, wake: { d: 3.2, clip: 'hit', sleep: 'die', loud: 8, sfx: 'goblinDie', t: 0.8, speed: 1 }, look: { tint: 0x17130f, tintAmt: 0.8, rim: 0xffb060, rimI: 0.3 } },
   hillWolf: { model: 'warg', hp: 1.1, dmg: 0.9, speed: 6.6, radius: 0.65, ai: 'pounce', reach: 1.6, atk: 'bite', atkTime: 1.1, flesh: 'flesh', xp: 1.6, sfx: 'wolf', heavy: 'longPounce', wake: { d: 5, clip: 'hit', sleep: 'die', loud: 12, sfx: 'wolfHowl', t: 0.9, speed: 1 }, look: { scale: 1.15, tint: 0x8a7a66, tintAmt: 0.5 } },
+  // Act X (docs/act10-contract.md §5): full daylight on straw-gold ground, so the vermin wear dark coats with a darker
+  // edge. The harvest's own: the Field Spider (the reapers' σφαλάγγι), the Locust on the tick's body, the Crow on the skua,
+  // the Adder on the deep worm; the Wind-maid, a Good Lady in her linen: `wind`: struck down she turns to wind and blows
+  // away, no body and no blood (combat.js kill), and her Song takes the Voice (ai.js windmaid); the Drakos's household
+  sfalangi: { model: 'spider', hp: 1.4, dmg: 1.1, speed: 5.4, radius: 0.65, ai: 'melee', reach: 1.5, atk: 'bite', atkTime: 1.0, flesh: 'chitin', xp: 2.0, sfx: 'spider', poison: true, look: { scale: 0.9, tint: 0x2e2210, tintAmt: 0.7, rim: 0xffe9a0, rimI: 0.25 } },
+  akrida: { model: 'emberTick', hp: 0.6, dmg: 0.7, speed: 6.4, radius: 0.38, ai: 'latcher', reach: 1.0, atk: 'bite', atkTime: 0.9, flesh: 'chitin', xp: 0.9, sfx: 'spider', look: { scale: 1.2, tint: 0x4a5a1c, tintAmt: 0.85, rim: 0xe8f0a0, rimI: 0.3 } },
+  kourouna: { model: 'skua', hp: 0.5, dmg: 0.6, speed: 7.5, radius: 0.4, ai: 'bat', reach: 1.0, atk: 'bite', atkTime: 0.8, flesh: 'flesh', xp: 0.9, float: true, feathers: true, look: { tint: 0x0e0e12, tintAmt: 0.9 } },
+  astritis: { model: 'deepworm', hp: 1.9, dmg: 1.15, speed: 3.8, radius: 0.6, ai: 'burrow', reach: 2.2, atk: 'bite', atkTime: 1.4, flesh: 'chitin', xp: 2.8, sfx: 'worm', proj: 'acid', look: { scale: 0.5, tint: 0x5a4a28, tintAmt: 0.75, rim: 0xffe9a0, rimI: 0.25 } },
+  anemiki: { model: 'villager2', hp: 1.5, dmg: 1.0, speed: 5.2, radius: 0.48, ai: 'windmaid', reach: 10, atk: 'cast', atkTime: 1.8, flesh: 'spirit', xp: 2.6, sfx: 'wraith', style: 'none', proj: 'hex', wind: true, dieClip: 'hit', song: { r: 8, arc: 0.5, t: 0.9, mute: 3, cd: 7 }, look: { scale: 1.05, tint: 0xeef4ff, tintAmt: 2.2, rim: 0xffffff, rimI: 0.7 } },
+  // (the Drakos and his sons stand on the troll: the tales' ogre is a great strong slow man, sun-brown here, a club of
+  // plane wood in his fist)
+  drakopoulo: { model: 'troll', hp: 5.4, dmg: 2.3, speed: 3.7, radius: 1.1, ai: 'brute', reach: 2.8, atk: 'smash', atkTime: 2.0, flesh: 'flesh', xp: 8.5, big: true, weapon: 'club', wlook: { blade: 0x8f8266 }, heldTint: [0xffffff, 0], style: 'heavy', hunch: 0.25, sfx: 'troll', look: { scale: 1.06, tint: 0xa87644, tintAmt: 1.6, rim: 0x2a1c10, rimI: 0.3 } },
+  drakoskylo: { model: 'warg', hp: 1.8, dmg: 1.3, speed: 6.2, radius: 0.7, ai: 'pounce', reach: 1.7, atk: 'bite', atkTime: 1.1, flesh: 'flesh', xp: 2.4, sfx: 'wolf', look: { scale: 1.3, tint: 0x7a5a30, tintAmt: 0.6, rim: 0x2a1c10, rimI: 0.3 } },
+  // the Leader of a threshing floor's dance (§7): she never strikes; her life is the dance's, blows cannot take her under
+  // a twentieth of it, and there the dance stumbles and her kerchief is bare to the hand (world10 dances, ai.js dancer)
+  leader10: { model: 'villager2', hp: 6, dmg: 1.6, speed: 0, radius: 0.5, ai: 'dancer', reach: 0, atk: 'cast', atkTime: 9, flesh: 'spirit', xp: 9, sfx: 'wraith', style: 'none', wind: true, anchored: true, dieClip: 'hit', look: { scale: 1.15, tint: 0xeef4ff, tintAmt: 2.2, rim: 0xffe9a0, rimI: 0.9 } },
+  // the act's two bosses (§9-10), neither harmed: the Lady's kerchief is taken by hand; the Drakos is out-boasted and the
+  // Great Dam opened by hand
+  kyra: { model: 'villager2', hp: 2300, dmg: 2.4, speed: 5.6, radius: 0.6, ai: 'kyra', reach: 3.4, atk: 'cast', atkTime: 1.5, flesh: 'spirit', xp: 440, boss: true, spare: true, style: 'none', sfx: 'wraith', dieClip: 'hit', look: { scale: 1.35, tint: 0xeef4ff, tintAmt: 2.2, rim: 0xffffff, rimI: 0.7 } },
+  drakos: { model: 'troll', hp: 2600, dmg: 2.5, speed: 4.6, radius: 1.5, ai: 'drakos', reach: 4.4, atk: 'smash', atkTime: 1.6, flesh: 'flesh', xp: 480, boss: true, big: true, spare: true, weapon: 'club', wlook: { blade: 0x9a8c6e }, heldTint: [0xffffff, 0], style: 'heavy', hunch: 0.2, sfx: 'troll', dieClip: 'hit', look: { scale: 1.85, tint: 0xb9824a, tintAmt: 1.75, rim: 0xfff0d0, rimI: 0.35 } },
   // (the Act VII goblins: the shared goblin in a dark coat with a pale edge, so it reads on mid-tone ground in daylight)
   looter: { model: 'goblin', hp: 0.55, dmg: 0.7, speed: 4.6, radius: 0.45, ai: 'melee', reach: 1.4, atk: 'stab', atkTime: 0.9, flesh: 'flesh', xp: 1, weapon: 'dagger', style: 'sword', hunch: 0.25, sfx: 'goblin', look: { tint: 0x1c2214, tintAmt: 0.8, rim: 0xd8e0c0, rimI: 0.3 } },
   goblinMarksman: { model: 'goblinArcher', hp: 0.6, dmg: 0.7, speed: 4.0, radius: 0.45, ai: 'ranged', reach: 12, atk: 'shoot', atkTime: 1.6, flesh: 'flesh', xp: 1.5, weapon: 'crossbow', style: 'bow', hunch: 0.2, proj: 'arrow', sfx: 'goblin', heavy: 'aimedBolt', aimEvery: 3, look: { tint: 0x1c2214, tintAmt: 0.8, rim: 0xd8e0c0, rimI: 0.3 } },
@@ -386,6 +406,15 @@ export const PACKS = {
   orderRoad: [['wakeful', 3], ['drover', 0.7], ['wakefulBow', 1.2], ['waker', 0.6]],
   vigil: [['wakeful', 3], ['wakefulBow', 1.6], ['waker', 1], ['drover', 0.5]],
   ragnaCall: [['wakeful', 1]],
+  // Act X (docs/act10-contract.md §5)
+  floors: [['sfalangi', 3], ['akrida', 2.5], ['astritis', 0.8]],
+  floorsCrows: [['kourouna', 1]],
+  floorsMaids: [['anemiki', 1.6], ['sfalangi', 1.5], ['kourouna', 1]],
+  gully: [['astritis', 1.4], ['sfalangi', 2], ['akrida', 2], ['kourouna', 0.8]],
+  gullySons: [['drakopoulo', 0.5], ['drakoskylo', 2]],
+  gullyMaids: [['anemiki', 1]],
+  kyraCall: [['anemiki', 1]],
+  drakosCall: [['drakoskylo', 1]],
   choughs: [['chough', 1]],
   // Act IX: the host on the Ridge and in the Hollow
   kalli: [['snuffer', 4], ['kalliSling', 1.6], ['kalliCrone', 0.6]],
@@ -475,6 +504,12 @@ export const BOONS = {
     { id: 'windbreak', icon: 'shield', stats: { armorPct: 12, regen: 15 } },
     { id: 'sieve', icon: 'star', stats: { crit: 5, critDmg: 20 } },
     { id: 'darkhole', icon: 'roll', stats: { move: 6, lifeOnHit: 12 } }
+  ],
+  // Act X («Το καταμεσήμερο»): x1.25 with the nine bowls of Milk and Honey (bowls10, stats.js)
+  10: [
+    { id: 'shade10', icon: 'shield', stats: { lifePct: 12, armorPct: 10 } },
+    { id: 'milk10b', icon: 'flame', stats: { dmgPct: 10, resRegen: 12 } },
+    { id: 'turn10', icon: 'star', stats: { cdr: 8, move: 6 } }
   ]
 };
 export const UNBOUND = 1.5;
@@ -578,10 +613,14 @@ export const LEGENDARIES = [
   // +10% move speed. The Vigil Ring: after 4 s without striking, her next blow is a certain critical (the pause pays);
   // +25% critical damage (stats.js, combat.js)
   { id: 'blacksoles', base: 'boots', cls: null, v: 0.3, drop: false },
-  { id: 'vigilRing', base: 'ring', cls: null, v: 4, drop: false }
+  { id: 'vigilRing', base: 'ring', cls: null, v: 4, drop: false },
+  // Act X's two (docs/act10-contract.md §12). The Lady's Kerchief: +10% move speed; after a dodge, 2 s of +20% damage.
+  // The Water-keeper's Tally: +12% life; a boss's blow takes 8% less
+  { id: 'kerchief', base: 'helm', cls: null, v: 0.2, drop: false },
+  { id: 'tallyStick', base: 'ring', cls: null, v: 0.08, drop: false }
 ];
 // a boss's first kill drops its own legendary (combat.js kill: by its def's legKey, else its kind)
-export const LEG_FROM = { tower: 'skerryShell', skotos: 'einarLantern', ketos: 'ketosLure', shade: 'shadeRing', kallisto: 'kallistoClaw', kelados: 'mountainHeart', aithon: 'blacksoles', ragna: 'vigilRing' };
+export const LEG_FROM = { tower: 'skerryShell', skotos: 'einarLantern', ketos: 'ketosLure', shade: 'shadeRing', kallisto: 'kallistoClaw', kelados: 'mountainHeart', aithon: 'blacksoles', ragna: 'vigilRing', kyra: 'kerchief', drakos: 'tallyStick' };
 // the act's hazard row for a rule Acts V, VI and VII share (ZONES is world's: the act number is the caller's)
 // Act VIII's rows: Act VII's (the Burn reads slide, slideFoe, slideElite), its creatures' life and blows raised after the
 // first balance pass (docs/act8-briefs/reports/stageD.md: the Order's packs fell in a second or two to a hero at 52)
@@ -598,10 +637,15 @@ export const RAGNA_HP = [1, 1, 1, 1, 1, 0.8];
 // (hp, dmg: raised after the first balance pass, docs/act9-briefs/reports/stageA-E.md: at 55 the host's packs fell in a
 // second or two and took a twentieth of her life)
 export const HAZ9 = HAZ8.map((r, i) => ({ ...r, hp: +(r.hp * 1.5).toFixed(2), dmg: +(r.dmg * 1.2).toFixed(2), drift: [1.0, 1.5, 1.5, 1.7, 1.9, 2.1][i], carry: 0.3, sieve: [10, 8, 8, 7, 6, 6][i], cold: [0.8, 1, 1, 1.15, 1.3, 1.45][i], frost: [2.5, 5, 5, 6, 7, 8][i] }));
-export const HAZ_ACT = { 5: HAZ5, 6: HAZ6, 7: HAZ7, 8: HAZ8, 9: HAZ9 };
+// Act X's rows: measured on Act VIII's x1.35 life and x1.18 blows (the Act IX it was first built on), then x1.12 and
+// x1.1 (docs/act10-contract.md §1): kept so, from Act VIII's rows (this Act IX's wind and cold columns are its own).
+// Its two bosses' blows by difficulty, Wanderer gentler
+export const HAZ10 = HAZ8.map((r) => { const hp = +(r.hp * 1.35).toFixed(2), dmg = +(r.dmg * 1.18).toFixed(2); return { ...r, hp: +(hp * 1.12).toFixed(2), dmg: +(dmg * 1.1).toFixed(2) }; });
+export const BOSS10_DMG = [0.75, 1, 1, 1, 1, 1];
+export const HAZ_ACT = { 5: HAZ5, 6: HAZ6, 7: HAZ7, 8: HAZ8, 9: HAZ9, 10: HAZ10 };
 export const actHaz = (act, diff) => { const H = HAZ_ACT[act] || HAZ5; return H[diff ?? 1] || H[1]; };
 // a zone object's own act for those rows (world.js sets z.act5 / z.act6 / z.act7 as it dresses the zone), 0 before Act V
-export const zoneAct = (z) => (z?.act9 ? 9 : z?.act8 ? 8 : z?.act7 ? 7 : z?.act6 ? 6 : z?.act5 ? 5 : 0);
+export const zoneAct = (z) => (z?.act10 ? 10 : z?.act9 ? 9 : z?.act8 ? 8 : z?.act7 ? 7 : z?.act6 ? 6 : z?.act5 ? 5 : 0);
 export const POTION = { cd: 18, heal: 0.6 };
 export const INV_SIZE = 32;
 export const STASH_SIZE = 48;

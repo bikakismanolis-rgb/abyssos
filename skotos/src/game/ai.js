@@ -208,7 +208,8 @@ function npc(a, dt) {
   else if (d < 6) a.rot = dampAngle(a.rot, angleTo(a.x, a.z, pl.x, pl.z), 3, dt);
   else if (a.home) a.rot = dampAngle(a.rot, a.home, 2, dt);
   av.group.position.set(a.x, 0, a.z); av.group.rotation.y = a.rot;
-  av.update(dt * (a.animRate ?? 1), { speed: 0, lookAround: 1 });
+  // (Act X: a dance's dancers walk their ring: world10 sets a.npcSpeed and where each is)
+  av.update(dt * (a.animRate ?? 1), a.npcSpeed ? { speed: a.npcSpeed, runSpeed: 5, walkSpeed: 2.6, runNat: 5 } : { speed: 0, lookAround: 1 });
   // a sea-lantern in her hand (Act V): it hangs from its bail whatever the hand does, and its small light goes where she
   // goes (lights are dropped on leaving a zone: lit again)
   if (a.lampC != null) {
@@ -230,6 +231,8 @@ function dying(a, dt) {
   if (a.kind === 'skotos') { skotosDying(a, dt); return; }
   // Act VII: Kallisto and Kelados are not killed: the body stays, at rest (restBody)
   if (a.def.spare && !a.echo) { if (a.leave) leaveBody(a, dt); else restBody(a, dt); return; }
+  // Act X: a Good Lady struck down turns to wind: she rises turning and is gone, no body left behind
+  if (a.def.wind && !a.boss) { const wv = a.avatar; if (!wv) { a.remove(); return; } const wk = clamp(a.deadT / 0.55, 0, 1); wv.group.position.set(a.x, (a.y || 0) + wk * 1.1, a.z); wv.group.rotation.y += dt * 16; wv.update(dt, { speed: 0 }); wv.setFlash(0); wv.setDissolve?.(wk); if (wk >= 1) a.remove(); return; }
   const av = a.avatar; if (!av) { a.cone?.userData.dispose?.(); a.remove(); return; }
   // gone under the water: it sinks out of sight, no corpse left to burn away
   if (a.drowned) {
@@ -446,6 +449,50 @@ const AI = {
     if (d < 5 && los) { const ang = angleTo(pl.x, pl.z, a.x, a.z); return seek(a, a.x + Math.sin(ang) * 3, a.z + Math.cos(ang) * 3, a.speed, dt); }
     if (d < a.def.reach && los) { face(a, pl, dt); if (a.cd <= 0) { a.healing = false; startAttack(a, 'cast'); } return 0; }
     return seek(a, pl.x, pl.z, a.speed, dt);
+  },
+  // Act X (docs/act10-contract.md §5-7): the Wind-maid keeps her distance and throws the wind (a hex bolt); every song.cd
+  // seconds, within its reach, her Song: a cone told song.t s that takes the Voice for song.mute s (combat.js hurtHero
+  // o.mute). Between casts she drifts round the hero, a few steps one way and then the other, as a dancer does
+  windmaid(a, dt, pl, d) {
+    if (!aggroCheck(a, pl, d)) return idle(a, dt);
+    const S = a.def.song;
+    a.songCd = (a.songCd ?? rand.range(2, 5)) - dt;
+    if (a.state === 'song10') {
+      a.atkT += dt;
+      if (a.atkT >= S.t) {
+        killTele(a.tele); a.tele = null; a.state = 'chase'; a.cd = 0.8;
+        Audio.sfx('wraithWail', { x: a.x, z: a.z, vol: 0.45 });
+        for (const p of heroes()) if (!p.dead && inCone(a.x, a.z, a.rot, S.r, S.arc, p)) hitHero(a, p, 0.6, { target: p, mute: S.mute });
+        for (let i = 0; i < 10; i++) { const g = a.rot + rand.range(-S.arc, S.arc), u = rand.range(1, S.r); puff(a.x + Math.sin(g) * u, 1.2, a.z + Math.cos(g) * u, 1, 0xf4ecd4, 0.7, 0.9, 0.8); }
+      }
+      return 0;
+    }
+    if (a.state === 'attack') {
+      face(a, pl, dt, 8);
+      if (attackTick(a, dt)) { fire('hex', a, a.x, a.z, angleTo(a.x, a.z, pl.x, pl.z), { y: 1.4, dmg: a.dmg * 1.1 }); Audio.sfx('arcaneBolt', { x: a.x, z: a.z, vol: 0.4 }); }
+      return 0;
+    }
+    const los = G.zone.map.los(a.x, a.z, pl.x, pl.z);
+    if (los && d < S.r - 1 && a.songCd <= 0) {
+      a.songCd = S.cd * rand.range(0.9, 1.3); a.state = 'song10'; a.atkT = 0; a.rot = angleTo(a.x, a.z, pl.x, pl.z);
+      a.tele = teleCone(a.x, a.z, a.rot, S.r, S.arc, S.t, 0xfff0c0); a.avatar?.play('cast', 0.8);
+      return 0;
+    }
+    if (d < 4.5 && los) { const ang = angleTo(pl.x, pl.z, a.x, a.z); return seek(a, a.x + Math.sin(ang) * 3, a.z + Math.cos(ang) * 3, a.speed, dt); }
+    if (d < a.def.reach && los) {
+      face(a, pl, dt);
+      if (a.cd <= 0) { startAttack(a, 'cast'); return 0; }
+      const sd = Math.sin(a.t * 0.7 + a.id) > 0 ? 1 : -1, ang = angleTo(pl.x, pl.z, a.x, a.z) + sd * 0.5, nx = pl.x + Math.sin(ang) * d, nz = pl.z + Math.cos(ang) * d;
+      if (G.zone.map.walkable(nx, nz)) return seek(a, nx, nz, a.speed * 0.55, dt);
+      return 0;
+    }
+    return seek(a, pl.x, pl.z, a.speed, dt);
+  },
+  // the Leader of a dance: where the floor's clock puts her (world10 danceTick sets her place and her turn every frame);
+  // she never strikes; stumbled, she kneels
+  dancer(a) {
+    a.aggro = true; a.state = a.stumble > 0 ? 'stumble' : 'dance';
+    return a.stumble > 0 ? 0 : a.npcSpeed || 2.5;
   },
   pounce(a, dt, pl, d) {
     if (!aggroCheck(a, pl, d)) return idle(a, dt);
@@ -893,6 +940,8 @@ const AI = {
   ragna: (a, dt, pl, d) => boss(a, dt, pl, d, RAGNA),
   mandra: (a, dt, pl, d) => boss(a, dt, pl, d, MANDRA),
   chief: (a, dt, pl, d) => boss(a, dt, pl, d, CHIEF),
+  kyra: (a, dt, pl, d) => boss(a, dt, pl, d, KYRA),
+  drakos: (a, dt, pl, d) => boss(a, dt, pl, d, DRAKOS),
   kelados: (a, dt, pl, d) => { keladosPre(a); return boss(a, dt, pl, d, KELADOS); },
   pet: null
 };
@@ -2647,6 +2696,227 @@ const CHIEF = {
 on('great9', (it, z) => {
   if (z !== G.zone || NET.mode === 'guest') return;
   const a = G.actors.find((b) => b.kind === 'chief' && b.awake && !b.dead); if (!a) return;
+  for (const m of alive(a.calls)) { m.hpFloor = 0; kill(m, G.player); }
+  a.hpFloor = 0; a.dazed = 0; kill(a, G.player);
+});
+// ---------- Act X: the Lady of the Dance (docs/act10-contract.md §9) ----------
+// The first of the Good Ladies, on the Marble Floor. Her moves: the kerchief's Snap (close), the Whirl (she crosses a line
+// through the hero as wind: the Voice for 3 s; twice in her last phase), the Song (a cone: the Voice for 5 s), the Round
+// from her second phase (from the floor's middle eight gusts in turn, a clock's hand going round), her Maids. At 66% and
+// 33% a bowl of milk and honey at the rim is ready (world10 'kyraBowlReady'); given (a touch of 1.5 s) her maids leave and
+// she stops to it for 5 s, open to blows. Blows cannot take her under a twentieth of her life: there her own kerchief is
+// bare to the hand, and taken (world10 'kerchiefK') the dance is over and she listens (spare). After 25 s at the floor
+// she sways (a daze of 6 s every 12) so the touch can always be made.
+const kyraFloor = (a) => a.hp <= a.hpMax * 0.0501;
+const windOff = (m) => { if (!m || m.removed) return; puff(m.x, 1.0, m.z, 10, 0xf4ecd4, 1.4, 1.6, 1.0); m.hp = 0; m.dead = true; m.removed = true; if (m.avatar) R.scene.remove(m.avatar.group); };
+const KYRA = {
+  name: 'kyra', phases: [0.66, 0.33], wake: 14,
+  intro(a) {
+    emit('bossIntro', a); say('d.kyra');
+    Audio.sfx('wraithWail'); Audio.sfx('bossRoar', { vol: 0.3 }); shake(0.3);
+    a.avatar?.play('cast'); ring(a.x, a.z, 10, 0xfff0c0, 0.9);
+    a.hpFloor = a.hpMax * 0.05; a.floorT = 0; a.calls = []; a.bowls = 0;
+    a.mcd.whirl = 4; a.mcd.song = 7; a.mcd.round = 99; a.mcd.maids = 99;
+  },
+  onPhase(a, ph) {
+    say(ph === 1 ? 'd.kyra.p2' : 'd.kyra.p3'); ring(a.x, a.z, 9, 0xfff0c0, 0.8);
+    if (ph >= 1 && a.bowls < ph) { a.bowls = ph; emit('kyraBowlReady', ph); }
+    if (ph === 1) { a.mcd.round = 2; a.mcd.maids = 6; }
+  },
+  tick(a, dt) {
+    if (kyraFloor(a)) {
+      if (!a.floored) { a.floored = true; a.lockPhase = 2; say('d.kyra.floor'); emit('kyraFloor', a); tally(a, 'floor'); }
+      a.floorT += dt;
+      if (a.floorT > 25 && (a.swayT = (a.swayT || 0) - dt) <= 0) { a.swayT = 12; a.dazed = 6; a.move = null; killTele(a.tele); a.tele = null; a.avatar?.play('hit', 0.3); say('d.kyra.sway'); tally(a, 'sway'); }
+    }
+    return null;
+  },
+  moves: [
+    { id: 'maids', when: (a) => a.phase >= 1 && alive(a.calls).length < 2 && !kyraFloor(a), cd: 26, run(a) {
+      a.avatar?.play('cast', 1); Audio.sfx('wraithWail', { x: a.x, z: a.z, vol: 0.5 });
+      return { t: 0.9, fn() {
+        // (two maids, three for a party of three or more, at most four at once: on Hero and Nightmare their bolts
+        // outweighed her own blows)
+        const c = arena(a), n = heroes().length >= 3 ? 3 : 2; a.calls = alive(a.calls);
+        for (let k = 0; k < n && a.calls.length < 4; k++) {
+          const f = rimAt(c, arenaR(15) - 2.5, Math.random() * 6.28); if (!f) continue;
+          const m = spawnMonster('anemiki', f.x, f.z, { level: Math.max(1, a.level - 2) });
+          { const D = DIFFS[G.hero.diff] || DIFFS[1], kh = (D.bossHp ?? D.hp) / D.hp; m.hpMax *= kh; m.hp = m.hpMax; m.dmg *= D.bossDmg ?? 1; }
+          m.aggro = true; G.actors.push(m); a.calls.push(m); puff(f.x, 1.0, f.z, 8, 0xf4ecd4, 1, 1.2, 0.8);
+        }
+        tally(a, 'called');
+      }, after: 0.6 };
+    } },
+    { id: 'round', when: (a) => a.phase >= 1 && !kyraFloor(a), phaseCd: [99, 18, 15], run: (a) => kyraRound(a) },
+    { id: 'song', when: (a, d) => d < 11, cd: 12, run(a, pl) {
+      const rot = a.rot = angleTo(a.x, a.z, pl.x, pl.z);
+      a.tele = teleCone(a.x, a.z, rot, 11, 0.52, 1.1, 0xfff0c0); a.avatar?.play('cast', 0.9);
+      return { t: 1.1, noFace: true, fn() {
+        Audio.sfx('wraithWail', { x: a.x, z: a.z, vol: 0.6 });
+        for (let i = 0; i < 22; i++) { const g = rot + rand.range(-0.5, 0.5), u = rand.range(1, 11); puff(a.x + Math.sin(g) * u, 1.2, a.z + Math.cos(g) * u, 1, 0xf4ecd4, 0.9, 1.2, 0.9); }
+        for (const p of heroes()) if (!p.dead && inCone(a.x, a.z, rot, 11, 0.52, p)) hitHero(a, p, 0.8, { target: p, mute: 5 });
+        tally(a, 'song');
+      }, after: 0.6 };
+    } },
+    { id: 'whirl', when: (a, d) => d > 3 && d < 17, phaseCd: [9, 8, 7], run: (a, pl) => kyraWhirl(a, pl, a.phase >= 2 ? 1 : 0) },
+    { id: 'snap', basic: true, when: (a, d) => d < 4.4, cd: 1.5, run(a, pl) {
+      a.rot = angleTo(a.x, a.z, pl.x, pl.z);
+      a.tele = teleCone(a.x, a.z, a.rot, 4.2, 0.85, 0.55, 0xfff0c0);
+      a.avatar?.play('slash1', 1, { hitIn: 0.55 });
+      return { t: 0.55, fn() { Audio.sfx('swingHeavy', { x: a.x, z: a.z, vol: 0.5 }); if (meleeLands(a, pl, 4.2, 0.9)) hitHero(a, pl, 1.05, { push: 3 }); }, after: 0.45 };
+    } }
+  ]
+};
+// the Whirl: a line through the hero (the farthest of a party), told 0.9 s; she crosses it as wind and stands at its end,
+// which is kept on the floor. Whoever is on the line: the blow, the Voice for 3 s, thrown aside
+function kyraWhirl(a, pl, more) {
+  const tg = (NET.mode === 'host' ? heroes().filter((p) => !p.dead).sort((p, q) => Math.hypot(q.x - a.x, q.z - a.z) - Math.hypot(p.x - a.x, p.z - a.z))[0] : null) || pl;
+  const rot = angleTo(a.x, a.z, tg.x, tg.z), c = arena(a), RR = arenaR(15) - 1.6;
+  let len = Math.min(16, Math.hypot(tg.x - a.x, tg.z - a.z) + 5);
+  while (len > 3 && Math.hypot(a.x + Math.sin(rot) * len - c.x, a.z + Math.cos(rot) * len - c.z) > RR) len -= 0.5;
+  const f = G.zone.map.nearestFloor(a.x + Math.sin(rot) * len, a.z + Math.cos(rot) * len, 2) || { x: a.x, z: a.z }, L = Math.max(2, Math.hypot(f.x - a.x, f.z - a.z)), x0 = a.x, z0 = a.z;
+  a.rot = rot; a.tele = teleLine(x0, z0, rot, L, 3, 0.9, 0xfff0c0); a.avatar?.play('cast', 1.1);
+  return { t: 0.9, noFace: true, fn() {
+    Audio.sfx('whirlwind', { x: x0, z: z0 });
+    for (let u = 0; u < L; u += 1.2) puff(x0 + Math.sin(rot) * u, 1.0, z0 + Math.cos(rot) * u, 2, 0xf4ecd4, 1.0, 1.2, 0.7);
+    for (const p of heroes()) if (!p.dead && inLine(x0, z0, rot, L, 3, p)) hitHero(a, p, 1.25, { target: p, mute: 3, push: 4, kx: Math.cos(rot), kz: -Math.sin(rot) });
+    a.x = f.x; a.z = f.z; tally(a, 'whirl');
+  }, after: 0.5, chain: more > 0, chainFn: (b, p2) => kyraWhirl(b, p2, more - 1) };
+}
+// the Round: she goes to the floor's middle as wind, and eight gusts go round it in turn like a clock's hand: each a cone
+// of 45 degrees told a second, the next told 0.45 s after it. Run ahead of the hand, or stand where it has passed
+function kyraRound(a) {
+  const c = arena(a), f = G.zone.map.nearestFloor(c.x, c.z, 2) || c;
+  a.lx = a.x; a.lz = a.z; a.leapTo = { x: f.x, z: f.z }; a.avatar?.play('cast', 0.8);
+  puff(a.x, 1, a.z, 10, 0xf4ecd4, 1.2, 1.4, 0.8); Audio.sfx('whirlwind', { x: a.x, z: a.z, vol: 0.5 });
+  return { t: 0.7, leap: true, noFace: true, fn() { a.x = f.x; a.z = f.z; }, after: 0.15, chain: true, chainFn: (b) => kyraHand(b, Math.random() * 6.28, Math.random() < 0.5 ? 1 : -1, 0) };
+}
+function kyraHand(a, a0, dir, i) {
+  const RR = arenaR(15) - 0.6, ang = a0 + dir * i * (Math.PI / 4), arc = Math.PI / 8 + 0.03, z0 = G.zone, x = a.x, z = a.z;
+  const tl = teleCone(x, z, ang, RR, arc, 1.0, 0xfff0c0);
+  a.rot = ang; if (i === 0) a.avatar?.play('spin', 1);
+  later(1.0, () => {
+    killTele(tl);
+    if (G.zone !== z0 || a.dead || a.dazed > 0) return;
+    Audio.sfx('whirlwind', { x, z, vol: 0.35 });
+    for (let k = 0; k < 6; k++) { const g = ang + rand.range(-arc, arc), u = rand.range(2, RR); puff(x + Math.sin(g) * u, 0.9, z + Math.cos(g) * u, 1, 0xf4ecd4, 0.9, 1.1, 0.7); }
+    for (const p of heroes()) if (!p.dead && inCone(x, z, ang, RR, arc, p)) hitHero(a, p, 1.3, { target: p, push: 5, kx: p.x - x, kz: p.z - z });
+  });
+  return { t: 0.45, noFace: true, fn() { if (i === 0) tally(a, 'round'); }, after: i >= 7 ? 1.2 : 0, chain: i < 7, chainFn: (b) => kyraHand(b, a0, dir, i + 1) };
+}
+// a bowl of milk and honey given at the rim (world10 'bowl10'): her maids go to it and are gone; she stops 5 s
+on('kyraBowl', () => {
+  if (NET.mode === 'guest') return;
+  const a = G.actors.find((b) => b.kind === 'kyra' && b.awake && !b.dead); if (!a) return;
+  for (const m of alive(a.calls)) windOff(m);
+  a.calls = [];
+  a.dazed = Math.max(a.dazed || 0, 5); a.dmgTaken = 1.5; a.move = null; a.dash = null; killTele(a.tele); a.tele = null;
+  a.avatar?.play('hit', 0.6, { loop: true }); say('d.kyra.bowl'); tally(a, 'bowl');
+});
+// her kerchief taken by hand at her floor: the dance is over
+on('kerchiefK', (it, z) => {
+  if (z !== G.zone || NET.mode === 'guest') return;
+  const a = G.actors.find((b) => b.kind === 'kyra' && b.awake && !b.dead); if (!a) return;
+  for (const m of alive(a.calls)) windOff(m);
+  a.hpFloor = 0; a.dazed = 0; if (!a.echo) say('d.kyra.rest'); kill(a, G.player);
+});
+
+// ---------- Act X: the Drakos of the Head Spring (docs/act10-contract.md §10) ----------
+// As in the tales: strong, vain, slow of wit. His moves: the Club (close), the Boulder (one, two, three by phase, lobbed
+// onto where the heroes stand), the Stomp (a circle round him), the Roar from his second phase (a cone that throws her
+// back), his Hounds in the last. At 66% he boasts of squeezing water from a stone, and the cheese is ready at the rim; at
+// 33% of throwing a stone out of sight, and the lark is ready (world10 'drakosBoastReady'): answered (a touch of 1.5 s),
+// he gapes for 5 s, open to blows. Blows cannot take him under a twentieth: there the Great Dam's stone is bare to the
+// hand, and opened (world10 'great10') the spring runs and he sits down in it (spare). After 25 s at the floor he sits
+// heavily (a daze of 6 s every 12).
+const drakosFloor = (a) => a.hp <= a.hpMax * 0.0501;
+const DRAKOS = {
+  name: 'drakos', phases: [0.66, 0.33], wake: 15,
+  intro(a) {
+    emit('bossIntro', a); say('d.drakos');
+    Audio.sfx('trollRoar'); Audio.sfx('bossRoar', { vol: 0.6 }); shake(0.5);
+    a.avatar?.play('warcry'); ring(a.x, a.z, 11, 0xfff0c0, 0.9);
+    a.hpFloor = a.hpMax * 0.05; a.floorT = 0; a.calls = []; a.boasts = 0;
+    a.mcd.boulder = 3; a.mcd.stomp = 6; a.mcd.roar = 99; a.mcd.hounds = 99;
+  },
+  onPhase(a, ph) {
+    say(ph === 1 ? 'd.drakos.p2' : 'd.drakos.p3'); ring(a.x, a.z, 9, 0xfff0c0, 0.8);
+    if (ph >= 1 && a.boasts < ph) { a.boasts = ph; emit('drakosBoastReady', ph); }
+    if (ph === 1) a.mcd.roar = 3;
+    if (ph === 2) a.mcd.hounds = 5;
+  },
+  tick(a, dt) {
+    if (drakosFloor(a)) {
+      if (!a.floored) { a.floored = true; a.lockPhase = 2; say('d.drakos.floor'); emit('drakosFloor', a); tally(a, 'floor'); }
+      a.floorT += dt;
+      if (a.floorT > 25 && (a.sitT = (a.sitT || 0) - dt) <= 0) { a.sitT = 12; a.dazed = 6; a.move = null; killTele(a.tele); a.tele = null; a.avatar?.play('hit', 0.3); say('d.drakos.sit'); tally(a, 'sit'); }
+    }
+    return null;
+  },
+  moves: [
+    { id: 'hounds', when: (a) => a.phase >= 2 && alive(a.calls).length < 2 && !drakosFloor(a), cd: 24, run(a) {
+      a.avatar?.play('warcry', 1); Audio.sfx('trollRoar', { x: a.x, z: a.z, vol: 0.6 });
+      return { t: 0.9, fn() {
+        const c = arena(a); a.calls = alive(a.calls);
+        for (let k = 0; k < 2 && a.calls.length < 3; k++) {
+          const f = rimAt(c, arenaR(15) - 2, Math.PI + rand.range(-1.2, 1.2)); if (!f) continue;
+          const m = spawnMonster('drakoskylo', f.x, f.z, { level: Math.max(1, a.level - 2) });
+          { const D = DIFFS[G.hero.diff] || DIFFS[1], kh = (D.bossHp ?? D.hp) / D.hp; m.hpMax *= kh; m.hp = m.hpMax; m.dmg *= D.bossDmg ?? 1; }
+          m.aggro = true; G.actors.push(m); a.calls.push(m); puff(f.x, 0.4, f.z, 8, 0xb0a48c, 1, 1, 0.8);
+        }
+        tally(a, 'called');
+      }, after: 0.6 };
+    } },
+    { id: 'roar', when: (a, d) => a.phase >= 1 && d < 12 && !drakosFloor(a), phaseCd: [99, 16, 14], run(a, pl) {
+      const rot = a.rot = angleTo(a.x, a.z, pl.x, pl.z);
+      a.tele = teleCone(a.x, a.z, rot, 12, 0.6, 1.0, 0xffb070); a.avatar?.play('warcry', 1.2);
+      return { t: 1.0, noFace: true, fn() {
+        Audio.sfx('trollRoar', { x: a.x, z: a.z }); shake(0.4);
+        for (let i = 0; i < 18; i++) { const g = rot + rand.range(-0.6, 0.6), u = rand.range(1, 12); puff(a.x + Math.sin(g) * u, 0.8, a.z + Math.cos(g) * u, 1, 0xc8bca4, 0.9, 1.2, 0.8); }
+        for (const p of heroes()) if (!p.dead && inCone(a.x, a.z, rot, 12, 0.6, p)) hitHero(a, p, 0.7, { target: p, push: 9 });
+        tally(a, 'roar');
+      }, after: 0.6 };
+    } },
+    { id: 'stomp', when: (a, d) => d < 9, cd: 11, run(a) {
+      a.tele = teleCircle(a.x, a.z, 6.5, 1.0, 0xffb070); a.avatar?.play('slam', 1);
+      return { t: 1.0, noFace: true, fn() {
+        explosion(a.x, a.z, 6.5, 0xc8bca4, { smoke: 0x9a8e78, shake: 0.55 }); Audio.sfx('slam', { x: a.x, z: a.z });
+        for (const p of heroes()) if (!p.dead && Math.hypot(p.x - a.x, p.z - a.z) < 6.5 + (p.radius || 0.5) * 0.5) hitHero(a, p, 1.35, { target: p, push: 7 });
+        tally(a, 'stomp');
+      }, after: 0.7 };
+    } },
+    { id: 'boulder', when: (a, d) => d > 4, phaseCd: [7, 6, 5], run(a, pl) {
+      a.avatar?.play('attack2', 1); Audio.sfx('trollRoar', { x: a.x, z: a.z, vol: 0.4 });
+      const live = heroes().filter((p) => !p.dead), n = a.phase + 1;
+      const pts = []; for (let i = 0; i < n; i++) { const tg = NET.mode === 'host' ? live[Math.floor(Math.random() * live.length)] || pl : pl; pts.push(i === 0 ? { x: tg.x, z: tg.z } : { x: tg.x + rand.range(-4.5, 4.5), z: tg.z + rand.range(-4.5, 4.5) }); }
+      for (const q of pts) { teleCircle(q.x, q.z, 3.2, 1.3, 0xffb070); emit('boulderFly', a.x, a.z, q.x, q.z, 1.3); }
+      return { t: 1.3, fn() {
+        for (const q of pts) {
+          explosion(q.x, q.z, 3.2, 0xc8bca4, { smoke: 0x9a8e78, shake: 0.35 }); Audio.sfx('slam', { x: q.x, z: q.z, vol: 0.8 });
+          for (const p of heroes()) if (!p.dead && Math.hypot(p.x - q.x, p.z - q.z) < 3.2 + (p.radius || 0.5) * 0.5) hitHero(a, p, 1.2, { target: p });
+        }
+        tally(a, 'boulder');
+      }, after: 0.5 };
+    } },
+    { id: 'club', basic: true, when: (a, d) => d < 5, cd: 1.7, run(a, pl) {
+      a.rot = angleTo(a.x, a.z, pl.x, pl.z);
+      a.tele = teleCone(a.x, a.z, a.rot, 4.8, 0.9, 0.65, 0xffb070);
+      a.avatar?.play('attack', 1, { hitIn: 0.65 });
+      return { t: 0.65, fn() { Audio.sfx('swingHeavy', { x: a.x, z: a.z }); if (meleeLands(a, pl, 4.8, 0.95)) hitHero(a, pl, 1.1, { push: 4 }); }, after: 0.5 };
+    } }
+  ]
+};
+// a boast answered at its stone (world10 'boast10'): he gapes for 5 s, open to blows
+on('drakosBoast', (k) => {
+  if (NET.mode === 'guest') return;
+  const a = G.actors.find((b) => b.kind === 'drakos' && b.awake && !b.dead); if (!a) return;
+  a.dazed = Math.max(a.dazed || 0, 5); a.dmgTaken = 1.5; a.move = null; a.dash = null; killTele(a.tele); a.tele = null;
+  a.avatar?.play('hit', 0.6, { loop: true }); if (!a.echo) say(k === 1 ? 'd.drakos.cheese' : 'd.drakos.lark'); tally(a, 'gape');
+});
+// the Great Dam opened by hand at his floor: the spring runs, his hounds are off, and he sits down in the water
+on('great10', (it, z) => {
+  if (z !== G.zone || NET.mode === 'guest') return;
+  const a = G.actors.find((b) => b.kind === 'drakos' && b.awake && !b.dead); if (!a) return;
   for (const m of alive(a.calls)) { m.hpFloor = 0; kill(m, G.player); }
   a.hpFloor = 0; a.dazed = 0; kill(a, G.player);
 });

@@ -1202,6 +1202,20 @@ export const ACT8 = new Set(['tinder', 'vigil']);
 // rime's snow, trodden snow on the road, ice where the wind has scoured it, the sea-cliff's night rock). 'hollow', the
 // Hollow under the roots: the code-made gravel and crag read as warm earth and root-brown rock, boot mud between.
 export const ACT9 = new Set(['ridge', 'hollow']);
+// Act X (docs/act10-contract.md §3-4): full daylight, high summer, on Act VII's code-made layers. 'floors', the Threshing
+// Floors: A the meadow read as wheat-gold stubble (brighter than the Tindergrass's autumn straw), B the gravel as dry
+// earth, P the road's pale dust, W the crag. 'gully', the Drakos's Water: A the gravel as pale river stones, B the meadow
+// as dry summer grass, the crag as sunlit limestone. No water slot: the bed's water is build10's own
+export const ACT10 = new Set(['floors', 'gully']);
+function ground10(type) {
+  const co = { mobile: R.mobile };
+  const meadow = codeLayer('meadow', co) || lay4('leaves'), own = meadow === 'melt/meadow';
+  const gravel = codeLayer('gravel', co) || lay4('mud', 'leaves'), W = codeLayer('crag', co) || lay4('wall');
+  if (type === 'gully') return { A: gravel, B: meadow, P: lay4('trail', 'mud', 'leaves'), W: W || undefined, s: [2.4, 2.8, 2.6], r: [0.9, 0.95, 0.9], ns: 1.0, tint: 0xcfcabc, dual: [1, 0], ws: 5.2,
+    hueA: [1.42, 1.36, 1.22], hueB: own ? [1.5, 1.3, 0.72] : [1.3, 1.25, 0.5], hueP: [2.4, 2.2, 1.85] };
+  return { A: meadow, B: gravel, P: lay4('trail', 'mud', 'leaves'), W: W || undefined, s: [2.6, 2.3, 2.6], r: [0.95, 0.9, 0.9], ns: 1.0, tint: own ? 0xcfcbbf : 0xb4b4a6, dual: [1, 0], ws: 5.2,
+    hueA: own ? [2.2, 1.32, 0.82] : [1.6, 1.3, 0.52], hueB: [1.3, 1.1, 0.8], hueP: [2.6, 2.35, 1.9], sat: 0.86 };
+}
 function ground9(type) {
   if (type === 'ridge') {
     const A = lay4('rime/snow', 'snow', 'leaves'), own = A === 'rime/snow', snowy = own || A === 'snow';
@@ -1358,7 +1372,7 @@ function buildGround(L, group) {
       tB[kk] = s / sw;
     }
   }
-  const day7 = ACT7.has(L.type) || ACT8.has(L.type);
+  const day7 = ACT7.has(L.type) || ACT8.has(L.type) || ACT10.has(L.type), act10 = ACT10.has(L.type);
   // (a level that is not Act VII's: the code-made layers' GPU copies go, gfx/env.js)
   if (!day7 && !ACT9.has(L.type)) freeCodeLayers();
   for (let i = 0; i < n; i++) {
@@ -1461,7 +1475,9 @@ function buildGround(L, group) {
         // (and gravel in the water's beds and a cell up its banks, the brooks', the Race's, the fords': slot B)
         if (day7 && L.pocket) { let wt = 0; for (let dz = -2; dz <= 1; dz++) for (let dx = -2; dx <= 1; dx++) { const c = cellAt(vx + dx, vz + dz); if (c >= 0 && L.pocket[c]) wt++; } if (wt) wb = Math.max(wb, clamp(wt / 16 * 3.2 + (nz - 0.5) * 0.9, 0, 1)); }
       }
-      if (hole) k *= 0.42;
+      // (Act X: a dry stream bed in daylight is pale stones a little in shadow, not a pit; its banks take the B layer)
+      if (hole) k *= act10 ? 0.84 : 0.42;
+      if (act10 && L.low) { let lw = 0; for (let dz = -2; dz <= 1; dz++) for (let dx = -2; dx <= 1; dx++) { const c = cellAt(vx + dx, vz + dz); if (c >= 0 && L.low[c]) lw++; } if (lw) wb = L.type === 'gully' ? Math.min(wb, 0.15) : Math.max(wb, clamp(lw / 16 * 3.2 + (nz - 0.5) * 0.9, 0, 1)); }
     } else if (halls) {
       // dressed slabs in the halls, herringbone paving on the king's road, raw rock in the mines; lava sits in cut channels
       let walls = 0;
@@ -1535,7 +1551,7 @@ function buildGround(L, group) {
     for (let c = 0; c < w * h; c++) if (!(far && (L.ice[c] || L.sea?.[c] || pit(c) || sealedF(c)))) for (let k = 0; k < 6; k++) keep.push(ix[c * 6 + k]);
     geo.setIndex(keep);
   }
-  const cfg = GROUND[L.type] || (ACT7.has(L.type) ? ground7(L.type, L.mode) : ACT8.has(L.type) ? ground8(L.type) : ACT9.has(L.type) ? ground9(L.type) : act5 ? ground5(L.type) : act6 ? ground6(L.type) : act4 ? ground4(L.type) : GROUND.forest);
+  const cfg = GROUND[L.type] || (ACT7.has(L.type) ? ground7(L.type, L.mode) : ACT8.has(L.type) ? ground8(L.type) : ACT9.has(L.type) ? ground9(L.type) : ACT10.has(L.type) ? ground10(L.type) : act5 ? ground5(L.type) : act6 ? ground6(L.type) : act4 ? ground4(L.type) : GROUND.forest);
   if (act5) cfg.frozen = L.mode === 'frozen';
   // (Act V: the ice windows' centres, the corner each 2 x 2 window's cells share: the ground cuts the round hole, G_WIN)
   if (act5 && L.window) { const wins = []; for (let z = 0; z < h - 1; z++) for (let x = 0; x < w - 1; x++) if (L.window[z * w + x] && L.window[z * w + x + 1] && L.window[(z + 1) * w + x] && L.window[(z + 1) * w + x + 1] && !(x > 0 && L.window[z * w + x - 1]) && !(z > 0 && L.window[(z - 1) * w + x])) wins.push(x + 1, z + 1); cfg.wins = wins.slice(0, 16); }

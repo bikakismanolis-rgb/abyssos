@@ -35,6 +35,7 @@ const CAST = {
   // Act VIII: Aithon on the elk
   aithon: ['elk', 1]
 };
+// (Act X's kinds name the shipped bodies by their own keys: spider, warg, troll, deepworm, skua, emberTick)
 
 export const CREATURES = { tpl: {}, ready: false };
 // each act's creatures load with its zones (Act I's at start-up); no argument loads every creature (the debug views)
@@ -52,7 +53,10 @@ const ACT_FILES = {
   // golem, the Snow-worm, the Choughs on the skua (the rest stand on boot bodies: wolf, goblin, troll, spider)
   act7: ['bear', 'golem', 'worm', 'skua'],
   // Act VIII: Aithon stands on the elk (the Order's people are a people set, not creatures)
-  act8: ['elk']
+  act8: ['elk'],
+  // Act X: the Locusts on the tick, the Crows on the skua, the Adders on the deep worm (the Drakos and his sons stand on
+  // Act I's troll, always loaded; the Field Spiders and the Ogre-hounds on boot bodies; the Good Ladies are the people set's)
+  act10: ['embertick', 'skua', 'worm']
 };
 const loads = {};
 function loadFile(n) {

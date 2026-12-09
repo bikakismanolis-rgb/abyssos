@@ -43,6 +43,7 @@ import { vaultAt, vaultLine, vaultRing, flues, fireFlue, loud } from '../game/fo
 import { inLane } from '../world/gen7.js';
 // Act VII (docs/act7-contract.md, Co-op, protocol 6)
 import { act7Presence, thawK, act8Presence, hall8, act9Presence } from '../game/world.js';
+import { act10Presence, guest10, snap10 } from '../game/world10.js';
 import { setThaw } from '../world/build.js';
 import { setSunT } from '../game/sun7.js';
 import { firesSync } from '../game/fires7.js';
@@ -603,7 +604,7 @@ function hostTick(dt) {
 }
 function worldOf() {
   const h = G.hero;
-  return { flags: h.flags, quest: h.quest, diff: h.diff, wps: h.wps, a: [h.act1, h.act2, h.act3, h.act4, h.act5, h.act6 ?? -1, h.act7 ?? -1, h.act8 ?? -1, h.act9 ?? -1], gb: h.gateBest | 0, gate: G.gate ? { tier: G.gate.tier } : null, clips: [...S.clips] };
+  return { flags: h.flags, quest: h.quest, diff: h.diff, wps: h.wps, a: [h.act1, h.act2, h.act3, h.act4, h.act5, h.act6 ?? -1, h.act7 ?? -1, h.act8 ?? -1, h.act9 ?? -1, h.act10 ?? -1], gb: h.gateBest | 0, gate: G.gate ? { tier: G.gate.tier } : null, clips: [...S.clips] };
 }
 function worldKey() { const h = G.hero, f = JSON.stringify(h.flags); return f.length + ':' + h.quest + ':' + h.diff + ':' + hashStr(f); }
 function hashStr(s) { let x = 0; for (let i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) | 0; return x; }
@@ -669,6 +670,9 @@ function sendSnap() {
     if (fl) fl.forEach((f, i) => { if (f.kind !== 'burn' || i > 30) return; if (f.armed) ar |= 1 << i; if (f.st !== 'idle') fa |= 1 << i; });
     o.c8 = [ar, fa, z.act8.shut | 0, z.act8.flame && !z.act8.flame.used && !z.act8.flame.morning ? 1 : 0];
   }
+  // (Act X, protocol 12: the zone's clock, the dance stumbled, the bowls and boasts ready, the Lady's kerchief and the
+  // Great Dam bare, each dance's turn: world10 snap10)
+  if (z.act10) o.c10 = snap10(z);
   // the fires on the ice, lit by a touch or put out by the dark: the cairns, the open holes' lamps (bits)
   if (z.act5 && z.id === 'farlight') o.l = [bits(z.act5.cairns, (it) => it.i), bits(z.act5.lamps, (it) => it.hole * 4 + it.i)];
   // (Act VI: the Hearth's stones lit and webbed, its dark and the Flare; the Mere's wreck lanterns lit)
@@ -884,6 +888,9 @@ function guestEvent(P, e) {
     P.useT = now();
     // (Act VIII: a guest's finished touch on a hall's fire or on the Flame is the deed itself here, not the host hero's touch)
     if (kind === 'bank8' || kind === 'flame8') { if (it.used) return reject('use'); if (it.morning) it.use(); else emit(kind, it, G.zone); }
+    // (Act X: the deed itself here: a dance's kerchief, a wayside stone's bowl, a dam, the Lady's bowls and kerchief, the
+    // Drakos's boasts, the Great Dam)
+    else if (USE10.has(kind)) { if (it.used) return reject('use'); emit(kind, it, G.zone); }
     else if (!useDone(it)) { if (!USE7.has(kind) || typeof it.use !== 'function') return reject('use'); it.use(); }
     S.stats.uses = (S.stats.uses || 0) + 1;
   } else if (type === 'rv') {
@@ -978,7 +985,7 @@ function guestTick(dt) {
   guestPresence();
 }
 // the host's world on this page: G.hero becomes a view of the guest's own record with the host's story laid over it
-const WORLD = new Set(['flags', 'quest', 'diff', 'wps', 'act1', 'act2', 'act3', 'act4', 'act5', 'act6', 'act7', 'act8', 'act9', 'gateBest', 'seeds']);
+const WORLD = new Set(['flags', 'quest', 'diff', 'wps', 'act1', 'act2', 'act3', 'act4', 'act5', 'act6', 'act7', 'act8', 'act9', 'gateBest', 'seeds', 'act10']);
 // (the flags that are the hero's own, not the story's: a later skill seen in the panel, the hint given once; read and
 // written in the guest's own record)
 const OWN_FLAG = /^(seen_|tickHint$)/;
@@ -1007,7 +1014,7 @@ function onWorld(w) {
   // (the blessings' multipliers stay the guest's own: Unbound, Remembered)
   const flags = Object.assign({}, w.flags, { unbound: own.unbound, remembered: own.remembered, lostAll: own.lostAll });
   const act = (v) => num(v, -1, DIFFS.length - 1, -1) | 0;
-  const W = { flags, quest: num(w.quest, 0, 99), diff: clamp(w.diff | 0, 0, DIFFS.length - 1), wps: Array.isArray(w.wps) ? w.wps.filter((z) => typeof z === 'string' && z.length < 24).slice(0, 40) : ['town'], act1: act(a[0]), act2: act(a[1]), act3: act(a[2]), act4: act(a[3]), act5: act(a[4]), act6: act(a[5]), act7: act(a[6]), act8: act(a[7]), act9: act(a[8]), gateBest: num(w.gb, 0, 999) | 0, seeds: {} };
+  const W = { flags, quest: num(w.quest, 0, 99), diff: clamp(w.diff | 0, 0, DIFFS.length - 1), wps: Array.isArray(w.wps) ? w.wps.filter((z) => typeof z === 'string' && z.length < 24).slice(0, 40) : ['town'], act1: act(a[0]), act2: act(a[1]), act3: act(a[2]), act4: act(a[3]), act5: act(a[4]), act6: act(a[5]), act7: act(a[6]), act8: act(a[7]), act9: act(a[8]), act10: act(a[9]), gateBest: num(w.gb, 0, 999) | 0, seeds: {} };
   const key = JSON.stringify(W);
   if (key === S.wkey) return;
   const first = !S.world;
@@ -1028,7 +1035,7 @@ function presenceAgain(z) {
     const sk = z.id === 'coast' && G.hero.flags.towerDown && z.L.spots.skerry;
     if (sk && sk.cells.some(([x, zz]) => z.map.walkable(x + 0.5, zz + 0.5))) skerryClose(z, sk);
     const act = ZONES[z.id]?.act;
-    if (act === 9) act9Presence(z); else if (act === 8) act8Presence(z); else if (act === 7) { act7Presence(z); firesSync(z); if (z.id === 'thaw') setThaw(thawK()); } else if (act === 6) act6Presence(z); else if (act === 5) act5Presence(z); else if (act === 4) act4Presence(z); else if (act === 3) act3Presence(z); else if (z.id === 'town') townFires(z);
+    if (act === 10) act10Presence(z); else if (act === 9) act9Presence(z); else if (act === 8) act8Presence(z); else if (act === 7) { act7Presence(z); firesSync(z); if (z.id === 'thaw') setThaw(thawK()); } else if (act === 6) act6Presence(z); else if (act === 5) act5Presence(z); else if (act === 4) act4Presence(z); else if (act === 3) act3Presence(z); else if (z.id === 'town') townFires(z);
   } catch (e) { console.error(e); }
 }
 async function guestEnter(Z) {
@@ -1128,6 +1135,7 @@ function onSnap(o) {
   if (Array.isArray(o.l6)) lit6(o.l6);
   if (Array.isArray(o.c7) && G.zone?.act7) chutes7(o.c7);
   if (Array.isArray(o.c8) && G.zone?.act8) lanes8(o.c8);
+  if (Array.isArray(o.c10) && G.zone?.act10) guest10(G.zone, o.c10);
   if (Array.isArray(o.n) && G.zone?.act6) namesFromHost(num(o.n[0], 0, 600) / 10, o.n[1] | 0);
   // the monsters
   if (Array.isArray(o.a)) for (const e of o.a) if (Array.isArray(e)) puppetEntry(e);
@@ -1565,7 +1573,8 @@ function reviveTick(dt) {
 // a guest's interactables: its own chests, shrines and stash; the shops; nothing that moves the host's story
 const GUEST_OK = new Set(['chest', 'shrine', 'stash', 'callFire']);
 // (the fights' lamps and bells, and Act V's cairns and hole lamps: the guest's own touch, done on the host's world, 'u')
-const USE_U = new Set(['hearthStone', 'wreckLantern', 'shipBell', 'cairn', 'holeLamp', 'weir7', 'winch7', 'lever7', 'lookHearth', 'hearth8', 'bank8', 'flame8']);
+const USE_U = new Set(['hearthStone', 'wreckLantern', 'shipBell', 'cairn', 'holeLamp', 'weir7', 'winch7', 'lever7', 'lookHearth', 'hearth8', 'bank8', 'flame8', 'kerchief10', 'stone10', 'dam10', 'bowl10', 'boast10', 'kerchiefK', 'great10']);
+const USE10 = new Set(['kerchief10', 'stone10', 'dam10', 'bowl10', 'boast10', 'kerchiefK', 'great10']);
 // (Act VII's: the guest's touch done here by the thing's own use, which raises the story's event on the host)
 const USE7 = new Set(['weir7', 'winch7', 'lever7', 'lookHearth', 'hearth8']);
 NET.h.canUse = (it) => {

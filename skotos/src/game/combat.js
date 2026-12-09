@@ -75,6 +75,8 @@ export function damage(src, target, amount, o = {}) {
   // a keeper's statue in Karthax's cage: only his own hammer breaks it (ai.js)
   if (target.keeper) { if (!o.dot && !(target.immT > 0)) { target.immT = 0.6; number(target.x, 3, target.z, tx('hud.cage', 'Μόνο η φωτιά που τα έφτιαξε', 'Only the fire that made them'), 'text', '#ffb070'); } return 0; }
   const fromHero = src && (src.hero || src.team === 'hero');
+  // Act X: the Leader of a dance takes no harm from one who stands off her floor: the wind takes the blow (world10 dances)
+  if (target.floor10 && fromHero) { const f = target.floor10; if (Math.hypot((src.x ?? f.x) - f.x, (src.z ?? f.z) - f.z) > f.r + 0.5) { if (!o.dot && !(target.immT > 0)) { target.immT = 1.0; number(target.x, 2.4, target.z, t('hud.immune'), 'text', '#fff0c0'); emit('dance10Out', target); } return 0; } }
   // (a guest's blow on the host comes with its crit and its own bonuses already in: o.net)
   const own = fromHero && !src.remote && !o.net;
   let crit = !!(o.net && o.crit);
@@ -87,6 +89,8 @@ export function damage(src, target, amount, o = {}) {
     if (!o.dot && !o.quiet && o.crit !== false && s.legs.has('vigilRing')) { const p = G.player; if (p.strikeT === G.time) rested = !!p.restedHit; else { rested = G.time - (p.strikeT ?? -Infinity) >= 4; p.strikeT = G.time; p.restedHit = rested; } }
     if (o.crit ?? (!o.dot && (rested || heroCrit()))) { crit = true; amount *= 1 + s.critD / 100; }
     if (target.elite || target.boss) { amount *= 1 + s.eliteDmg / 100; if (s.legs.has('kingslayer')) amount *= 1.3; }
+    // the Lady's Kerchief (Act X): +20% for 2 s after a dodge (skills.js dodge sets buffs.kerch)
+    if (!o.dot && G.player.buffs.kerch > 0) amount *= 1.2;
     // Einar's Lantern: the Skotos's creatures it strikes stand in the light for 2 s (Revealed: nothing more on what is worse off)
     if (s.legs.has('einarLantern') && !o.dot && target.def.unlit) addVuln(target, 'revealed', 2, { quiet: true });
     // the Names: all seven that change a blow, in one product (the foe is known here, not in heroHit)
@@ -195,6 +199,8 @@ function hurtHero(src, amount, o) {
   if (s.legs.has('stoneborn') && p.hp < p.hpMax * 0.5) amount *= 0.8;
   // Blacksoles: fire on the ground (a blow that carries a burn) a third less, nearly
   if (o.burn > 0 && s.legs.has('blacksoles')) amount *= 0.7;
+  // the Water-keeper's Tally (Act X): a boss's blow takes 8% less
+  if (src?.boss && s.legs.has('tallyStick')) amount *= 0.92;
   // Seen by the dead (a Lampless alarm, Ivar's lantern): +15%
   if (p.buffs.seen > 0) amount *= 1.15;
   // Act VI: no boss blow takes more than 11% of her life at once (the act's rule, no blow over 12% of max life: the
@@ -223,6 +229,8 @@ function hurtHero(src, amount, o) {
     if (o.push && src) { const dx = o.kx ?? p.x - src.x, dz = o.kz ?? p.z - src.z, l = Math.hypot(dx, dz) || 1; p.kx += (dx / l) * o.push; p.kz += (dz / l) * o.push; }
     if (o.interrupt && p.act && (p.act.name === 'whirl' || p.act.name === 'beam' || p.act.name === 'portal')) { p.act = null; p.avatar.anim.stop?.(0.15); }
     if (o.seen) seeHero(o.seen);
+    // Act X: a blow that takes the Voice (a Wind-maid's Song, the Lady's Song and Whirl): world10 mute10
+    if (o.mute > 0) emit('muteHit', o.mute);
   }
   if (p.hp <= 0) { p.hp = 0; emit('heroDeath'); }
   return amount;
@@ -556,6 +564,8 @@ export function kill(a, src, o = {}) {
   act4Death(a, def);
   if (o.drown) { /* under the water: nothing left on top */ }
   // a Skua: a burst of feathers drifting down, dark brown and its white wing-flash
+  // Act X: a Good Lady turns to wind: pale dust, no mark on the ground (ai.js dying takes her body up and away)
+  else if (def.wind) { puff(a.x, 1.0 * (a.scale || 1), a.z, 12, 0xf4ecd4, 1.6, 1.6, 1.0); glowBurst(a.x, 1.3, a.z, 0xfff4d0, 12, 2, 0.25, 0.5); }
   else if (def.feathers) for (let i = 0; i < 16; i++) P({ add: false, x: a.x + rand.range(-0.3, 0.3), y: Math.max(0.6, a.y || 0) + rand.range(-0.2, 0.3), z: a.z + rand.range(-0.3, 0.3), vx: rand.range(-1.6, 1.6), vy: rand.range(0.2, 1.6), vz: rand.range(-1.6, 1.6), life: rand.range(1.2, 2.2), size: rand.range(0.07, 0.12), size1: 0.06, color: i % 4 ? 0x4a3a2c : 0xe8e4dc, alpha: 1, alpha1: 0.6, grav: 1.2, drag: 2.2 });
   else if (def.flesh === 'flesh' || def.flesh === 'ash' || def.flesh === 'magma') decal(a.x, a.z, 'blood', 1.2 + a.radius);
   // Act V: the Sunken fall back into the water they came from (wet kelp and spray, no blood); the Skotos's own go to black mist

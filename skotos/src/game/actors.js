@@ -8,7 +8,7 @@ import { Avatar } from '../gfx/anim.js';
 import { hasPerson, personModel } from '../gfx/people.js';
 import { hasCreature, creatureModel } from '../gfx/creatures.js';
 import { tex } from '../gfx/textures.js';
-import { MONSTERS, DIFFS, HAZ5, HAZ6, HAZ7, HAZ8, HAZ9, HAZ_ACT, zoneAct, monsterHP, monsterDmg, AFFIXES, CLASSES, SKILLS, PACK_DORMANT, PACK_LINE, COOP, RAGNA_DMG, RAGNA_HP } from './data.js';
+import { MONSTERS, DIFFS, HAZ5, HAZ6, HAZ7, HAZ8, HAZ9, HAZ_ACT, zoneAct, monsterHP, monsterDmg, AFFIXES, CLASSES, SKILLS, PACK_DORMANT, PACK_LINE, COOP, RAGNA_DMG, RAGNA_HP, HAZ10, BOSS10_DMG } from './data.js';
 import { NET } from '../net/state.js';
 import * as B from '../world/build.js';
 import { G, uid } from './state.js';
@@ -175,11 +175,13 @@ export function spawnMonster(id, x, z, o = {}) {
   const HZ = HAZ_ACT[zoneAct(G.zone)] || null;
   if (HZ) dmg *= HZ[G.hero.diff]?.dmg ?? 1;
   // (Act VII: its regular creatures' life too, the row's hp; a boss's life is its own, set by the balance bot)
-  if ((HZ === HAZ7 || HZ === HAZ8 || HZ === HAZ9) && !def.boss) hp *= HZ[G.hero.diff]?.hp ?? 1;
+  if ((HZ === HAZ7 || HZ === HAZ8 || HZ === HAZ9 || HZ === HAZ10) && !def.boss) hp *= HZ[G.hero.diff]?.hp ?? 1;
   // (Act VI's two bosses, every form and echo of them: their own factor, softened after the balance campaign)
   if (HZ === HAZ6 && def.boss) dmg *= HZ[G.hero.diff]?.bossDmg ?? 1;
   // (Ragna on the two top difficulties: her many small blows, data.js RAGNA_DMG; her echo is this body too)
   if (def.ai === 'ragna') { dmg *= RAGNA_DMG[G.hero.diff] ?? 1; hp *= RAGNA_HP[G.hero.diff] ?? 1; }
+  // (Act X's two, the same way: data.js BOSS10_DMG)
+  if (def.ai === 'kyra' || def.ai === 'drakos') dmg *= BOSS10_DMG[G.hero.diff] ?? 1;
   // co-op: the host's monsters stand up to the party (data.js COOP; net/coop.js rescales them as players come and go)
   const ck = NET.mode === 'host' && NET.n > 1 ? (def.boss ? COOP.boss : COOP.hp)[Math.min(4, NET.n) - 1] : 1, cd = ck !== 1 ? COOP.dmg[Math.min(4, NET.n) - 1] : 1;
   if (ck !== 1) { hp *= ck; dmg *= cd; }
@@ -199,6 +201,9 @@ export function spawnMonster(id, x, z, o = {}) {
   // (the Faded are people the world forgot: one of the villagers' bodies, picked per spawn)
   const model = o.model || (def.model === 'faded' ? 'villager' + rand.int(0, 2) : def.model);
   const av = makeAvatar(model, { style, animSet: def.animSet || (def.ai === 'melee' && (id === 'skeleton') ? 'undead' : undefined), hunch: def.hunch, weapon, look: wlook, scale });
+  // (a club that keeps its own wood under a strong skin tint: the held things' tint apart from the body's, before their
+  // first drawing; their flash, dissolve and rim still the body's own. def.heldTint [colour, amount])
+  if (def.heldTint && av.heldMat?.userData.u) { const u = av.heldMat.userData.u; av.heldMat.userData.u = { ...u, uTint: { value: new THREE.Color(def.heldTint[0]) }, uTintAmt: { value: def.heldTint[1] } }; }
   if (id === 'skeleton' && Math.random() < 0.5) av.hold('L', 'shield', { face: 0x4a3a2a, rim: 0x5a5248, emblem: 0x3a3028, r: 0.26 });
   if (id === 'stoneborn') av.hold('L', 'shield', { face: 0x3a2a24, rim: 0x8a6a3a, emblem: 0xb07a30, r: 0.3 });
   if (def.shield) av.hold('L', 'shield', def.shield);
@@ -249,6 +254,8 @@ function actSpawn(id, def, a, av, o) {
   if (tag && PACK_LINE[tag]) battleLine(a, o.packId);
   if (id === 'amaranthe') { amberCrown(av); shardGlow(a, av); a.hpFloor = a.hpMax * 0.649; a.dazeClip = 'kneel'; }
   if (id === 'mourner') veil(av);
+  // Act X: the Good Ladies (the Wind-maids, a dance's Leader, the Lady herself) in their linen and kerchiefs
+  if (def.wind || id === 'kyra') ladyLook(av);
   act4Spawn(id, def, a, av, o);
   act5Spawn(id, def, a, av, o, pk);
   act7Spawn(id, def, a, av, o, pk, dorm);
@@ -616,6 +623,13 @@ function veil(av, o = {}) {
   attachUpright(av, 'head', mesh, 0, headTop(av, at.y) + (o.dy ?? 0.04), 0.0);
   av.model.mats?.push(mat);
   av.held.veil = { mesh };
+}
+// Act X: a Good Lady in her linen: a white kerchief over her hair (a hood open at the face, hanging down her back), and
+// herself a little see-through, as wind is (k: how solid). A stand-in body (no people set) wears none
+export function ladyLook(av, k = 0.9) {
+  if (!av) return;
+  if (av.model?.kind === 'person' && av.bones?.head && !av.held?.veil) veil(av, { parts: M.hoodParts(0xf8f6f0, 0.46, 1.8), rim: 0xffffff, rimI: 0.9, opacity: 0.97, dy: 0.02 });
+  for (const m of av.model?.mats || [av.mat]) { if (!m) continue; m.transparent = true; m.opacity = Math.min(m.opacity ?? 1, k); }
 }
 export function restoreRim(a) {
   const av = a.avatar; if (!av) return;

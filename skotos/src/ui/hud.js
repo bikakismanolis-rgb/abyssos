@@ -24,6 +24,8 @@ const el = (html) => { const d = document.createElement('div'); d.innerHTML = ht
 // a drop of amber: the sap status and the Memory of the Evergreen
 const TEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3.2 4.6 6 8 6 11.2A6 6 0 0 1 6 14.2C6 11 8.8 7.6 12 3z"/><path d="M9.5 14.5a2.6 2.6 0 0 0 2.4 2.6" opacity=".7"/></svg>';
 // Act IV: the eye of the dead (Seen), an Ember Tick on her back (Clinging)
+// (Act X: the Voice taken, a speech bubble struck through)
+const HUSH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v10H10l-4 4v-4H4z"/><path d="M3 3l18 18"/></svg>';
 const EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>';
 const TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="13.5" rx="4.6" ry="5.6"/><circle cx="12" cy="6.4" r="2"/><path d="M7.6 10.5 4 8.5M7.4 14H3.5M7.8 17.2 4.6 20M16.4 10.5 20 8.5M16.6 14h3.9M16.2 17.2l3.2 2.8"/></svg>';
 // Act V: a snowflake (the Cold), six arms with a branch pair on each
@@ -144,6 +146,8 @@ export function updateHud(dt) {
     b.children[1].style.setProperty('--p', (p * 100).toFixed(1) + '%');
     b.children[2].textContent = cd > 0.05 ? (cd < 1 ? cd.toFixed(1) : Math.ceil(cd)) : '';
     b.classList.toggle('nores', unlocked && (s.cost || 0) > pl.res);
+    // (Act X, the Voice: taken, the skills are drawn grey: skills.js canUse)
+    b.classList.toggle('mute', pl.buffs.mute > 0);
     const ready = unlocked && cd <= 0;
     if (ready && !lastReady[i] && s.cd >= 4) { b.classList.remove('ready-flash'); void b.offsetWidth; b.classList.add('ready-flash'); }
     lastReady[i] = ready;
@@ -164,7 +168,7 @@ export function updateHud(dt) {
   // buffs
   const bf = [];
   // (Act V: Warmed, a beam's warmth, is a flame)
-  for (const k in pl.buffs) if (pl.buffs[k] > 0 && k !== 'evergreen') bf.push(`<div class="bf${k === 'memory' ? ' mem' : k === 'seen' ? ' seen' : k === 'warmed' ? ' warm' : ''}"${k === 'seen' || k === 'warmed' ? ` title="${t('hud.' + k)}"` : ''}>${k === 'memory' ? TEAR : k === 'seen' ? EYE : ICON[{ cry: 'horn', shrineFury: 'flame', shrineSpeed: 'roll', shrineFortune: 'coin', shrineShield: 'shield', warmed: 'flame', challenge: 'horn', bulwark: 'bulwark', alpha: 'wolf', call: 'horn' }[k] || 'star']}<b>${Math.ceil(pl.buffs[k])}</b></div>`);
+  for (const k in pl.buffs) if (pl.buffs[k] > 0 && k !== 'evergreen') bf.push(`<div class="bf${k === 'memory' ? ' mem' : k === 'seen' ? ' seen' : k === 'warmed' ? ' warm' : ''}"${k === 'seen' || k === 'warmed' || k === 'mute' ? ` title="${t('hud.' + k)}"` : ''}>${k === 'memory' ? TEAR : k === 'seen' ? EYE : k === 'mute' ? HUSH : ICON[{ cry: 'horn', shrineFury: 'flame', shrineSpeed: 'roll', shrineFortune: 'coin', shrineShield: 'shield', warmed: 'flame', challenge: 'horn', bulwark: 'bulwark', alpha: 'wolf', call: 'horn', kerch: 'flame' }[k] || 'star']}<b>${Math.ceil(pl.buffs[k])}</b></div>`);
   // (Act VII: Rested, the kills left at double Mastery experience: game/rested7.js)
   { const rs = (h.__real || h).rest | 0; if (rs > 0) bf.push(`<div class="bf" title="${t(h.cls === 'ranger' ? 'hud.rested.r' : 'hud.rested')}">${ICON.star}<b>${rs}</b></div>`); }
   const bh = bf.join('');
@@ -187,7 +191,7 @@ export function updateHud(dt) {
   // Act IV: Ember Ticks on her back (a dodge throws them off)
   const nc = pl.cling?.length || 0, cl = $('cling');
   if (cl.hidden === nc > 0) cl.hidden = !(nc > 0);
-  if (nc > 0) { const lb = t('hud.clinging') + (nc > 1 ? ' ×' + nc : ''); if (S.cl !== lb) { cl.querySelector('b').textContent = lb; S.cl = lb; } }
+  if (nc > 0) { const lb = t(pl.cling.some((c) => c.kind === 'akrida') ? 'hud.clinging10' : 'hud.clinging') + (nc > 1 ? ' ×' + nc : ''); if (S.cl !== lb) { cl.querySelector('b').textContent = lb; S.cl = lb; } }
   // the Forge's breath is drawing in down the gallery she stands in: the screen's edge glows red
   $('flue').style.opacity = S.flue.toFixed(3); S.flue = Math.max(0, S.flue - dt * 2.5);
   // a Great Bellows being woken: the ring fills over its 20 s (it waits while the fire is out or she is away)
@@ -518,7 +522,7 @@ on('beamTurn', (b) => { if (G.zone?.act5 && b) Audio.sfx('beamBell', { x: b.x, z
 on('lampSnuffed', (it) => { if (G.zone?.water && it) Audio.sfx('lampSnuff', { x: it.x, z: it.z }); });
 on('louseCurl', () => hint('louse'));
 // the bosses with a theme of their own (the rest share 'boss')
-const OWN_THEME = new Set(['amaranthe', 'ivar', 'karthax', 'tower', 'skotos', 'ketos', 'shade', 'kallisto', 'kelados', 'aithon', 'ragna', 'mandra', 'chief']);
+const OWN_THEME = new Set(['amaranthe', 'ivar', 'karthax', 'tower', 'skotos', 'ketos', 'shade', 'kallisto', 'kelados', 'aithon', 'ragna', 'mandra', 'chief', 'kyra', 'drakos']);
 // ---------- Act VI: what the deep says (the vault's groan before the black water moves, the Cradle, the bells, the names) ----------
 on('tideBell', () => { if (G.zone?.act6) Audio.sfx('iceGroan', { vol: 0.9 }); else if (G.zone?.act7) Audio.sfx('brookRoar', { vol: 0.9 }); });
 on('tideTurn', (ph) => { if (G.zone?.act6) Audio.mood({ deep: ph === 'high' ? 1 : ph === 'flood' ? 0.6 : ph === 'ebb' ? 0.4 : 0 }); });

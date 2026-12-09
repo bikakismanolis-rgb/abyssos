@@ -149,11 +149,12 @@ export function drawOverlay(dt) {
   }
   // NPC names and interaction prompt
   for (const a of G.actors) {
-    if (a.team !== 'npc' || !a.avatar) continue;
+    // (a.noName: Act X's dancers on a threshing floor, who are nobody you can speak to)
+    if (a.team !== 'npc' || !a.avatar || a.noName) continue;
     toScreen(a.x, 2.35, a.z, sp); if (!sp.vis) continue;
     const nm = npcName(a.npc);
     g.font = `700 12px ${FONT}`; g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillText(nm, sp.x + 1, sp.y + 1);
-    g.fillStyle = a.npc === 'villager' || a.npc === 'shorefolk' ? '#c8c0a8' : '#f0d890'; g.fillText(nm, sp.x, sp.y);
+    g.fillStyle = a.npc === 'villager' || a.npc === 'shorefolk' || a.npc === 'reaper' ? '#c8c0a8' : '#f0d890'; g.fillText(nm, sp.x, sp.y);
     if (a.quest) { g.font = `800 20px ${FONT}`; g.fillStyle = '#ffcc40'; g.fillText('!', sp.x, sp.y - 20 + Math.sin(performance.now() / 200) * 3); }
   }
   // floating numbers

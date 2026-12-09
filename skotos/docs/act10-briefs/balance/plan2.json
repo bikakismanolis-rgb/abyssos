@@ -1,0 +1,222 @@
+[
+ {
+  "id": "kyra-warden-L58-d0-p2-r0",
+  "cls": "warden",
+  "lvl": 58,
+  "diff": 0,
+  "mlvl": 0,
+  "mast": false,
+  "seed": 2000,
+  "boss": "kyra",
+  "zone": "floors"
+ },
+ {
+  "id": "kyra-warden-L58-d0-p2-r1",
+  "cls": "warden",
+  "lvl": 58,
+  "diff": 0,
+  "mlvl": 0,
+  "mast": false,
+  "seed": 2001,
+  "boss": "kyra",
+  "zone": "floors"
+ },
+ {
+  "id": "kyra-warden-L61-d2-p2-r0",
+  "cls": "warden",
+  "lvl": 61,
+  "diff": 2,
+  "mlvl": 12,
+  "mast": true,
+  "seed": 2100,
+  "boss": "kyra",
+  "zone": "floors"
+ },
+ {
+  "id": "kyra-warden-L61-d2-p2-r1",
+  "cls": "warden",
+  "lvl": 61,
+  "diff": 2,
+  "mlvl": 12,
+  "mast": true,
+  "seed": 2101,
+  "boss": "kyra",
+  "zone": "floors"
+ },
+ {
+  "id": "kyra-warden-L61-d3-p2-r0",
+  "cls": "warden",
+  "lvl": 61,
+  "diff": 3,
+  "mlvl": 20,
+  "mast": true,
+  "seed": 2200,
+  "boss": "kyra",
+  "zone": "floors"
+ },
+ {
+  "id": "kyra-warden-L61-d3-p2-r1",
+  "cls": "warden",
+  "lvl": 61,
+  "diff": 3,
+  "mlvl": 20,
+  "mast": true,
+  "seed": 2201,
+  "boss": "kyra",
+  "zone": "floors"
+ },
+ {
+  "id": "drakos-warden-L61-d0-p2-r0",
+  "cls": "warden",
+  "lvl": 61,
+  "diff": 0,
+  "mlvl": 0,
+  "mast": false,
+  "seed": 2000,
+  "boss": "drakos",
+  "zone": "gully"
+ },
+ {
+  "id": "drakos-warden-L61-d0-p2-r1",
+  "cls": "warden",
+  "lvl": 61,
+  "diff": 0,
+  "mlvl": 0,
+  "mast": false,
+  "seed": 2001,
+  "boss": "drakos",
+  "zone": "gully"
+ },
+ {
+  "id": "drakos-warden-L63-d2-p2-r0",
+  "cls": "warden",
+  "lvl": 63,
+  "diff": 2,
+  "mlvl": 14,
+  "mast": true,
+  "seed": 2100,
+  "boss": "drakos",
+  "zone": "gully"
+ },
+ {
+  "id": "drakos-warden-L63-d2-p2-r1",
+  "cls": "warden",
+  "lvl": 63,
+  "diff": 2,
+  "mlvl": 14,
+  "mast": true,
+  "seed": 2101,
+  "boss": "drakos",
+  "zone": "gully"
+ },
+ {
+  "id": "drakos-warden-L63-d3-p2-r0",
+  "cls": "warden",
+  "lvl": 63,
+  "diff": 3,
+  "mlvl": 22,
+  "mast": true,
+  "seed": 2200,
+  "boss": "drakos",
+  "zone": "gully"
+ },
+ {
+  "id": "drakos-warden-L63-d3-p2-r1",
+  "cls": "warden",
+  "lvl": 63,
+  "diff": 3,
+  "mlvl": 22,
+  "mast": true,
+  "seed": 2201,
+  "boss": "drakos",
+  "zone": "gully"
+ },
+ {
+  "id": "floors-warden-L61-d2-p2-r0",
+  "cls": "warden",
+  "lvl": 61,
+  "diff": 2,
+  "mlvl": 12,
+  "mast": true,
+  "seed": 2300,
+  "zone": "floors",
+  "packs": 8
+ },
+ {
+  "id": "floors-warden-L61-d2-p2-r1",
+  "cls": "warden",
+  "lvl": 61,
+  "diff": 2,
+  "mlvl": 12,
+  "mast": true,
+  "seed": 2301,
+  "zone": "floors",
+  "packs": 8
+ },
+ {
+  "id": "gully-warden-L63-d2-p2-r0",
+  "cls": "warden",
+  "lvl": 63,
+  "diff": 2,
+  "mlvl": 14,
+  "mast": true,
+  "seed": 2300,
+  "zone": "gully",
+  "packs": 8
+ },
+ {
+  "id": "gully-warden-L63-d2-p2-r1",
+  "cls": "warden",
+  "lvl": 63,
+  "diff": 2,
+  "mlvl": 14,
+  "mast": true,
+  "seed": 2301,
+  "zone": "gully",
+  "packs": 8
+ },
+ {
+  "id": "floors-warden-L61-d1-p2-r0",
+  "cls": "warden",
+  "lvl": 61,
+  "diff": 1,
+  "mlvl": 12,
+  "mast": true,
+  "seed": 2400,
+  "zone": "floors",
+  "packs": 8
+ },
+ {
+  "id": "floors-warden-L61-d1-p2-r1",
+  "cls": "warden",
+  "lvl": 61,
+  "diff": 1,
+  "mlvl": 12,
+  "mast": true,
+  "seed": 2401,
+  "zone": "floors",
+  "packs": 8
+ },
+ {
+  "id": "floors-warden-L61-d1-p2-r2",
+  "cls": "warden",
+  "lvl": 61,
+  "diff": 1,
+  "mlvl": 12,
+  "mast": true,
+  "seed": 2402,
+  "zone": "floors",
+  "packs": 8
+ },
+ {
+  "id": "floors-warden-L61-d1-p2-r3",
+  "cls": "warden",
+  "lvl": 61,
+  "diff": 1,
+  "mlvl": 12,
+  "mast": true,
+  "seed": 2403,
+  "zone": "floors",
+  "packs": 8
+ }
+]

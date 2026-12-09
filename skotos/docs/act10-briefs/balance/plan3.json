@@ -1,0 +1,101 @@
+[
+ {
+  "id": "kyra-warden-L61-d1-p3-r0",
+  "cls": "warden",
+  "lvl": 61,
+  "diff": 1,
+  "mlvl": 12,
+  "mast": true,
+  "seed": 3000,
+  "boss": "kyra",
+  "zone": "floors"
+ },
+ {
+  "id": "kyra-warden-L61-d1-p3-r1",
+  "cls": "warden",
+  "lvl": 61,
+  "diff": 1,
+  "mlvl": 12,
+  "mast": true,
+  "seed": 3001,
+  "boss": "kyra",
+  "zone": "floors"
+ },
+ {
+  "id": "kyra-warden-L61-d1-p3-r2",
+  "cls": "warden",
+  "lvl": 61,
+  "diff": 1,
+  "mlvl": 12,
+  "mast": true,
+  "seed": 3002,
+  "boss": "kyra",
+  "zone": "floors"
+ },
+ {
+  "id": "kyra-ranger-L61-d1-p3-r0",
+  "cls": "ranger",
+  "lvl": 61,
+  "diff": 1,
+  "mlvl": 12,
+  "mast": true,
+  "seed": 3010,
+  "boss": "kyra",
+  "zone": "floors"
+ },
+ {
+  "id": "kyra-mage-L61-d1-p3-r0",
+  "cls": "mage",
+  "lvl": 61,
+  "diff": 1,
+  "mlvl": 12,
+  "mast": true,
+  "seed": 3010,
+  "boss": "kyra",
+  "zone": "floors"
+ },
+ {
+  "id": "kyra-warden-L61-d2-p3-r0",
+  "cls": "warden",
+  "lvl": 61,
+  "diff": 2,
+  "mlvl": 12,
+  "mast": true,
+  "seed": 3100,
+  "boss": "kyra",
+  "zone": "floors"
+ },
+ {
+  "id": "kyra-warden-L61-d2-p3-r1",
+  "cls": "warden",
+  "lvl": 61,
+  "diff": 2,
+  "mlvl": 12,
+  "mast": true,
+  "seed": 3101,
+  "boss": "kyra",
+  "zone": "floors"
+ },
+ {
+  "id": "kyra-warden-L61-d3-p3-r0",
+  "cls": "warden",
+  "lvl": 61,
+  "diff": 3,
+  "mlvl": 20,
+  "mast": true,
+  "seed": 3200,
+  "boss": "kyra",
+  "zone": "floors"
+ },
+ {
+  "id": "kyra-warden-L61-d3-p3-r1",
+  "cls": "warden",
+  "lvl": 61,
+  "diff": 3,
+  "mlvl": 20,
+  "mast": true,
+  "seed": 3201,
+  "boss": "kyra",
+  "zone": "floors"
+ }
+]

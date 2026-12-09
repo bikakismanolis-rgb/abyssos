@@ -226,6 +226,8 @@ async function startHero(hero, isNew, zone = 'town', force = false, home = false
   if (hero.act8 >= 0) hero.flags.act8 = true;
   hero.act9 ??= -1;
   if (hero.act9 >= 0) hero.flags.act9 = true;
+  hero.act10 ??= -1;
+  if (hero.act10 >= 0) hero.flags.act10 = true;
   hero.gateFound ??= 0;
   hero.fmt = SAVE_FMT;
   legBack(hero);
@@ -270,7 +272,7 @@ async function startHero(hero, isNew, zone = 'town', force = false, home = false
 // at most once (flags.legBack_<boss>: one sold or salvaged comes back no more than that)
 function legBack(hero) {
   const F = hero.flags, all = [...(hero.inv || []), ...(hero.stash || []), ...Object.values(hero.equip || {})];
-  for (const k of ['ketos', 'shade', 'kallisto', 'kelados', 'aithon', 'ragna']) {
+  for (const k of ['ketos', 'shade', 'kallisto', 'kelados', 'aithon', 'ragna', 'kyra', 'drakos']) {
     const leg = LEG_FROM[k];
     if (!leg || !F['legFrom_' + k] || F['legBack_' + k] || all.some((it) => it?.leg === leg)) continue;
     const list = hero.stash.includes(null) ? hero.stash : hero.inv, i = list.indexOf(null);

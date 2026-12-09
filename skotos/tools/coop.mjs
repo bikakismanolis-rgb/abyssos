@@ -1,7 +1,7 @@
 // Co-op scenarios: node tools/coop.mjs <name> <outdir>   (BASE=http://localhost:<port>/, a private no-HMR server)
 // One headless browser, two to four pages in one context (LocalTransport: BroadcastChannel), each with its own save
 // (?slot=). Every page is ?net=local&norender: the game runs, nothing is drawn (but for the screenshots).
-// Names: join, pack, boss1..boss5, loot, revive, churn, hostleave, cheat, world, act5, scaling, four, ui, ux, access
+// Names: join, pack, boss1..boss5, loot, revive, churn, hostleave, cheat, world, act5, scaling, four, ui, ux, access, act10
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 const require = createRequire(import.meta.url);
@@ -152,7 +152,9 @@ async function open(peer, q) {
   if (+process.env.THROTTLE > 1) { const c = await ctx.newCDPSession(pg); await c.send('Emulation.setCPUThrottlingRate', { rate: +process.env.THROTTLE }); }
   pg.on('pageerror', (e) => console.log('[' + peer + '] pageerror', e.message.slice(0, 300)));
   pg.on('console', (m) => { if (m.type() === 'error') console.log('[' + peer + '] console', m.text().slice(0, 300)); });
-  await pg.goto(BASE + '?' + NETQ + 'peer=' + peer + '&slot=' + peer + '&q=0&' + (q.includes('render') ? '' : 'norender&') + q);
+  // (a slow machine's first load of a zone can pass 30 s: three minutes, and the same address again on a dropped connection)
+  const url = BASE + '?' + NETQ + 'peer=' + peer + '&slot=' + peer + '&q=0&' + (q.includes('render') ? '' : 'norender&') + q;
+  for (let i = 0; ; i++) { try { await pg.goto(url, { timeout: 180000 }); break; } catch (e) { if (i >= 2 || !/net::ERR_|Timeout/.test(String(e))) throw e; } }
   await pg.waitForFunction(() => window.__ready && window.__G?.zone && window.__G.mode === 'play' && window.__NET, null, { timeout: 240000 });
   // (a page that draws nothing still needs its frames: a tick of DOM)
   await pg.evaluate(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;z-index:99;font-size:1px'; document.body.appendChild(d); let k = 0; setInterval(() => { d.textContent = k++ % 2 ? '.' : ':'; }, 20); window.__immortal = false; });
@@ -1662,6 +1664,58 @@ const SC = {
   // Act VII, protocol 6 (docs/act7-contract.md, Co-op): the Race's level, a guest's weir and lookout touched through the
   // host, the clouds' clock, the host's chutes falling on the guest, a guest's loud skill asking for a kick, the hold's
   // rank on the guest's own record, the guest's Names in its look
+  async act10() {
+    // Act X with a friend: a guest's hand on a wayside stone leaves the bowl of milk and honey on the host (bowl10_k), and
+    // both pages show it; the host's dance is the guest's (o.c10: its turn, its stumble); a guest's hand on a dam's sluice
+    // stone opens it on the host (damK), and on the guest the gate is up, the pool clear, the water down its run of the bed
+    const F10 = 'act7,act8,act9,aithonRest,ember1,ember2,ember3,bank1,bank2,bank3,ragnaRest,flameWoken,call8,home8,call9,wind9,fire9_1,fire9_2,fire9_3,break9_1,break9_2,break9_3,mandraRest,crack1,crack2,crack3,chiefRest,dark9,home9,call10,milk10';
+    const put = async (pg, x, z) => { for (let k = 0; k < 4; k++) { const f = await place(pg, x, z); await sleep(1200); const p = await ev(pg, () => ({ x: window.__G.player.x, z: window.__G.player.z })); if (Math.hypot(p.x - f.x, p.z - f.z) < 1.5) return true; } return false; };
+    {
+      const { host, guests: [g] } = await party('floors', 1, { lvl: 58, glvl: 58, hq: '&flags=' + F10 + '&quest=66&nopacks&nostory' });
+      await ev(host, () => { window.__immortal = true; }); await ev(g, () => { window.__immortal = true; });
+      await sleep(2500);
+      const s1 = await ev(host, () => { const it = window.__G.zone.act10.stones[0]; return { x: it.x, z: it.z, k: it.k }; });
+      let left = false;
+      for (let i = 0; i < 6 && !left; i++) {
+        await put(g, s1.x + 1.1, s1.z + 0.2);
+        await until(host, async (w) => { const N = await import('/src/net/state.js'), a = N.NET.remotes[0]; return a && Math.hypot(a.x - w.x, a.z - w.z) < 3; }, s1, 25000, 'stand-in by stone');
+        await ev(g, (k) => { const G = window.__G, it = G.zone.act10.stones.find((s) => s.k === k); G.player.act = null; G.player.blows = 0; G.player.iframes = 3; it.use(); }, s1.k);
+        left = await until(host, (k) => !!window.__G.hero.flags['bowl10_' + k], s1.k, 15000, 'bowl on host');
+      }
+      const seen = left && await until(g, (k) => { const G = window.__G, it = G.zone.act10.stones.find((s) => s.k === k); return !!G.hero.flags['bowl10_' + k] && it.used; }, s1.k, 30000, 'bowl on guest');
+      ok(left && seen, 'the guest\'s hand on a wayside stone leaves the bowl on the host, and the guest sees it left (bowl10_k)', { why: await ev(host, () => window.__NET.S.stats.why) });
+      // the host walks up to the first great floor: its dance is made there, and the guest's copy turns with it
+      const f1 = await ev(host, () => { const f = window.__G.zone.L.spots.floors[0]; return { x: f.x, z: f.z, r: f.r }; });
+      await put(host, f1.x + f1.r + 2.5, f1.z + 1); await put(g, f1.x + f1.r + 3.5, f1.z - 1);
+      const made = await until(host, () => { const D = window.__G.zone.act10.dances[0]; return !!(D.made && D.leader); }, null, 30000, 'dance on host');
+      await sleep(3000);
+      const ph = made && await until(g, async () => {
+        const D = window.__G.zone.act10.dances[0]; if (!D) return false;
+        const lead = window.__G.actors.some((a) => a.kind === 'leader10' && !a.dead);
+        return lead && typeof D.phase === 'number';
+      }, null, 30000, 'dance on guest');
+      const both = ph && { host: await ev(host, () => +window.__G.zone.act10.dances[0].phase.toFixed(2)), guest: await ev(g, () => +window.__G.zone.act10.dances[0].phase.toFixed(2)) };
+      const near = both && (() => { let d = Math.abs(both.host - both.guest) % (Math.PI * 2); if (d > Math.PI) d = Math.PI * 2 - d; return d < 0.6; })();
+      ok(made && ph && near, 'the first floor\'s dance on the host turns on the guest too, in step (o.c10)', both);
+      for (const pg of pages.splice(0)) await pg.close().catch(() => {});
+    }
+    {
+      const { host, guests: [g] } = await party('gully', 1, { lvl: 61, glvl: 61, hq: '&flags=' + F10 + ',dance1,dance2,dance3,kyraRest,tricks10&quest=69&nopacks&nostory' });
+      await ev(host, () => { window.__immortal = true; window.__G.zone.act10.eye.t = 999; }); await ev(g, () => { window.__immortal = true; });
+      await sleep(2500);
+      const d1 = await ev(host, () => { const it = window.__G.zone.act10.dams.find((d) => d.k === 1); return { x: it.x, z: it.z, k: it.k }; });
+      let open1 = false;
+      for (let i = 0; i < 6 && !open1; i++) {
+        await ev(host, () => { window.__G.zone.act10.eye.t = 999; });
+        await put(g, d1.x + 0.9, d1.z - 0.9);
+        await until(host, async (w) => { const N = await import('/src/net/state.js'), a = N.NET.remotes[0]; return a && Math.hypot(a.x - w.x, a.z - w.z) < 4; }, d1, 25000, 'stand-in by dam');
+        await ev(g, () => { const G = window.__G, it = G.zone.act10.dams.find((d) => d.k === 1); G.player.act = null; G.player.blows = 0; G.player.iframes = 3; it.use(); });
+        open1 = await until(host, () => !!window.__G.hero.flags.dam1, null, 20000, 'dam1 on host');
+      }
+      const run = open1 && await until(g, () => { const G = window.__G, P = G.zone.lvl.act10, r = P.runs.find((q) => q.k === 0), pool = P.pools.find((p) => p.k === 1), dam = P.dams.find((d) => d.k === 1); return !!G.hero.flags.dam1 && r && pool && dam && r.flow > 0.9 && pool.isOpen && dam.u > 0.9; }, null, 45000, 'water on guest');
+      ok(open1 && run, 'the guest\'s hand on a dam opens it on the host; on the guest the gate is up, the pool clear, the water down the bed', { why: await ev(host, () => window.__NET.S.stats.why), g: await ev(g, () => { const P = window.__G.zone.lvl.act10, r = P.runs.find((q) => q.k === 0), dam = P.dams.find((d) => d.k === 1); return { flow: r && +r.flow.toFixed(2), gate: dam && +dam.u.toFixed(2), flag: !!window.__G.hero.flags.dam1 }; }) });
+    }
+  },
   async act8() {
     // Act VIII with a friend: the Burn on the guest's page, a guest's hand on a banked fire, a hall's fire and its door,
     // the Great Hall's shutters and the Flame bare

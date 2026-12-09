@@ -204,6 +204,7 @@ body.memory-ice #frost { opacity: .75 !important; --fi: 46% !important; --fo: 10
 .sk.nores svg { opacity: .35; filter: grayscale(1); }
 .sk.nores { border-color: rgba(120, 100, 80, .6); }
 .sk.locked { opacity: .35; }
+.sk.mute { filter: grayscale(1) brightness(.5); border-color: rgba(200, 200, 210, .5); }
 .sk .key { position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); font: 700 9px var(--display); color: var(--ink3); z-index: 3; }
 .sk.small { width: 50px; height: 50px; }
 .sk.ready-flash { animation: ready .5s ease; }

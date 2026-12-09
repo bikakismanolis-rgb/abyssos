@@ -167,6 +167,8 @@ export function canUse(i) {
   const sk = skillOn(i);
   if (!sk || !skillUnlocked(sk)) return 'locked';
   const pl = p();
+  // Act X, the Voice: taken, no skill answers her (the basic blow, the dodge and the flask are hers: world10 mute10)
+  if (pl.buffs.mute > 0) return 'mute';
   if (pl.cds[cdIndex(sk)] > 0) return 'cd';
   if ((sk.cost || 0) > pl.res) return 'res';
   return null;
@@ -179,6 +181,7 @@ export function useSkill(i, ev) {
   if (why) {
     if (why === 'res') { emit('toast', t('hud.noRes', t('res.' + CLASSES[G.hero.cls].res))); Audio.sfx('denied'); }
     else if (why === 'cd') Audio.sfx('denied', { vol: 0.4 });
+    else if (why === 'mute') { Audio.sfx('denied', { vol: 0.5 }); if (!((pl.muteToast || 0) > performance.now())) { pl.muteToast = performance.now() + 4000; emit('toast', t('mute10.no')); } }
     return false;
   }
   if (pl.act && (pl.act.name === 'whirl' || pl.act.name === 'beam')) pl.act = null;
@@ -459,6 +462,8 @@ export function dodge(ev) {
   if (pl.act && (pl.act.name === 'leap' || pl.act.name === 'vault' || pl.act.name === 'charge')) return;
   // dragged by the tongs, there is no rolling free
   if (pl.pull) return;
+  // the Lady's Kerchief (Act X): 2 s of +20% damage after a dodge (combat.js damage reads buffs.kerch)
+  if (G.stats?.legs?.has('kerchief')) pl.buffs.kerch = 2;
   pl.act = null;
   // a dodge always breaks free of amber, and clears the build-up; it throws off any Ember Ticks (Act IV)
   freeHero();

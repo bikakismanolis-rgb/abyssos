@@ -3604,6 +3604,90 @@ const THEMES = {
     },
   },
 
+  // ---------- Act X ----------
+  // the Threshing Floors: 7/8 (3 + 2 + 2) at an easy walk, D Hijaz. High noon in the corn: a plucked lute keeps the
+  // dance's limp, a hand drum on its three accents, a reed-like line now and then; in a fight the drum fills in and a low
+  // string doubles the lute. The first bright folk tune of the game.
+  floors: {
+    bpm: 176, beats: 7, sub: 1, bpc: 2, gain: 1.5, order: [0], scale: [2, 3, 6, 7, 9, 10, 0],
+    progs: [['D', 'Cm', 'D', 'Gm'], ['D', 'Eb', 'Cm', 'D'], ['Gm', 'D', 'Eb', 'D']],
+    bar(S) {
+      const { th, t, bd, ch } = S, st = th.st;
+      if (S.nc) { st.pv = voicing(ch, 50, 66, st.pv, 3); INS.strings(nv(th), t, st.pv, bd * 1.9, { vel: 0.07, att: 0.8, rel: 1.4, cut: 1500, wet: 0.45 }); }
+      if (S.bar % 4 === 1 && th.prog) phrase(th, t, genMelody([0, 1, 2, 3].map((k) => chordOf(th.prog[k])), 3, S.d.scale, 74, 88, 81, 0.18), bd / 3.5, { vel: 0.075, wet: 0.5 });
+    },
+    step(S) {
+      const { th, i, t, lvl } = S, tn = tones(S.ch, 57, 74);
+      if (i === 0) { handDrum(nv(th), t, 0.2); INS.pluck(nv(th), t, bassNote(S.ch, 38), { vel: 0.18, dec: 1.0, bright: 3, saw: 0.3 }); }
+      else if (i === 3 || i === 5) handDrum(nv(th), t, 0.12, true);
+      if (i === 0 || i === 3 || i === 5 || chance(0.35)) INS.pluck(nv(th), t + rand(0, 0.008), tn[(i * 2 + S.bar) % tn.length], { vel: rand(0.06, 0.09), dec: 0.7, bright: 5, saw: 0.25, wet: 0.3 });
+      if (lvl > 0.3 && (i === 1 || i === 4 || i === 6)) handDrum(nv(th), t, 0.12 * lvl, true);
+      if (lvl > 0.5 && i === 0) INS.ost(nv(th), t, bassNote(S.ch, 38), S.sd * 2.8, 0.1 * lvl, { br: 5 });
+    },
+  },
+  // the Drakos's Water: 60 bpm, no beat, G Dorian. A dry gully in the heat: one long low string, a stone knocked now
+  // and then, glass notes like water that is not there yet; in a fight a slow drum from up the gully (his step).
+  gully: {
+    bpm: 60, beats: 4, sub: 2, bpc: 2, gain: 3.2, order: [0], scale: [7, 9, 10, 0, 2, 4, 5],
+    progs: [['Gm', 'C', 'Gm', 'Dm'], ['Gm', 'Bb', 'C', 'Gm'], ['Dm', 'C', 'Gm', 'Gm']],
+    bar(S) {
+      const { th, t, ch, bd } = S, r = bassNote(ch, 43);
+      if (S.nc) { INS.strings(nv(th), t, [r, r + 7, r + 12], bd * 1.9, { vel: 0.09, att: 1.0, rel: 1.6, cut: 1200, wet: 0.55 }); INS.pluck(nv(th), t + bd * 0.5, r + 12, { vel: 0.1, dec: 1.6, bright: 3, saw: 0.2, wet: 0.5 }); }
+    },
+    step(S) {
+      const { th, t, lvl } = S;
+      if (chance(0.1)) glass(nv(th), t, pick(scaleTones(S.d.scale, 72, 91)), rand(0.03, 0.05));
+      if (chance(0.05)) handDrum(nv(th), t, 0.07, true);
+      if (lvl > 0.3 && S.i % 4 === 0) INS.taiko(nv(th), t, 0.26 * lvl, { f: 56, dec: 1.2 });
+      if (lvl > 0.5 && S.i % 2 === 0) INS.ost(nv(th), t, bassNote(S.ch, 43), S.sd * 1.8, 0.08 * lvl, { br: 4 });
+    },
+  },
+  // the Lady of the Dance: 7/8 at a run, D Hijaz. The floors' own tune turned to a whirl: lute and hand drums, the reed
+  // line high and quick, brass stabs from her second phase. When she stops (MOOD.rest): the drums cease and the rest motif
+  // plays alone.
+  kyra: {
+    bpm: 300, beats: 7, sub: 1, gain: 1.5, int: 'always', order: [0], scale: [2, 3, 6, 7, 9, 10, 0],
+    progs: [['D', 'Eb', 'D', 'Cm'], ['D', 'Gm', 'Eb', 'D'], ['Gm', 'Eb', 'Cm', 'D']],
+    bar(S) {
+      const { th, t, bd, ch } = S, r = bassNote(ch, 38), ph = MOOD.phase;
+      if (MOOD.rest) return;
+      INS.pluck(nv(th), t, r, { vel: 0.22, dec: 0.9, bright: 3, saw: 0.4 });
+      if (ph >= 1) INS.brass(nv(th), t, [r + 12, r + 19], bd * 0.4, { vel: 0.17, att: 0.05, rel: 0.3, bright: 1200, wet: 0.35 });
+      if (S.bar % 2 === 0 && th.prog) phrase(th, t, genMelody([ch, ch], 3, S.d.scale, 74, 91, 81, 0.22), bd / 7, { vel: 0.085, wet: 0.4 });
+    },
+    step(S) {
+      const { th, i, t } = S, st = th.st, ph = MOOD.phase;
+      if (MOOD.rest) { if (!st.sat && i === 0) { st.sat = true; handDrum(nv(th), t, 0.28); restMotif(() => nv(th), t + S.sd * 3, S.sd * 6, { vel: 0.2 }); } return; }
+      st.sat = false;
+      const tn = tones(S.ch, 57, 74);
+      INS.pluck(nv(th), t + rand(0, 0.006), tn[(i + S.bar) % tn.length], { vel: rand(0.07, 0.1), dec: 0.5, bright: 5, saw: 0.3, wet: 0.3 });
+      if (i === 0) handDrum(nv(th), t, 0.3); else if (i === 3 || i === 5) handDrum(nv(th), t, 0.2, true);
+      if (ph >= 2 && (i === 2 || i === 6)) handDrum(nv(th), t, 0.14, true);
+    },
+  },
+  // the Drakos: 2/4 at 88 bpm, C minor. A heavy foot and a big chest: a drum on every beat, low horns that hold one note
+  // too long, a plucked figure that trips over itself (he is slow of wit, not evil). When he sits down in the water
+  // (MOOD.rest): one drum, then the rest motif alone.
+  drakos: {
+    bpm: 88, beats: 2, sub: 4, gain: 1.3, int: 'always', order: [0], scale: [0, 2, 3, 5, 7, 8, 10],
+    progs: [['Cm', 'Cm', 'Fm', 'G'], ['Cm', 'Ab', 'Fm', 'Cm'], ['Fm', 'Cm', 'G', 'Cm']],
+    bar(S) {
+      const { th, t, bd, ch } = S, r = bassNote(ch, 36);
+      if (MOOD.rest) return;
+      INS.brass(nv(th), t, [r, r + 7], bd * 0.95, { vel: 0.25, att: 0.2, rel: 0.7, bright: 650, wet: 0.45 });
+    },
+    step(S) {
+      const { th, i, t } = S, st = th.st, ph = MOOD.phase;
+      if (MOOD.rest) { if (!st.sat && i === 0) { st.sat = true; INS.taiko(nv(th), t, 0.4, { f: 52, dec: 1.4 }); restMotif(() => nv(th), t + S.sd * 4, S.sd * 5, { vel: 0.2 }); } return; }
+      st.sat = false;
+      if (i === 0 || i === 4) INS.taiko(nv(th), t, 0.5, { f: 52, dec: 1.1 });
+      const tn = tones(S.ch, 48, 64), seq = [0, null, 1, 2, null, 1, 0, null];
+      if (seq[i] != null) INS.pluck(nv(th), t + rand(0, 0.01), tn[seq[i] % tn.length], { vel: 0.1, dec: 0.6, bright: 4, saw: 0.4, wet: 0.3 });
+      if (ph >= 1 && (i === 2 || i === 6)) handDrum(nv(th), t, 0.2, true);
+      if (ph >= 2 && i % 2 === 1) INS.taiko(nv(th), t, 0.2, { f: 68, dec: 0.5 });
+    },
+  },
+
   // Kallisto: 4/4 at 132 bpm, E Dorian. Hand drums and one low horn; no melody but the horn's two notes (E, B). She is no
   // villain: urgent, never evil. The drums drop out while she is dazed (MOOD.daze), so the opening the player made is
   // heard. Phase 2 adds the water figure, fast. On her sitting down (MOOD.rest): the drums stop on the beat and the rest

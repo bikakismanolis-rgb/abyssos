@@ -98,6 +98,13 @@ ATMOS.tarnGold = { ...ATMOS.tarn, moon: 0xffd49a, moonI: 1.7, sky: 0xe8c8a0 };
 // leaf litter and cobble, its plaster pale)
 ATMOS.townMorning = { ...ATMOS.town, fog: 0xa8b8c4, density: 0.012, sky: 0xc4d8ee, ground: 0x5a5440, hemi: 1.15, moon: 0xffe8c4, moonI: 2.0, exposure: 1.0, heroI: 0, sun: [-20, 20, 8], day: true };
 ATMOS.townDusk = { ...ATMOS.town, fog: 0xb09a84, density: 0.013, sky: 0xe8c8a0, ground: 0x4a3c30, hemi: 1.0, moon: 0xffc888, moonI: 1.8, exposure: 1.0, heroI: 0, sun: [-26, 13, 6], day: true };
+// Act X (docs/act10-design.md, The look): the brightest rows of the game. High noon in high summer: a pale hot sky, the sun
+// nearly overhead (short hard shadows), the ground's bounce straw-gold on the Floors and pale stone in the gully; no hero
+// light by day (the Tindergrass's rule)
+ATMOS.floors = { ...ATMOS.tinder, fog: 0xe6dcc0, density: 0.009, sky: 0xd4e2f2, ground: 0x7a6a3c, hemi: 1.32, moon: 0xfff4d8, moonI: 2.6, sun: [-6, 26, 5] };
+ATMOS.floorsFight = { ...ATMOS.floors, zoom: 1.2 };
+ATMOS.gully = { ...ATMOS.floors, fog: 0xdcd8c8, sky: 0xcfe0f4, ground: 0x6e6a52, sun: [-10, 24, 9] };
+ATMOS.gullyFight = { ...ATMOS.gully, zoom: 1.2 };
 // an atmosphere between a and b (k 0-1): colours in linear light, numbers straight (world.js eases with it)
 const _ca = new THREE.Color(), _cb = new THREE.Color();
 export function mixAtmos(a, b, k) {

@@ -11,6 +11,9 @@ import { genCoast, genFarlight } from '../world/gen5.js';
 import { genDrained, genBottom, ropeSpot } from '../world/gen6.js';
 import { genThaw, genTarn } from '../world/gen7.js';
 import { genTinder, genVigil } from '../world/gen8.js';
+import { genFloors, genGully } from '../world/gen10.js';
+import { act10Level } from '../world/build10.js';
+import { act10Zone, act10Enter, act10Tick, harvestRoad, dances10, dams10 } from './world10.js';
 import { N7call, N7rt, N7WHY } from './names7.js';
 import { act8Level } from '../world/build8.js';
 import { genRidge, genHollow } from '../world/gen9.js';
@@ -89,6 +92,11 @@ export const ZONES = {
   // warmth and light are pools of light.js); the Cold runs on the Ridge (z.cold, the wind's)
   ridge: { level: 52, music: 'ridge', ambient: 'farlight', atmos: 'ridge', act: 9, pack: 'night' },
   hollow: { level: 55, music: 'hollow', ambient: 'crypt', atmos: 'hollow', act: 9, pack: 'night' },
+  // Act X: the Threshing Floors down the Harvest Road, and the Drakos's Water, the dry gully above them (docs/
+  // act10-contract.md §3-4). Full daylight, high summer: 'sun' zones with no clouds, the only shade the layout's own (the
+  // gully's plane trees, L.shade); both on the code-made meadow, gravel and crag
+  floors: { level: 58, music: 'floors', ambient: 'floors', atmos: 'floors', act: 10, pack: 'summer', light: 'sun' },
+  gully: { level: 61, music: 'gully', ambient: 'gully', atmos: 'gully', act: 10, pack: 'summer', light: 'sun' },
   gate: { level: 1, music: 'gate', ambient: 'gate', atmos: 'gate' }
 };
 // beacons that have answered Whitecliff's: Arna's hill after Act I, Deepstone after Act II, and after Act III the
@@ -133,7 +141,10 @@ const READY = { deep: { folk: ['folk'], creatures: 'act2' }, wood: { folk: ['gro
   // Act VIII: the Order stands on the Ashen Host's people set; its one beast (Aithon) on the elk
   plain: { folk: ['ash'], creatures: 'act8' },
   // Act IX: the host stands on the boot goblins, wargs and trolls; no people set (Halda is the boot smith)
-  night: { folk: [], creatures: 'act7' } };
+  night: { folk: [], creatures: 'act7' },
+  // Act X: no people set (Elianthe, the reapers and the Good Ladies are the boot set's); the Drakos and his sons on Act
+  // I's troll, the locusts, the crows and the adders on shipped bodies (group act10)
+  summer: { folk: [], creatures: 'act10' } };
 const zonePacks = (id) => { const p = ZONES[id]?.pack; return p ? (id === 'forge' ? [p, 'deep'] : ZONES[id].act === 6 ? ['rime', p] : ZONES[id].act >= 7 ? (id === 'tarn' || id === 'ridge' ? ['rime'] : []) : [p]) : []; };
 function zoneFolk(id) {
   const h = G.hero, F = h?.flags || {}, out = [...(READY[ZONES[id]?.pack]?.folk || [])];
@@ -198,6 +209,8 @@ function createZone(id, o = {}) {
   else if (id === 'ridge') L = genRidge(seed);
   else if (id === 'hollow') L = genHollow(seed);
   else if (id === 'vigil') L = genVigil(seed);
+  else if (id === 'floors') L = genFloors(seed);
+  else if (id === 'gully') L = genGully(seed);
   else if (id === 'gate') L = (o.tier % 2 ? genCrypt(seed, { rooms: 12, mh: 30 }) : genForest(seed, { h: 120 }));
   // (Act V: what the story has done to the layout is laid on it before it is built: sealed leads, the skerry's state)
   if (ZONES[id]?.act === 5) act5Layout(id, L);
@@ -213,6 +226,7 @@ function createZone(id, o = {}) {
   if (ZONES[id]?.act === 7) { try { act7Level(L, lvl); } catch (e) { console.warn('act7Level', e); } }
   if (ZONES[id]?.act === 8) { try { act8Level(L, lvl); } catch (e) { console.warn('act8Level', e); } }
   if (ZONES[id]?.act === 9) { try { act9Level(L, lvl); } catch (e) { console.warn('act9Level', e); } }
+  if (ZONES[id]?.act === 10) { try { act10Level(L, lvl); } catch (e) { console.warn('act10Level', e); } }
   // (ownSeed: built from the hero's own seed, not a co-op host's: only such a zone is one she may wake in, game/wake.js)
   const z = { id, L, map, lvl, level: o.level ?? ZONES[id].level, actors: [], pickups: [], interact: [], packs: [], seed, ownSeed: o.seed == null, tier: o.tier || 0, extra: [], emit4: [], ep: ++zoneEp };
   if (id === 'coast') z.mode = coastMode(); else if (id === 'farlight') z.mode = skyMode();
@@ -276,8 +290,9 @@ function createZone(id, o = {}) {
   if (ZONES[id].act === 7) act7Zone(z);
   if (ZONES[id].act === 8) act8Zone(z);
   if (ZONES[id].act === 9) act9Zone(z);
+  if (ZONES[id].act === 10) act10Zone(z);
   if (id === 'pass') goatTrack(z);
-  if (id === 'town') { southRoad(z); ridgePath(z); }
+  if (id === 'town') { southRoad(z); ridgePath(z); harvestRoad(z); }
   // town people and the stash
   if (id === 'town') {
     const N = L.spots.npcs;
@@ -397,7 +412,8 @@ export function enterZone(id, o = {}) {
   else if (Z.act === 7) act7Enter(z);
   else if (Z.act === 8) act8Enter(z);
   else if (Z.act === 9) act9Enter(z);
-  else if (id === 'town') { ridgePath(z); townFires(z); if (G.hero.flags.seaLit) { setAtmosphere(ATMOS.townAurora); SEA.sky = true; } }
+  else if (Z.act === 10) act10Enter(z);
+  else if (id === 'town') { ridgePath(z); harvestRoad(z); townFires(z); if (G.hero.flags.seaLit) { setAtmosphere(ATMOS.townAurora); SEA.sky = true; } }
   // (a phone draws Act V's zones at a lower resolution: gfx.js heavyZone)
   heavyZone(z.light >= 2 ? 2 : Z.act === 5 || !!Z.heavy || diagHeavy(id) > 0);
   zoneShadows(!z.light);
@@ -494,7 +510,7 @@ export function updatePacks() {
     spawnPack(z, p, D);
   }
   // Silverhorn rises only once the Long Sorrow is known (the bellow after the third Tear sets quest 13)
-  const asleep = (z.bossSpot?.kind === 'silverhorn' && G.hero.quest < 13) || (z.bossSpot?.kind === 'aithon' && embers8() < 3) || (z.bossSpot?.kind === 'ragna' && banks8() < 3) || (z.bossSpot?.kind === 'mandra' && fires9() < 3) || (z.bossSpot?.kind === 'chief' && cracks9() < 3);
+  const asleep = (z.bossSpot?.kind === 'silverhorn' && G.hero.quest < 13) || (z.bossSpot?.kind === 'aithon' && embers8() < 3) || (z.bossSpot?.kind === 'ragna' && banks8() < 3) || (z.bossSpot?.kind === 'mandra' && fires9() < 3) || (z.bossSpot?.kind === 'chief' && cracks9() < 3) || (z.bossSpot?.kind === 'kyra' && dances10() < 3) || (z.bossSpot?.kind === 'drakos' && dams10() < 3);
   if (z.bossSpot && !z.bossSpawned && !asleep && near(z.bossSpot.x, z.bossSpot.z, 30)) spawnBoss(z);
   // Act V: at high water the flood waves walk in from the sea's edge (tide.js keeps their clock: one each 25 s while the
   // water stands at 0.75 m or more, at most two alive; the pack is combat's)
@@ -558,7 +574,7 @@ function spawnPack(z, p, D) {
   const nAff = G.hero.diff >= 3 ? 3 : G.hero.diff >= 2 ? 2 : 1;
   if (elite === 'champion') {
     let kind = pick() === 'spiderling' ? 'spider' : pick();
-    if (MONSTERS[kind].big) kind = z.id === 'pass' || z.id === 'halls' ? 'stoneborn' : z.id === 'weep' || z.id === 'heart' ? 'rootsworn' : z.id === 'ashfield' || z.id === 'forge' ? 'ashSpear' : z.id === 'coast' || z.id === 'farlight' || ZONES[z.id]?.act === 6 ? 'sunken' : ZONES[z.id]?.act === 7 ? 'hillWolf' : ZONES[z.id]?.act === 8 ? 'wakeful' : 'ash';
+    if (MONSTERS[kind].big) kind = z.id === 'pass' || z.id === 'halls' ? 'stoneborn' : z.id === 'weep' || z.id === 'heart' ? 'rootsworn' : z.id === 'ashfield' || z.id === 'forge' ? 'ashSpear' : z.id === 'coast' || z.id === 'farlight' || ZONES[z.id]?.act === 6 ? 'sunken' : ZONES[z.id]?.act === 7 ? 'hillWolf' : ZONES[z.id]?.act === 8 ? 'wakeful' : ZONES[z.id]?.act === 10 ? 'sfalangi' : 'ash';
     const aff = rollAffixes(nAff + 1);
     const cnt = aff.includes('horde') ? 5 : 3;
     for (let i = 0; i < cnt; i++) { const s = place(); z.actors.push(spawnMonster(kind, s.x, s.z, Object.assign({ elite: 'champion', affixes: aff }, opts))); }
@@ -652,11 +668,12 @@ export function retryAt(z, x, zz) {
   if (!at && S.camp2 && G.hero.wps.includes(z.id + '@2')) { const d1 = S.waypoint ? Math.hypot(x - S.waypoint.x, zz - S.waypoint.z) : 1e9, d2 = Math.hypot(x - S.camp2.x, zz - S.camp2.z); at = d2 < d1 ? 'waypoint2' : 'waypoint'; }
   return at || (S.waypoint ? 'waypoint' : 'start');
 }
-function takeExit(z, e) {
+// (exported for Act X's Harvest Road, world10.js harvestRoad)
+export function takeExit(z, e) {
   if (e.locked && !G.hero.flags[e.locked]) {
     emit('toast', t('locked')); Audio.sfx('denied');
     // (the north road: only a hero at Act III's end is sent to Isarn about it)
-    const why = { mandraRest: 'd.hollowShut', haldaOut: 'd.trackShut', kallistoRest: 'd.waterStairShut', aithonRest: 'd.vigilShut', weaver: 'd.weaver', stonewarden: 'd.gateShut', act1: 'd.mountainShut', act2: 'd.woodShut', hart: 'd.rootShut', fireTaken: G.hero.flags.act3 ? 'd.roadShut' : 'd.northShut', ivar: 'd.anvilShut', coal: 'd.coastShut', frozen: 'd.iceShut', coal6: 'd.ropeShut', ketosDown: 'd.wellShut', herFire: 'd.gateDark' }[e.locked];
+    const why = { mandraRest: 'd.hollowShut', haldaOut: 'd.trackShut', kallistoRest: 'd.waterStairShut', aithonRest: 'd.vigilShut', kyraRest: 'd.gullyShut', weaver: 'd.weaver', stonewarden: 'd.gateShut', act1: 'd.mountainShut', act2: 'd.woodShut', hart: 'd.rootShut', fireTaken: G.hero.flags.act3 ? 'd.roadShut' : 'd.northShut', ivar: 'd.anvilShut', coal: 'd.coastShut', frozen: 'd.iceShut', coal6: 'd.ropeShut', ketosDown: 'd.wellShut', herFire: 'd.gateDark' }[e.locked];
     if (why) emit('say', why);
     return;
   }
@@ -764,7 +781,7 @@ function act3Zone(z) {
 }
 // a fallen boss's tree keeps the memory of the fight: touched, it lets an amber echo of the boss rise to be fought again
 // (story.js 'echo'); like the small Tears, once a day
-const ECHO_PROMPT = { aithon: 'echo.aithon', ragna: 'echo.ragna', kallisto: 'echo.kallisto', kelados: 'echo.kelados', silverhorn: 'echo.hart', amaranthe: 'echo.lady', ivar: 'echo.ivar', karthax: 'echo.karthax', tower: 'echo.tower', skotos: 'echo.skotos', ketos: 'echo.ketos', shade1: 'echo.shade', mandra: 'echo.mandra', chief: 'echo.chief' };
+const ECHO_PROMPT = { kyra: 'echo.kyra', drakos: 'echo.drakos', aithon: 'echo.aithon', ragna: 'echo.ragna', kallisto: 'echo.kallisto', kelados: 'echo.kelados', silverhorn: 'echo.hart', amaranthe: 'echo.lady', ivar: 'echo.ivar', karthax: 'echo.karthax', tower: 'echo.tower', skotos: 'echo.skotos', ketos: 'echo.ketos', shade1: 'echo.shade', mandra: 'echo.mandra', chief: 'echo.chief' };
 export function echoAt(z, boss, x, zz) {
   const it = { kind: 'echo', boss, x, z: zz, r: 2.8, prompt: ECHO_PROMPT[boss] };
   it.use = () => emit('echo', it, z);
@@ -2041,6 +2058,7 @@ export function updateAct(dt) {
   if (z?.act7 && pl) { act7Tick(z, dt); return; }
   if (z?.act8 && pl) { act8Tick(z, dt); return; }
   if (z?.act9 && pl) { act9Tick(z, dt); return; }
+  if (z?.act10 && pl) { act10Tick(z, dt); return; }
   if (!z?.act4 || !pl) return;
   const F = G.hero.flags;
   if (z.id === 'ashfield') {

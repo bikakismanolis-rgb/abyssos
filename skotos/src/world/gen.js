@@ -497,6 +497,21 @@ export function genTown() {
   L.props.push({ t: 'signpost', x: 54.6, z: 35.5, r: -0.25 });
   L.props.push({ t: 'lamp', x: 55.6, z: 39.6 });
   L.lights.push({ x: 55.6, y: 2.2, z: 39.6, color: 0xffb060, intensity: 9, range: 9, flicker: 0.2 });
+  // the Harvest Road (Act X): from the south street just inside the gate, east and out through the palisade toward the
+  // plain's threshing floors. Cut last as the three before it: only the stakes, trees and clutter on it go. Its exit is put
+  // there by the world once Act X's hook has come (world10.js harvestRoad, at L.spots.harvestRoad)
+  const before10 = L.cells.slice(), paint10 = L.paint.slice();
+  carveLine(L, CX + 0.5, 60.6, 40, 62.6, 1.3, 0.9);
+  carveLine(L, 40, 62.6, 48, 64.4, 1.4, 0.9);
+  carveLine(L, 48, 64.4, 57.5, 65.2, 1.5, 0.9);
+  const east10 = [];
+  for (let i = 0; i < w * h; i++) if ((L.cells[i] && !before10[i]) || L.paint[i] > paint10[i] + 0.3) east10.push([i % w + 0.5, Math.floor(i / w) + 0.5]);
+  L.props = L.props.filter((p) => !clear8[p.t] || !east10.some(([x, z]) => Math.hypot(p.x - x, p.z - z) < clear8[p.t]));
+  L.dist = distField(L, 12);
+  L.spots.harvestRoad = { x: 56.2, z: 65.1 };
+  L.props.push({ t: 'signpost', x: 38.6, z: 60.6, r: -0.4 });
+  L.props.push({ t: 'lamp', x: 51.4, z: 62.9 });
+  L.lights.push({ x: 51.4, y: 2.2, z: 62.9, color: 0xffb060, intensity: 9, range: 9, flicker: 0.2 });
   L.spots.npcs = { wayfarer: { x: CX - 2.6, z: 20.5, r: 0.4 }, smith: { x: 24.6, z: 33.4, r: -1.2 }, healer: { x: 41.2, z: 35.6, r: 0.8 }, villagers: [{ x: 27, z: 43, r: 0.8 }, { x: 38, z: 45, r: -0.6 }, { x: 34, z: 27, r: 2.8 }] };
   return L;
 }
