@@ -428,7 +428,10 @@ checked, what is owed).
 
 ## Act X: where it stands (10 December)
 
-<!-- publish line: filled in when it is published -->
+**Published as v40 on 10 December** on the owner's word («ΝΑΙ», then «Βάλ' τη στο κανονικό»): artifact version
+`1796860297-b13d` (the page and 19 changed files sent, 19 stale removed, 145 in all, capabilities kept), built from
+`de3d1b0`; `main` fast-forwarded to `act10-live` (Pages deploy). Save format 7, co-op protocol 12. Under the strict CSP
+on a desktop and a touch phone (title, Whitecliff, the Floors, the gully): clean. Not yet played by the owner.
 
 **Act X, «Το Καταμεσήμερο» / "The Noonday"**: quests 64-71, from the hook in Whitecliff (the reapers home without their
 voices) to the water shared by turns. Zones `floors` (the Threshing Floors, level 58) and `gully` (the Drakos's Water,
