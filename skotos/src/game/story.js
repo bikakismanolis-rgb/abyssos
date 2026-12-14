@@ -6,6 +6,7 @@ import { t, has } from '../i18n/i18n.js';
 import { R, addLight, shake, setAtmosphere } from '../gfx/gfx.js';
 import { glowBurst, ring, P, setEmitters, explosion, fireStream, puff, sparks, splash, teleCircle } from '../gfx/fx.js';
 import { echo10Set, echo10Clear, dances10, dams10 } from './world10.js';
+import { echo11Set, echo11Clear, posts11, piers11, bossAt11 } from './world11.js';
 import { dropShard } from './pickups.js';
 import { writeSave } from './save.js';
 import Audio from '../audio/audio.js';
@@ -89,7 +90,12 @@ const STORY_TEARS = ['planting', 'sorrow', 'breaking'];
 const tearsSeen = () => STORY_TEARS.filter((id) => G.hero.flags['tear_' + id]).length;
 const wallsDown = () => [0, 1, 2].filter((i) => G.hero.flags['thorn' + i]).length;
 export function questText() {
-  const q = Math.min(G.hero.quest, 71), F = G.hero.flags;
+  const q = Math.min(G.hero.quest, 79), F = G.hero.flags;
+  // Act XI: the posts pulled and the piers read, counted; the Master Mason's reed and the name stone bare at their floors
+  if (q === 74) return t('q.74', posts11(F));
+  if (q === 75) return t(G.reedKBare ? 'q.75b' : 'q.75');
+  if (q === 77) return t('q.77', piers11(F));
+  if (q === 78) return t(G.name11Bare ? 'q.78b' : 'q.78');
   // Act X: the dances stopped and the dams opened, counted; the Lady's kerchief and the Great Dam bare at their floors
   if (q === 66) return t('q.66', dances10(F));
   if (q === 67) return t(G.kerchiefBare ? 'q.67b' : 'q.67');
@@ -137,6 +143,8 @@ export const npcName = (k) => {
   if (k === 'leif' && !F.leifName) return '…';
   if (k === 'asger' && !F.asgerRest && !G.asgerLit) return t('npc.pilgrim');
   if ((k === 'first' || k === 'firstDeep') && F.nameBack && !G.nameHide) return t('npc.first.named');
+  // (Act XI: a mason by the river is one of the band from the south, not Act VII's old mason of the memories)
+  if (k === 'mason' && (G.zone?.id === 'reeds' || G.zone?.id === 'bridge')) return t('npc.mason11');
   return t('npc.' + (k === 'firstDeep' ? 'first' : k));
 };
 function setQuest(n, quiet) {
@@ -149,6 +157,7 @@ function setQuest(n, quiet) {
 export function npcHasNews(kind, a) {
   if (a?.gnAsleep) return false; // (asleep after a Good Night: no "!" over a sleeper)
   const q = G.hero.quest, F = G.hero.flags, zid = G.zone?.id, a4 = zid === 'ashfield' || zid === 'forge';
+  const n11 = news11(kind, a, zid); if (n11 != null) return n11;
   const n7 = news7(kind, a, zid); if (n7 != null) return n7;
   const n6 = news6(kind, a, zid); if (n6 != null) return n6;
   if (a4) return (kind === 'wayfarer' && zid === 'ashfield' && (a?.key === 'isarnHook' ? !F.isarnHook : !F.isarnField))
@@ -184,6 +193,8 @@ on('talk', (kind, actor) => {
   const q = G.hero.quest, F = G.hero.flags;
   const zid = G.zone?.id;
   // Act VII's, Act VI's, then Act V's people, and what Whitecliff, Deepstone and the wood say once the coast has called
+  // (Act XI's first: Halda at quest 72 before Act VII's smith, the river's people)
+  if (talk11(kind, actor)) return;
   if (talk10(kind, actor)) return;
   if (talk7(kind, actor)) return;
   if (talk6(kind, actor)) return;
@@ -334,14 +345,15 @@ on('kill', (a) => {
     // (its tree's echo fought to its end: a wake into this visit finds it spent, game/wake.js)
     if (a.echoOf) a.echoOf.fought = true;
     emit('bossDown', a);
-    const ash = a.kind === 'ivar' || a.kind === 'karthax', ice = a.kind === 'tower' || a.kind === 'skotos', deep = a.kind === 'ketos' || a.def?.legKey === 'shade', melt = a.kind === 'kallisto' || a.kind === 'kelados', ember = a.kind === 'aithon' || a.kind === 'ragna', night = a.kind === 'mandra' || a.kind === 'chief', noon10 = a.kind === 'kyra' || a.kind === 'drakos', c = ash ? 0xd8d0c0 : ice ? 0xd8ecff : deep ? 0xd0d8e8 : ember ? 0xfff0d8 : night ? 0xd8dcf0 : 0xffc060;
+    const ash = a.kind === 'ivar' || a.kind === 'karthax', ice = a.kind === 'tower' || a.kind === 'skotos', deep = a.kind === 'ketos' || a.def?.legKey === 'shade', melt = a.kind === 'kallisto' || a.kind === 'kelados', ember = a.kind === 'aithon' || a.kind === 'ragna', night = a.kind === 'mandra' || a.kind === 'chief', noon10 = a.kind === 'kyra' || a.kind === 'drakos', bridge11 = a.kind === 'mastoras' || a.kind === 'stoicheio', c = ash ? 0xd8d0c0 : ice ? 0xd8ecff : deep ? 0xd0d8e8 : ember ? 0xfff0d8 : night ? 0xd8dcf0 : bridge11 ? 0xd8e4f0 : 0xffc060;
     if (ash) dismiss(G.zone, a);
     if (deep) { const z = G.zone; dismiss5(z, a); later(2.4, () => { if (G.zone === z) echo6Clear(z); }); }
     if (ember) { const z = G.zone, k = a.kind; later(2.4, () => { if (G.zone === z) echo8Clear(z, k); }); }
     if (night) { const z = G.zone, k = a.kind; later(2.4, () => { if (G.zone === z) echo9Clear(z, k); }); }
     if (noon10) { const z = G.zone, k = a.kind; later(2.4, () => { if (G.zone === z) echo10Clear(z, k); }); }
+    if (bridge11) { const z = G.zone, k = a.kind; later(2.4, () => { if (G.zone === z) echo11Clear(z, k); }); }
     later(1.2, () => { if (G.zone?.actors.includes(a)) { glowBurst(a.x, 1.2, a.z, c, 40, 3, 0.3, 1); ring(a.x, a.z, 3, c, 0.7); } });
-    later(2.2, () => emit('toast', t(ash ? 'echo.done4' : ice ? 'echo.done5' : deep ? 'echo.done6' : melt ? 'echo.done7' : ember ? 'echo.done8' : night ? 'echo.done9' : noon10 ? 'echo.done10' : 'echo.done'), 'quest'));
+    later(2.2, () => emit('toast', t(ash ? 'echo.done4' : ice ? 'echo.done5' : deep ? 'echo.done6' : melt ? 'echo.done7' : ember ? 'echo.done8' : night ? 'echo.done9' : noon10 ? 'echo.done10' : bridge11 ? 'echo.done11' : 'echo.done'), 'quest'));
     // (Act VII: Ivar's echo fought to its end with the Names open gives his: ivarEcho7, names7.js)
     { const own = G.hero.__real || G.hero; if (a.kind === 'ivar' && own.quest >= 40 && !own.flags.ivarEcho7) { own.flags.ivarEcho7 = true; learn7(); } }
     writeSave();
@@ -564,29 +576,32 @@ on('echo', (it, z) => {
   // Act V's rise out of ice: the Tower at its island, the Skotos at the ice edge, where it stood
   // (Act VI's rise out of the deep: the Ketos in its Mere filled again, the Shade by the Gate ring, echo6Set)
   // (Act VIII's out of embers: Aithon on his Floor, its strips standing again; Ragna in her Great Hall, dark again: echo8Set)
-  const ash = k === 'ivar' || k === 'karthax', ice = k === 'tower' || k === 'skotos', deep = k === 'ketos' || k === 'shade1', melt = k === 'kallisto' || k === 'kelados', ember = k === 'aithon' || k === 'ragna', night = k === 'mandra' || k === 'chief', noon10 = k === 'kyra' || k === 'drakos', c = ash ? 0xd8d0c0 : ice ? 0xd8ecff : deep ? 0xd0d8e8 : melt ? 0xe4eef2 : ember ? 0xfff0d8 : night ? 0xd8dcf0 : 0xffc060;
+  const ash = k === 'ivar' || k === 'karthax', ice = k === 'tower' || k === 'skotos', deep = k === 'ketos' || k === 'shade1', melt = k === 'kallisto' || k === 'kelados', ember = k === 'aithon' || k === 'ragna', night = k === 'mandra' || k === 'chief', noon10 = k === 'kyra' || k === 'drakos', bridge11 = k === 'mastoras' || k === 'stoicheio', c = ash ? 0xd8d0c0 : ice ? 0xd8ecff : deep ? 0xd0d8e8 : melt ? 0xe4eef2 : ember ? 0xfff0d8 : night ? 0xd8dcf0 : bridge11 ? 0xd8e4f0 : 0xffc060;
   const across = (a) => z.map.nearestFloor(it.x + Math.sin(away + a) * d, it.z + Math.cos(away + a) * d, 4);
   // straight across, or a little to the side where something solid stands between (the Last Lamp, the Anvil): it must see her
   const s = [0, 0.7, -0.7, 1.3, -1.3].map(across).find((p) => z.map.los(p.x, p.z, pl.x, pl.z)) || across(0);
   Audio.sting('memory');
   glowBurst(it.x, 1.7, it.z, c, 40, 3, 0.3, 1); ring(it.x, it.z, 3, c, 0.8);
-  emit('toast', t(ash ? 'echo.rise4' : ice ? 'echo.rise5' : deep ? 'echo.rise6' : melt ? 'echo.rise7' : ember ? 'echo.rise8' : night ? 'echo.rise9' : noon10 ? 'echo.rise10' : 'echo.rise'), 'quest');
+  emit('toast', t(ash ? 'echo.rise4' : ice ? 'echo.rise5' : deep ? 'echo.rise6' : melt ? 'echo.rise7' : ember ? 'echo.rise8' : night ? 'echo.rise9' : noon10 ? 'echo.rise10' : bridge11 ? 'echo.rise11' : 'echo.rise'), 'quest');
   if (deep) echo6Set(z, k);
   if (ember) echo8Set(z, k);
   // (Act IX's out of the night: Mandrakoukos at the High Fire, cold again; the Lame Chief in his Sawpit, its cracks open: echo9Set)
   if (night) echo9Set(z, k);
   // (Act X's at their floors: the Lady on the Marble Floor, the Drakos by the Great Dam, the dams shut again: echo10Set)
   if (noon10) echo10Set(z, k);
+  // (Act XI's out of the river: the Master Mason at the Stone-yard, the Stoicheio at the beach, their ring, bread, lamps
+  // and name stone set again: echo11Set)
+  if (bridge11) echo11Set(z, k);
   // Ivar's braziers burn again for his echo (after the Unmaking the plaza is dark)
   if (k === 'ivar') for (const b of z.act4?.braziers || []) if (!b.lit) b.relight();
   later(1.4, () => {
     if (G.zone !== z) { it.used = false; return; }
     glowBurst(s.x, 1.5, s.z, c, 50, 4, 0.35, 1); ring(s.x, s.z, 5, ash ? 0xe8e0d0 : 0xffd080, 1); shake(0.3);
     // (Act VII's: Kallisto in her bowl, Kelados at his seat, both as they stood)
-    const at = k === 'kyra' ? z.map.nearestFloor(z.L.spots.arena.x, z.L.spots.arena.z + 1, 4) : k === 'drakos' ? z.map.nearestFloor(z.L.spots.arena.x + (z.L.spots.greatDam.x - z.L.spots.arena.x) * 0.45, z.L.spots.arena.z + (z.L.spots.greatDam.z - z.L.spots.arena.z) * 0.45, 4) : night ? (z.map.nearestFloor(z.L.boss.x, z.L.boss.z, 4) || s) : k === 'aithon' ? z.map.nearestFloor(z.L.spots.arena.x, z.L.spots.arena.z - 6, 4) : k === 'ragna' ? z.map.nearestFloor(z.L.spots.arena.x, z.L.spots.arena.z - 4.5, 3) : k === 'kallisto' ? z.map.nearestFloor(z.L.spots.arena.x, z.L.spots.arena.z, 4) : k === 'kelados' ? z.map.nearestFloor(z.L.spots.seat.x, z.L.spots.seat.z, 4) : k === 'skotos' ? z.L.spots.skotos : k === 'ketos' ? z.L.spots.mere : k === 'shade1' ? z.map.nearestFloor(z.L.spots.hearth.ring.x, z.L.spots.hearth.ring.z - 1.5, 3) : s;
+    const at = bridge11 ? (bossAt11(z, k) || (z.L.boss && z.map.nearestFloor(z.L.boss.x, z.L.boss.z, 4)) || s) : k === 'kyra' ? z.map.nearestFloor(z.L.spots.arena.x, z.L.spots.arena.z + 1, 4) : k === 'drakos' ? z.map.nearestFloor(z.L.spots.arena.x + (z.L.spots.greatDam.x - z.L.spots.arena.x) * 0.45, z.L.spots.arena.z + (z.L.spots.greatDam.z - z.L.spots.arena.z) * 0.45, 4) : night ? (z.map.nearestFloor(z.L.boss.x, z.L.boss.z, 4) || s) : k === 'aithon' ? z.map.nearestFloor(z.L.spots.arena.x, z.L.spots.arena.z - 6, 4) : k === 'ragna' ? z.map.nearestFloor(z.L.spots.arena.x, z.L.spots.arena.z - 4.5, 3) : k === 'kallisto' ? z.map.nearestFloor(z.L.spots.arena.x, z.L.spots.arena.z, 4) : k === 'kelados' ? z.map.nearestFloor(z.L.spots.seat.x, z.L.spots.seat.z, 4) : k === 'skotos' ? z.L.spots.skotos : k === 'ketos' ? z.L.spots.mere : k === 'shade1' ? z.map.nearestFloor(z.L.spots.hearth.ring.x, z.L.spots.hearth.ring.z - 1.5, 3) : s;
     const b = spawnMonster(k, at.x, at.z, { level: Math.max(z.level + (k === 'silverhorn' || k === 'ivar' || k === 'tower' ? 2 : 3), G.hero.level + 1) });
     b.echo = true; b.echoOf = it; b.rot = Math.atan2(G.player.x - b.x, G.player.z - b.z);
-    const T = noon10 ? [0xfff4e0, 1.0, 0xffffff] : night ? [0xc8d0e8, 1.0, 0xe0e8ff] : ember ? [0xfff0e0, 0.9, 0xffffff] : melt ? [0xd8e4e8, 1.1, 0xe8f4ff] : ash ? [0x9a9690, 1.2, 0xffa040] : k === 'tower' ? [0xbcd8f0, 1.2, 0x9ad8ff] : k === 'skotos' ? [0x1a1424, 2.0, 0xb090ff] : k === 'ketos' ? [0xd0d8e8, 1.2, 0xe0e8ff] : k === 'shade1' ? [0x1a1c24, 2.0, 0xd0d8ff] : [0xffc870, 0.4, 0xffd070];
+    const T = bridge11 ? [0xe4ecf6, 1.0, 0xf4f8ff] : noon10 ? [0xfff4e0, 1.0, 0xffffff] : night ? [0xc8d0e8, 1.0, 0xe0e8ff] : ember ? [0xfff0e0, 0.9, 0xffffff] : melt ? [0xd8e4e8, 1.1, 0xe8f4ff] : ash ? [0x9a9690, 1.2, 0xffa040] : k === 'tower' ? [0xbcd8f0, 1.2, 0x9ad8ff] : k === 'skotos' ? [0x1a1424, 2.0, 0xb090ff] : k === 'ketos' ? [0xd0d8e8, 1.2, 0xe0e8ff] : k === 'shade1' ? [0x1a1c24, 2.0, 0xd0d8ff] : [0xffc870, 0.4, 0xffd070];
     b.baseTint = T[0]; b.baseTintAmt = T[1]; b.avatar?.setTint(b.baseTint, b.baseTintAmt); b.avatar?.setRim?.(T[2], 1.4);
     z.actors.push(b); z.boss = b;
   });
@@ -644,7 +659,7 @@ export function offerBoons() {
   h.boons ||= [];
   // never over a cinematic or another panel: try again in a moment
   if (G.mode !== 'play' || G.panel) { later(2, offerBoons); return false; }
-  for (const act of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+  for (const act of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) {
     const done = act === 1 ? h.act1 >= 0 : (h['act' + act] ?? -1) >= 0;
     if (done && !h.boons[act - 1] && BOONS[act]) { emit('openPanel', 'boon', { act }); return true; }
   }
@@ -674,6 +689,7 @@ function actComplete(act) {
   else if (act === 8) { h.act8 = Math.max(h.act8 ?? -1, h.diff); h.quest = 55; h.flags.act8 = true; }
   else if (act === 9) { h.act9 = Math.max(h.act9 ?? -1, h.diff); h.quest = 63; h.flags.act9 = true; }
   else if (act === 10) { h.act10 = Math.max(h.act10 ?? -1, h.diff); h.quest = 71; h.flags.act10 = true; }
+  else if (act === 11) { h.act11 = Math.max(h.act11 ?? -1, h.diff); h.quest = 79; h.flags.act11 = true; }
   G.flags.actDone = act;
   emit('quest');
   writeSave();
@@ -3605,4 +3621,156 @@ function end10(z) {
   const h = G.hero; if (!z || z.id !== 'gully' || G.zone !== z || !h.flags.drakosRest || h.flags.act10 || h.__real || z.end10) return;
   z.end10 = true;
   tell10(['d.end10.1', 'd.end10.2', 'd.end10.3'], 'narrator', () => { actComplete(10); emit('toast', t('q.71'), 'big'); });
+}
+// ---------- Act XI (docs/act11-design.md, docs/act11-contract.md §11): quests 72-79 ----------
+// 72 the hook (a hero who has finished Act X, on her next entry to Whitecliff: dusk, the carter up from the river with his
+// shadow measured), 73 the River Road (Halda's word: the masons' old law, and Asta's song of the nine waters), 74 the three
+// measuring posts pulled, 75 the Master Mason at the Stone-yard (75b: his own reed bare to the hand), 76 the Bridge, 77 the
+// three old foundation stones read (a memory in each), 78 the Stoicheio at the Deep Pool (78b: call the river by her name),
+// 79 the act's end state. ?nostory moves the flags and plays no scene. The world's side is world11.js's (the bus: post11,
+// pier11, mastorasFloor, reedK, stoicheioFloor, name11, bossRest); the bosses say their own lines (ai.js)
+const tell11 = (lines, who = 'narrator', end) => { if (NOSTORY || G.hero.__real) { end?.(); return; } const go = () => { if (busy()) { later(1, go); return; } emit('dialog', { who, lines: who === 'narrator' ? lines.map((l) => (Array.isArray(l) ? l : [l, 'narrator'])) : lines, end }); }; go(); };
+// (a dialog open: the hook and the memories wait for it to close)
+const talking11 = () => typeof document !== 'undefined' && document.getElementById('dialog')?.hidden === false;
+// the two rests by either name: the spare kill saves mastorasRest and stoicheioRest (ai.js), the act's own flags are
+// masonRest and riverRest (the Bridge-foot's lock, the catch-ups); the story sets the act's from the kill's
+const mRest11 = (F = G.hero.flags) => !!(F.masonRest || F.mastorasRest);
+const rRest11 = (F = G.hero.flags) => !!(F.riverRest || F.stoicheioRest);
+// the memories owed: one for each stone read, in the order read (so the name always comes third), seen to its end
+const owed11 = (F = G.hero.flags) => { const n = Math.min(3, piers11(F)); for (let i = 1; i <= n; i++) if (!F['mem11_' + i]) return i; return 0; };
+const MOON11 = 0xd8e4f0;
+// the "!" over Act XI's people (null: not theirs)
+function news11(kind, a, zid) {
+  const h = G.hero, F = h?.flags; if (!F || (h.quest < 72 && !F.call11)) return null;
+  if (zid === 'town') return kind === 'smith' && ((!F.asta11 && !F.act11) || (!!F.act11 && !F.home11)) ? true : null;
+  if (zid === 'reeds') return kind === 'ferryman' ? !F.ferry11 && !F.act11 : kind === 'apprentice' ? !F.lias11 && !mRest11(F) : kind === 'mason' ? false : null;
+  if (zid === 'bridge') return kind === 'mastoras' ? !F.camp11 && !rRest11(F) : kind === 'mason' ? false : null;
+  return null;
+}
+// Act XI's people talking; true when it was theirs to answer
+function talk11(kind, actor) {
+  const h = G.hero, F = h.flags, zid = G.zone?.id, on11 = h.quest >= 72 && !F.act11;
+  // old Stamatis the ferryman at his hut, dry and kind: a hot cup (her life and flask, as Elianthe's at the Reapers'
+  // Camp), his measured shadow and the three posts; his shadow home once they are pulled
+  if (kind === 'ferryman') {
+    heal();
+    const first = !F.ferry11 && !F.act11;
+    const lines = F.act11 ? ['d.ferryman.end'] : first ? (posts11(F) >= 3 || mRest11(F) ? ['d.ferryman.1', 'd.ferryman.2', 'd.ferryman.after'] : ['d.ferryman.1', 'd.ferryman.2', 'd.ferryman.3']) : posts11(F) >= 3 || mRest11(F) ? ['d.ferryman.after'] : ['d.ferryman.again'];
+    emit('dialog', { who: 'ferryman', lines, end: () => { if (first) { F.ferry11 = true; writeSave(); } } });
+    return true;
+  }
+  // the masons: silent and ashamed until their master has sat down (a look, then another); at the night fire, the stones
+  // they hear fall; after the act, the name they carved
+  if (kind === 'mason' && (zid === 'reeds' || zid === 'bridge')) {
+    const n = actor ? (actor.talk11 = (actor.talk11 || 0) + 1) : 1;
+    const key = F.act11 ? 'd.mason11.end' : zid === 'bridge' ? (piers11(F) >= 3 ? 'd.mason11.night2' : 'd.mason11.night') : mRest11(F) ? 'd.mason11.after' : n % 2 ? 'd.mason11' : 'd.mason11.b';
+    emit('dialog', { who: 'mason', lines: [key] });
+    return true;
+  }
+  // young Lias the apprentice: the master measured his own shadow first, and means to wall it in tonight
+  if (kind === 'apprentice') {
+    const first = !F.lias11 && !mRest11(F) && !F.act11;
+    const lines = F.act11 ? ['d.lias.end'] : mRest11(F) ? ['d.lias.after'] : first ? ['d.lias.1', 'd.lias.2', 'd.lias.3'] : ['d.lias.again'];
+    emit('dialog', { who: 'apprentice', lines, end: () => { if (first) { F.lias11 = true; writeSave(); } } });
+    return true;
+  }
+  // the Master Mason at the night fire after his rest, proud, tired and decent: the bread (her life and flask), the old
+  // piers and their stones, what to read
+  if (kind === 'mastoras') {
+    heal();
+    const first = zid === 'bridge' && !F.camp11 && !rRest11(F) && !F.act11;
+    const lines = F.act11 || rRest11(F) ? ['d.mastoras.end'] : zid !== 'bridge' ? ['d.mastoras.after'] : first ? (piers11(F) >= 3 ? ['d.mastoras.camp1', 'd.mastoras.campPiers'] : ['d.mastoras.camp1', 'd.mastoras.camp2', 'd.mastoras.camp3']) : piers11(F) >= 3 ? ['d.mastoras.campPiers'] : ['d.mastoras.campAgain'];
+    emit('dialog', { who: 'mastoras', lines, end: () => { if (first) { F.camp11 = true; writeSave(); } } });
+    return true;
+  }
+  // (a villager in Whitecliff while the act lasts: a cold dusk, nothing worse; once each)
+  if (kind === 'villager' && zid === 'town' && on11 && actor && !actor.said11) { actor.said11 = true; emit('dialog', { who: 'villager', lines: [(actor.bark || 0) % 2 ? 'd.cold11.b' : 'd.cold11'] }); return true; }
+  if (kind !== 'smith' || zid !== 'town') return false;
+  // Halda at the forge, the carter by it: the masons' old law, the measured reed, Asta's song of the nine waters (asta11:
+  // the springs open to the hand; a hero who took the River Road before her word has it whenever she comes)
+  if (on11 && !F.asta11) { emit('dialog', { who: 'smith', lines: ['d.halda11.1', 'd.halda11.2', 'd.halda11.3', 'd.halda11.4', 'd.halda11.5'], end: () => { F.asta11 = true; F.metSmith = true; setQuest(73); writeSave(); } }); return true; }
+  if (F.act11 && !F.home11) { emit('dialog', { who: 'smith', lines: ['d.home11', 'd.home11.2'], end: () => { F.home11 = true; F.metSmith = true; writeSave(); emit('openPanel', 'smith'); } }); return true; }
+  // (while the act lasts, a word the first time she is spoken to here; then the forge as ever)
+  if (on11 && actor && !actor.said11) { actor.said11 = true; emit('dialog', { who: 'smith', lines: ['d.halda11.again'], end: () => emit('openPanel', 'smith') }); return true; }
+  return false;
+}
+// the hook: dusk in Whitecliff, the carter up from the river; once no dialog, panel or scene is open
+function hook11() {
+  const h = G.hero;
+  if (G.zone?.id !== 'town' || !h || h.__real || h.flags.call11 || h.quest !== 71) return;
+  if (busy() || talking11()) { later(1.5, hook11); return; }
+  h.flags.call11 = true; emit('say', 'd.hook11'); setQuest(72); writeSave();
+}
+on('zoneEnter', (id) => {
+  const h = G.hero; if (!h || h.__real || NET.mode === 'guest') return;
+  const F = h.flags;
+  if (F.mastorasRest && !F.masonRest) F.masonRest = true;
+  if (F.stoicheioRest && !F.riverRest) F.riverRest = true;
+  if (id === 'town' && h.quest === 71 && ((h.act10 ?? -1) >= 0 || F.act10) && !F.call11) later(4, hook11);
+  // (catch-ups: a hero whose flags ran ahead of her quest, a game closed in the middle of a scene)
+  if (id === 'reeds' && h.quest >= 72 && h.quest < 75 && posts11(F) >= 3) setQuest(75, true);
+  if ((id === 'reeds' || id === 'bridge') && h.quest >= 72 && h.quest < 76 && mRest11(F)) setQuest(76, true);
+  if (id === 'bridge' && h.quest >= 76 && h.quest < 78 && piers11(F) >= 3) setQuest(78, true);
+  // the arrivals (the Reedbeds before Halda's word too: her word is still to be had in Whitecliff)
+  if (id === 'reeds' && h.quest >= 72 && h.quest < 74) later(1.5, () => { if (G.zone?.id === 'reeds' && G.hero.quest < 74) { setQuest(74); tell11(['d.reeds.1', 'd.reeds.2']); } });
+  if (id === 'bridge' && h.quest === 76) later(1.5, () => { if (G.zone?.id === 'bridge' && G.hero.quest === 76) { setQuest(77); tell11(['d.bridge.1', 'd.bridge.2']); } });
+  // (a memory owed plays again; the act's end owed plays)
+  if (id === 'bridge' && !F.act11 && !rRest11(F) && owed11(F)) later(2.5, () => { if (G.zone?.id === 'bridge') memory11(G.zone, owed11()); });
+  if (id === 'bridge' && rRest11(F) && !F.act11) later(1.5, () => end11(G.zone));
+});
+// a measuring post pulled: a line each, and after the third the Stone-yard
+on('post11', (it, z, n) => {
+  // (the touch's own call has no count: world11 counts it, then calls again with n)
+  if (n == null) return;
+  emit('quest');
+  if (G.hero.__real) return;
+  if (!NOSTORY) later(2.2, () => narr7('d.post.' + Math.min(3, n)));
+  if (n >= 3 && G.hero.quest >= 72 && G.hero.quest < 75) setQuest(75);
+});
+// an old pier read: its foundation stone's memory, then a line; after the third, the Deep Pool
+on('pier11', (it, z, n) => {
+  if (n == null) return;
+  emit('quest');
+  if (G.hero.__real) return;
+  const F = G.hero.flags;
+  if (NOSTORY) { for (let i = 1; i <= Math.min(3, n); i++) F['mem11_' + i] = true; writeSave(); if (n >= 3 && G.hero.quest >= 76 && G.hero.quest < 78) setQuest(78); return; }
+  later(1.6, () => memory11(z, Math.min(3, n), it));
+});
+// the memory in the n-th stone read (contract §8), in the look of Act VIII's ember memories: told in three lines as the
+// stone remembers them, with a moon-silver glow at the stone; then d.pier.<n>. Seen to its end, mem11_<n> (saved)
+function memory11(z, n, it) {
+  const F = G.hero.flags;
+  if (!z || G.zone !== z || !n || F['mem11_' + n] || z.mem11) return;
+  if (busy() || talking11()) { later(1, () => memory11(z, n, it)); return; }
+  z.mem11 = true;
+  const p = it?.x != null ? it : G.player;
+  // (the masons' memory in moon-silver, in the Bridge's own key: audio.js memory11)
+  Audio.sting('memory11');
+  if (p) { glowBurst(p.x, 1.3, p.z, MOON11, 36, 2.8, 0.3, 1); ring(p.x, p.z, 3.4, MOON11, 0.9); }
+  emit('dialog', { who: 'moonMemory', lines: [1, 2, 3].map((i) => 'd.memory11.' + n + '.' + i), end: () => {
+    z.mem11 = false; F['mem11_' + n] = true; writeSave();
+    later(0.8, () => { if (G.zone === z) narr7('d.pier.' + n); });
+    if (n >= 3 && G.hero.quest >= 76 && G.hero.quest < 78) later(2.4, () => setQuest(78));
+    // (two stones read close together: the next memory after this one)
+    const m = owed11(F); if (m) later(3, () => memory11(z, m));
+  } });
+}
+on('bossIntro', (a) => {
+  if (a?.echo) return;
+  if (a?.kind === 'mastoras' && G.hero.quest >= 72 && G.hero.quest < 75) setQuest(75, true);
+  if (a?.kind === 'stoicheio' && G.hero.quest >= 76 && G.hero.quest < 78) setQuest(78, true);
+});
+// (the floors: world11 sets G.reedKBare and G.name11Bare and calls 'quest', so the quest's line asks for the hand, 75b and
+// 78b, until the reed is taken or the name called)
+on('bossRest', (kind, a) => {
+  if (a?.echo || G.hero.__real) return;
+  const F = G.hero.flags;
+  if (kind === 'mastoras') { if (!F.masonRest) { F.masonRest = true; writeSave(); } if (G.hero.quest < 76) { setQuest(76); emit('toast', t('q.masonRest'), 'big'); later(4.5, () => tell11(['d.mastoras.after'], 'mastoras')); } }
+  if (kind === 'stoicheio') { if (!F.riverRest) { F.riverRest = true; writeSave(); } emit('quest'); emit('toast', t('q.riverRest'), 'big'); later(3.5, () => end11(G.zone)); }
+});
+// the end: the river in her bed, the keystone carved with her name, the Master Mason's shadow his again
+function end11(z) {
+  const h = G.hero; if (!z || z.id !== 'bridge' || G.zone !== z || !rRest11(h.flags) || h.flags.act11 || h.__real || z.end11) return;
+  z.end11 = true;
+  tell11([['d.end11.1', 'narrator'], ['d.end11.2', 'narrator'], ['d.end11.3', 'narrator'], ['d.end11.4', 'mastoras']], 'mastoras', () => { actComplete(11); emit('toast', t('q.79'), 'big'); });
 }

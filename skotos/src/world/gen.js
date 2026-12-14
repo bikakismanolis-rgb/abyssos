@@ -512,6 +512,22 @@ export function genTown() {
   L.props.push({ t: 'signpost', x: 38.6, z: 60.6, r: -0.4 });
   L.props.push({ t: 'lamp', x: 51.4, z: 62.9 });
   L.lights.push({ x: 51.4, y: 2.2, z: 62.9, color: 0xffb060, intensity: 9, range: 9, flicker: 0.2 });
+  // the River Road (Act XI, docs/act11-contract.md §1): the Harvest Road mirrored about x = 32, from the south street just
+  // inside the gate, west and out through the palisade toward the river's old ford. Cut last as the four before it, with
+  // no draws: only the stakes, trees and clutter on it go. Its exit is put there by the world once Act XI's hook has come
+  // (world11.js riverRoad, at L.spots.riverRoad)
+  const before11 = L.cells.slice(), paint11 = L.paint.slice();
+  carveLine(L, CX - 0.5, 60.6, 24, 62.6, 1.3, 0.9);
+  carveLine(L, 24, 62.6, 16, 64.4, 1.4, 0.9);
+  carveLine(L, 16, 64.4, 6.5, 65.2, 1.5, 0.9);
+  const west11 = [];
+  for (let i = 0; i < w * h; i++) if ((L.cells[i] && !before11[i]) || L.paint[i] > paint11[i] + 0.3) west11.push([i % w + 0.5, Math.floor(i / w) + 0.5]);
+  L.props = L.props.filter((p) => !clear8[p.t] || !west11.some(([x, z]) => Math.hypot(p.x - x, p.z - z) < clear8[p.t]));
+  L.dist = distField(L, 12);
+  L.spots.riverRoad = { x: 7.8, z: 65.1 };
+  L.props.push({ t: 'signpost', x: 25.4, z: 60.6, r: 0.4 });
+  L.props.push({ t: 'lamp', x: 12.6, z: 62.9 });
+  L.lights.push({ x: 12.6, y: 2.2, z: 62.9, color: 0xffb060, intensity: 9, range: 9, flicker: 0.2 });
   L.spots.npcs = { wayfarer: { x: CX - 2.6, z: 20.5, r: 0.4 }, smith: { x: 24.6, z: 33.4, r: -1.2 }, healer: { x: 41.2, z: 35.6, r: 0.8 }, villagers: [{ x: 27, z: 43, r: 0.8 }, { x: 38, z: 45, r: -0.6 }, { x: 34, z: 27, r: 2.8 }] };
   return L;
 }

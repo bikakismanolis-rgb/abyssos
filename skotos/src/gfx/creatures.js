@@ -35,7 +35,8 @@ const CAST = {
   // Act VIII: Aithon on the elk
   aithon: ['elk', 1]
 };
-// (Act X's kinds name the shipped bodies by their own keys: spider, warg, troll, deepworm, skua, emberTick)
+// (Act X's kinds name the shipped bodies by their own keys: spider, warg, troll, deepworm, skua, emberTick; Act XI's the
+// same: caveBat, rootling, hullLouse, amberMoth, stonewarden, skotosHand, deepworm)
 
 export const CREATURES = { tpl: {}, ready: false };
 // each act's creatures load with its zones (Act I's at start-up); no argument loads every creature (the debug views)
@@ -56,7 +57,11 @@ const ACT_FILES = {
   act8: ['elk'],
   // Act X: the Locusts on the tick, the Crows on the skua, the Adders on the deep worm (the Drakos and his sons stand on
   // Act I's troll, always loaded; the Field Spiders and the Ogre-hounds on boot bodies; the Good Ladies are the people set's)
-  act10: ['embertick', 'skua', 'worm']
+  act10: ['embertick', 'skua', 'worm'],
+  // Act XI (docs/act11-contract.md §1): the Dusk Bats on the bat, the Reed-men on the mandrake, the Crayfish on the louse,
+  // the Lamp-moths on the moth, the Stone-folk on the golem, the Water-weeds on the Skotos's Hand, the Stoicheio on the
+  // deep worm (the Master Mason and the Water-shades are the Ash set's people)
+  act11: ['bat', 'mandrake', 'louse', 'moth', 'golem', 'tentacle', 'worm']
 };
 const loads = {};
 function loadFile(n) {

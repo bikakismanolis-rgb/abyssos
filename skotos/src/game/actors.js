@@ -8,7 +8,7 @@ import { Avatar } from '../gfx/anim.js';
 import { hasPerson, personModel } from '../gfx/people.js';
 import { hasCreature, creatureModel } from '../gfx/creatures.js';
 import { tex } from '../gfx/textures.js';
-import { MONSTERS, DIFFS, HAZ5, HAZ6, HAZ7, HAZ8, HAZ9, HAZ_ACT, zoneAct, monsterHP, monsterDmg, AFFIXES, CLASSES, SKILLS, PACK_DORMANT, PACK_LINE, COOP, RAGNA_DMG, RAGNA_HP, HAZ10, BOSS10_DMG } from './data.js';
+import { MONSTERS, DIFFS, HAZ5, HAZ6, HAZ7, HAZ8, HAZ9, HAZ_ACT, zoneAct, monsterHP, monsterDmg, AFFIXES, CLASSES, SKILLS, PACK_DORMANT, PACK_LINE, COOP, RAGNA_DMG, RAGNA_HP, HAZ10, BOSS10_DMG, HAZ11, BOSS11_DMG } from './data.js';
 import { NET } from '../net/state.js';
 import * as B from '../world/build.js';
 import { G, uid } from './state.js';
@@ -175,13 +175,15 @@ export function spawnMonster(id, x, z, o = {}) {
   const HZ = HAZ_ACT[zoneAct(G.zone)] || null;
   if (HZ) dmg *= HZ[G.hero.diff]?.dmg ?? 1;
   // (Act VII: its regular creatures' life too, the row's hp; a boss's life is its own, set by the balance bot)
-  if ((HZ === HAZ7 || HZ === HAZ8 || HZ === HAZ9 || HZ === HAZ10) && !def.boss) hp *= HZ[G.hero.diff]?.hp ?? 1;
+  if ((HZ === HAZ7 || HZ === HAZ8 || HZ === HAZ9 || HZ === HAZ10 || HZ === HAZ11) && !def.boss) hp *= HZ[G.hero.diff]?.hp ?? 1;
   // (Act VI's two bosses, every form and echo of them: their own factor, softened after the balance campaign)
   if (HZ === HAZ6 && def.boss) dmg *= HZ[G.hero.diff]?.bossDmg ?? 1;
   // (Ragna on the two top difficulties: her many small blows, data.js RAGNA_DMG; her echo is this body too)
   if (def.ai === 'ragna') { dmg *= RAGNA_DMG[G.hero.diff] ?? 1; hp *= RAGNA_HP[G.hero.diff] ?? 1; }
   // (Act X's two, the same way: data.js BOSS10_DMG)
   if (def.ai === 'kyra' || def.ai === 'drakos') dmg *= BOSS10_DMG[G.hero.diff] ?? 1;
+  // (Act XI's two: data.js BOSS11_DMG)
+  if (def.ai === 'mastoras' || def.ai === 'stoicheio') dmg *= BOSS11_DMG[G.hero.diff] ?? 1;
   // co-op: the host's monsters stand up to the party (data.js COOP; net/coop.js rescales them as players come and go)
   const ck = NET.mode === 'host' && NET.n > 1 ? (def.boss ? COOP.boss : COOP.hp)[Math.min(4, NET.n) - 1] : 1, cd = ck !== 1 ? COOP.dmg[Math.min(4, NET.n) - 1] : 1;
   if (ck !== 1) { hp *= ck; dmg *= cd; }
@@ -255,7 +257,11 @@ function actSpawn(id, def, a, av, o) {
   if (id === 'amaranthe') { amberCrown(av); shardGlow(a, av); a.hpFloor = a.hpMax * 0.649; a.dazeClip = 'kneel'; }
   if (id === 'mourner') veil(av);
   // Act X: the Good Ladies (the Wind-maids, a dance's Leader, the Lady herself) in their linen and kerchiefs
-  if (def.wind || id === 'kyra') ladyLook(av);
+  // (Act XI's Water-shade goes as wind goes, but wears no kerchief: a shadow, see-through, shadeLook11)
+  if ((def.wind && !def.shadow11) || id === 'kyra') ladyLook(av);
+  if (def.shadow11) shadeLook11(av);
+  // Act XI: the Stoicheio lies under the Deep Pool until a hero comes down to the beach (ai.js stoiPre: it rises at its wake)
+  if (id === 'stoicheio') { a.under = true; a.hidden = true; a.y = -2.8 * (a.scale || 1); av.group.visible = false; }
   act4Spawn(id, def, a, av, o);
   act5Spawn(id, def, a, av, o, pk);
   act7Spawn(id, def, a, av, o, pk, dorm);
@@ -629,6 +635,12 @@ function veil(av, o = {}) {
 export function ladyLook(av, k = 0.9) {
   if (!av) return;
   if (av.model?.kind === 'person' && av.bones?.head && !av.held?.veil) veil(av, { parts: M.hoodParts(0xf8f6f0, 0.46, 1.8), rim: 0xffffff, rimI: 0.9, opacity: 0.97, dy: 0.02 });
+  for (const m of av.model?.mats || [av.mat]) { if (!m) continue; m.transparent = true; m.opacity = Math.min(m.opacity ?? 1, k); }
+}
+// Act XI: a Water-shade, a person's shadow risen off the river: its dark tint is its row's (data.js), and it is more
+// see-through than a Good Lady (k: how solid), with nothing over its head
+export function shadeLook11(av, k = 0.72) {
+  if (!av) return;
   for (const m of av.model?.mats || [av.mat]) { if (!m) continue; m.transparent = true; m.opacity = Math.min(m.opacity ?? 1, k); }
 }
 export function restoreRim(a) {

@@ -91,9 +91,10 @@ export const LOUD = { leap: 10, quake: 10, charge: 10, bulwark: 10, dawn: 10, cr
 // build makes or takes up is stamped with it, boot.js startHero): 1 for Acts I-VI (a hero without `fmt` is 1; Act VI shipped at 1), 2 with Act
 // VII's fields, 3 with Act VIII's (`act8`, the act's flags and its zones), 4 with Act VIII's blessing (boons[7]: a page of
 // 3 refuses such a hero as 'newer') and the eighth Name, 5 with Act IX's (`act9`, its flags and its two zones), 6 with Act IX's blessing (boons[8]) and the ninth Name, 7 with Act X's
-// (`act10`, its flags and its two zones, its blessing boons[9]: a page of 6 refuses such a hero as 'newer'). (No public build may write 2 before a public build refuses it: the bump waits for one that carries
+// (`act10`, its flags and its two zones, its blessing boons[9]: a page of 6 refuses such a hero as 'newer'), 8 with Act XI's (`act11`, its flags and its two zones, its blessing
+// boons[10]: a page of 7 refuses such a hero as 'newer'). (No public build may write 2 before a public build refuses it: the bump waits for one that carries
 // this check, docs/act6-contract.md, Saves. Here, not in save.js: data.js imports nothing, so state.js reads it too)
-export const SAVE_FMT = 7;
+export const SAVE_FMT = 8;
 
 // ---------- classes ----------
 // resource: fury builds on hit and fades; energy and mana regenerate
@@ -330,7 +331,34 @@ export const MONSTERS = {
   shadeWeb: { model: 'spiderling', hp: 1, dmg: 0, speed: 0, radius: 0.9, ai: 'node', reach: 0, atk: 'cast', atkTime: 9, flesh: 'chitin', xp: 0, anchored: true, weight: 0, invisible: true, noLoot: true, hits3: true },
   ketosStalk: { model: 'spiderling', hp: 1, dmg: 0, speed: 0, radius: 0.55, ai: 'node', reach: 0, atk: 'cast', atkTime: 9, flesh: 'bone', xp: 0, anchored: true, weight: 0, invisible: true, noLoot: true },
   // the ranger's companion
-  spiritWolf: { model: 'spiritWolf', hp: 2, dmg: 1, speed: 7.5, radius: 0.55, ai: 'pet', reach: 1.7, atk: 'bite', atkTime: 0.8, flesh: 'spirit', xp: 0, pet: true }
+  spiritWolf: { model: 'spiritWolf', hp: 2, dmg: 1, speed: 7.5, radius: 0.55, ai: 'pet', reach: 1.7, atk: 'bite', atkTime: 0.8, flesh: 'spirit', xp: 0, pet: true },
+  // (Act XI's rows come last: co-op names a kind by its place in this table, net/coop.js KIDX, so the older kinds keep theirs)
+  // Act XI (docs/act11-contract.md §5): the Reedbeds at dusk, then the Bridge under a cold moon. In the low warm sun on gold
+  // reeds the river's creatures wear dark coats with the sun on their edge (the rim); under the moon a pale moth and cold
+  // edges. They are not slaughtered: struck down a Water-shade flows away as a shadow (`wind`, in its own dark colour:
+  // `windColor`, combat.js's death puff; no body), the Stone-folk lie down as stones (grey dust), the Crayfish and the
+  // Water-weeds splash back into the water ('drowned'), a bat or a moth leaves no blood (`feathers`: flecks drifting down).
+  // `shadow11`: hurt only through its shadow (combat.js: SHADOW11.shade unless pinned, shadePinned while it is)
+  nychteri: { model: 'caveBat', hp: 0.55, dmg: 0.65, speed: 7.2, radius: 0.35, ai: 'bat', reach: 1.1, atk: 'bite', atkTime: 0.9, flesh: 'flesh', xp: 0.9, sfx: 'bat', feathers: true, look: { scale: 1.15, tint: 0x2e1e16, tintAmt: 0.75, rim: 0xffb070, rimI: 0.35 } },
+  // the Reed-man (ai.js measurer): tall on the mandrake's body, reed-dark with a gold edge (gold on the gold reeds was lost).
+  // It keeps 6-10 m off and measures her shadow (bus 'measure11', by world11's MEASURE11: every 9 s, the first 3-5 s in);
+  // close in, a whip of its reed (whip: a cone of r m, half-arc arc, told t s)
+  kalamias: { model: 'rootling', hp: 1.3, dmg: 0.9, speed: 4.6, radius: 0.24, ai: 'measurer', reach: 2.6, atk: 'attack', atkTime: 1.6, flesh: 'wood', xp: 2.4, whip: { r: 2.6, arc: 0.7, t: 0.5 }, look: { scale: 2.2, tint: 0x4e4220, tintAmt: 0.8, rim: 0xffd070, rimI: 0.55 } },
+  karavida: { model: 'hullLouse', hp: 1.6, dmg: 1.1, speed: 4.8, radius: 0.38, ai: 'melee', reach: 1.3, atk: 'bite', atkTime: 1.0, flesh: 'drowned', xp: 2.0, sfx: 'spider', dieSfx: 'splash', look: { scale: 1.5, tint: 0x5c2216, tintAmt: 0.75, rim: 0xffb090, rimI: 0.3 } },
+  // (the Water-shade: an Ash-set person gone black-blue and a little see-through, its hands out as the Faded's: actors.js)
+  neroiskios: { model: 'ashSpear', hp: 1.5, dmg: 1.15, speed: 4.4, radius: 0.5, ai: 'melee', reach: 1.8, atk: 'claw', atkTime: 1.25, flesh: 'spirit', xp: 2.6, style: 'none', animSet: 'undead', sfx: 'wraith', dieSfx: 'wraithDie', dieClip: 'hit', shadow11: true, wind: true, windColor: 0x101820, look: { tint: 0x101820, tintAmt: 2.2, rim: 0x7aa8d0, rimI: 0.45, vulnRim: 0.6 } },
+  petras: { model: 'stonewarden', hp: 5.0, dmg: 2.2, speed: 3.4, radius: 1.5, ai: 'brute', reach: 2.4, atk: 'smash', atkTime: 2.2, flesh: 'stone', xp: 8, big: true, sfx: 'golem', look: { scale: 0.6, tint: 0x46505a, tintAmt: 0.6, rim: 0xb8d0e0, rimI: 0.3 } },
+  pyrgali: { model: 'amberMoth', hp: 0.45, dmg: 0.55, speed: 6.8, radius: 0.4, ai: 'bat', reach: 1.1, atk: 'bite', atkTime: 0.9, flesh: 'chitin', xp: 0.8, sfx: 'moth', float: true, feathers: true, look: { scale: 1.1, tint: 0xd8d4cc, tintAmt: 0.8, rim: 0xfff0d0, rimI: 0.4 } },
+  // the Water-weed (ai.js weed11), rooted at the water's edge on the Skotos's Hand: within grab.r a line told grab.t s;
+  // caught, grab.k of its blow, her feet held grab.hold s and a pull of grab.pull m toward the water, never into it
+  nerovourlo: { model: 'skotosHand', hp: 2.2, dmg: 0.9, speed: 0, radius: 0.6, ai: 'weed11', reach: 4.5, atk: 'lash', atkTime: 2.6, flesh: 'drowned', xp: 3, anchored: true, dieClip: 'sink', grab: { r: 4.5, w: 1.4, t: 0.8, k: 0.6, hold: 1.0, pull: 2 }, look: { tint: 0x2a4626, tintAmt: 0.9, rim: 0x9ad08a, rimI: 0.4 } },
+  // the act's two bosses (§9-10), neither harmed: the Master Mason's own measured reed is taken by hand; the river called by
+  // her name, the Stoicheio lies down in its bed. The Master Mason: the Ash set's smith, big and lime-white, a mason's hammer
+  // in his fist. The Stoicheio on the deep worm x3.2, river-dark (its radius before the scale, as every row's: §10's 1.8 is
+  // the body's own size in metres, near enough; at x3.2 a radius of 1.8 kept a hero 5.8 m from a body drawn 2.7 m wide.
+  // 0.8 is the Skotos's at the same x3.2, 2.56 m)
+  mastoras: { model: 'ashsmith', hp: 2450, dmg: 2.5, speed: 4.2, radius: 0.7, ai: 'mastoras', reach: 3.6, atk: 'smash', atkTime: 1.5, flesh: 'flesh', xp: 470, boss: true, spare: true, weapon: 'hammer', wlook: { len: 1.25 }, heldTint: [0xffffff, 0], style: 'heavy', sfx: 'dwarf', dieClip: 'hit', look: { scale: 1.4, tint: 0xe8e2d4, tintAmt: 1.2, rim: 0xffd8a0, rimI: 0.4 } },
+  stoicheio: { model: 'deepworm', hp: 2750, dmg: 2.6, speed: 0, radius: 0.8, ai: 'stoicheio', reach: 5.6, atk: 'bite', atkTime: 1.6, flesh: 'spirit', xp: 510, boss: true, big: true, spare: true, sfx: 'worm', dieSfx: 'splash', dieClip: 'hit', look: { scale: 3.2, tint: 0x2e4a40, tintAmt: 1.4, rim: 0x9ad0e0, rimI: 0.55 } }
 };
 export const PACKS = {
   goblins: [['goblin', 5], ['goblinArcher', 2], ['goblinShaman', 0.8]],
@@ -416,6 +444,15 @@ export const PACKS = {
   gullyMaids: [['anemiki', 1]],
   kyraCall: [['anemiki', 1]],
   drakosCall: [['drakoskylo', 1]],
+  // Act XI (docs/act11-contract.md §5): the bosses' calls are spawned by ai.js by kind (masonCall, stoicheioCall), as Act X's
+  reeds: [['kalamias', 1.4], ['karavida', 2], ['nychteri', 1.5]],
+  reedsBats: [['nychteri', 1]],
+  reedsShades: [['neroiskios', 1.5], ['karavida', 1.2]],
+  bridge: [['petras', 0.8], ['karavida', 2], ['neroiskios', 1.2]],
+  bridgeMoths: [['pyrgali', 1]],
+  bridgeWeed: [['nerovourlo', 1.6], ['karavida', 1]],
+  masonCall: [['kalamias', 1]],
+  stoicheioCall: [['nerovourlo', 1]],
   choughs: [['chough', 1]],
   // Act IX: the host on the Ridge and in the Hollow
   kalli: [['snuffer', 4], ['kalliSling', 1.6], ['kalliCrone', 0.6]],
@@ -511,6 +548,12 @@ export const BOONS = {
     { id: 'shade10', icon: 'shield', stats: { lifePct: 12, armorPct: 10 } },
     { id: 'milk10b', icon: 'flame', stats: { dmgPct: 10, resRegen: 12 } },
     { id: 'turn10', icon: 'star', stats: { cdr: 8, move: 6 } }
+  ],
+  // Act XI («Το δειλινό», docs/act11-contract.md §12): x1.25 with the Nine Waters called by their names (waters11, stats.js)
+  11: [
+    { id: 'shadow11b', icon: 'flame', stats: { dmgPct: 12, move: 4 } },
+    { id: 'bread11b', icon: 'shield', stats: { lifePct: 12, resRegen: 10 } },
+    { id: 'name11b', icon: 'star', stats: { cdr: 8, armorPct: 8 } }
   ]
 };
 export const UNBOUND = 1.5;
@@ -618,10 +661,15 @@ export const LEGENDARIES = [
   // Act X's two (docs/act10-contract.md §12). The Lady's Kerchief: +10% move speed; after a dodge, 2 s of +20% damage.
   // The Water-keeper's Tally: +12% life; a boss's blow takes 8% less
   { id: 'kerchief', base: 'helm', cls: null, v: 0.2, drop: false },
-  { id: 'tallyStick', base: 'ring', cls: null, v: 0.08, drop: false }
+  { id: 'tallyStick', base: 'ring', cls: null, v: 0.08, drop: false },
+  // Act XI's two (docs/act11-contract.md §12; the game has an amulet base). The Master's Plumb-line: +10% armour; a blow on
+  // a pinned foe deals 20% more. The Stoicheio's Scale: +12% life; after a dodge, 2 s of 15% less harm (stats.js the plain
+  // numbers; combat.js and skills.js the rest, as the Kerchief's)
+  { id: 'plumbLine', base: 'amulet', cls: null, v: 0.2, drop: false },
+  { id: 'riverScale', base: 'chest', cls: null, v: 0.15, drop: false }
 ];
 // a boss's first kill drops its own legendary (combat.js kill: by its def's legKey, else its kind)
-export const LEG_FROM = { tower: 'skerryShell', skotos: 'einarLantern', ketos: 'ketosLure', shade: 'shadeRing', kallisto: 'kallistoClaw', kelados: 'mountainHeart', aithon: 'blacksoles', ragna: 'vigilRing', kyra: 'kerchief', drakos: 'tallyStick' };
+export const LEG_FROM = { tower: 'skerryShell', skotos: 'einarLantern', ketos: 'ketosLure', shade: 'shadeRing', kallisto: 'kallistoClaw', kelados: 'mountainHeart', aithon: 'blacksoles', ragna: 'vigilRing', kyra: 'kerchief', drakos: 'tallyStick', mastoras: 'plumbLine', stoicheio: 'riverScale' };
 // the act's hazard row for a rule Acts V, VI and VII share (ZONES is world's: the act number is the caller's)
 // Act VIII's rows: Act VII's (the Burn reads slide, slideFoe, slideElite), its creatures' life and blows raised after the
 // first balance pass (docs/act8-briefs/reports/stageD.md: the Order's packs fell in a second or two to a hero at 52)
@@ -643,10 +691,17 @@ export const HAZ9 = HAZ8.map((r, i) => ({ ...r, hp: +(r.hp * 1.5).toFixed(2), dm
 // Its two bosses' blows by difficulty, Wanderer gentler
 export const HAZ10 = HAZ8.map((r) => { const hp = +(r.hp * 1.35).toFixed(2), dmg = +(r.dmg * 1.18).toFixed(2); return { ...r, hp: +(hp * 1.12).toFixed(2), dmg: +(dmg * 1.1).toFixed(2) }; });
 export const BOSS10_DMG = [0.75, 1, 1, 1, 1, 1];
-export const HAZ_ACT = { 5: HAZ5, 6: HAZ6, 7: HAZ7, 8: HAZ8, 9: HAZ9, 10: HAZ10 };
+// Act XI's rows: Act X's as built, its creatures' life x1.1 and blows x1.08 (docs/act11-contract.md §1, first pass), and
+// its two bosses' blows by difficulty, Wanderer gentler
+export const HAZ11 = HAZ10.map((r) => ({ ...r, hp: +(r.hp * 1.1).toFixed(2), dmg: +(r.dmg * 1.08).toFixed(2) }));
+// (stage E, the bot: on Warden the two came out gentler than Act X's pair, her lowest life 77-91% against 30-76%, while
+// on Hero and Nightmare they matched them; Warden's blows x1.2)
+export const BOSS11_DMG = [0.75, 1.2, 1, 1, 1, 1];
+export const HAZ_ACT = { 5: HAZ5, 6: HAZ6, 7: HAZ7, 8: HAZ8, 9: HAZ9, 10: HAZ10, 11: HAZ11 };
 export const actHaz = (act, diff) => { const H = HAZ_ACT[act] || HAZ5; return H[diff ?? 1] || H[1]; };
 // a zone object's own act for those rows (world.js sets z.act5 / z.act6 / z.act7 as it dresses the zone), 0 before Act V
-export const zoneAct = (z) => (z?.act10 ? 10 : z?.act9 ? 9 : z?.act8 ? 8 : z?.act7 ? 7 : z?.act6 ? 6 : z?.act5 ? 5 : 0);
+// (Act XI's: world11 act11Zone sets z.act11)
+export const zoneAct = (z) => (z?.act11 ? 11 : z?.act10 ? 10 : z?.act9 ? 9 : z?.act8 ? 8 : z?.act7 ? 7 : z?.act6 ? 6 : z?.act5 ? 5 : 0);
 export const POTION = { cd: 18, heal: 0.6 };
 export const INV_SIZE = 32;
 export const STASH_SIZE = 48;

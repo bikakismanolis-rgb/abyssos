@@ -29,6 +29,10 @@ import { tidal } from '../world/gen5.js';
 import { COLD, coldAdd } from './cold.js';
 import { dropGlobe } from './pickups.js';
 import { NET, nearestHero, heroes } from '../net/state.js';
+// (Act XI's rules are world11's: the Measure's numbers, the fords and the piers' lee, a hero on a shadow; read at run time)
+import { MEASURE11, WADE11, wade11 as wadeAt11, lee11 as leeAt11, onShadow11 as onShadowW11 } from './world11.js';
+// (the Master Mason's rolling block is build11's own drum, made at run time only)
+import { blockMesh } from '../world/build11.js';
 
 const ATK_SFX = { goblin: 'goblinAttack', wolf: 'wolfAttack', spider: 'spiderHiss', orc: 'orcAttack', troll: 'trollRoar', skeleton: 'skeletonRattle', wraith: 'wraithWail', hound: 'houndGrowl', bat: 'batScreech', worm: 'wormRumble', dwarf: 'dwarfAttack', golem: 'golemStep', moth: 'batScreech', bear: 'bearRoar', hart: 'hartBellow' };
 // attack timing per animation: speed, hit time (s), total (s)
@@ -57,6 +61,8 @@ export function updateActors(dt) {
   clock += dt;
   rebuildHash();
   if (G.zone.act7 || ROCKS7.length || ROLL7.length || RING7.length || PEND7.length) act7Tick(dt);
+  // Act XI: the Master Mason's cut blocks rolling across the Stone-yard
+  if (ROLL11.length) roll11Tick(dt);
   flow.t -= dt;
   if (flow.t <= 0 && pl0) { map.updateFlow(pl0.x, pl0.z, 45); flow.t = 0.2; }
   for (let i = G.actors.length - 1; i >= 0; i--) {
@@ -118,6 +124,8 @@ export function updateActors(dt) {
     a.onSap = !a.def.float && a.def.flesh !== 'wood' && a.def.ai !== 'bat' && !a.under && !a.dash && sapAt(a.x, a.z) === 'amber';
     // Act V: wading (tide.js; moveMul slows all but swimmers); never the floaters, fliers or the hidden
     a.inWater = a.def.float || a.def.ai === 'bat' || a.under || a.airborne ? null : wadeAt(a.x, a.z);
+    // Act XI: a ford's shallow water (L.wade, the Bridge): a foe that walks there goes x0.8 (seek, flee; docs/act11-contract.md §6)
+    a.wade11 = !!G.zone.act11 && !a.inWater && !a.def.float && a.def.ai !== 'bat' && !a.under && !a.airborne && !a.def.swim && wadeAt11(a.x, a.z);
     // ... swimmers in the deep, the Sunken stronger in the shallows (waterTick)
     if (G.zone.water) waterTick(a, dt);
     // a sea-light's beam: the unlit dazzled and revealed, the light-shy scattered
@@ -129,6 +137,10 @@ export function updateActors(dt) {
     // stunned, frozen or terrified, a Mourner loses her song
     if (a.bond && (a.status.freeze > 0 || a.status.stun > 0 || a.status.fear > 0)) breakBond(a);
     let speed = 0;
+    // Act XI: pinned by a hero on its shadow (world11 sets and counts down a.pin11, docs/act11-contract.md §6): it neither
+    // steps nor turns, whatever moves it this frame (its AI, a fear), but what it does still runs, so it strikes what is in
+    // its reach; no knock and no shove move it either (a boss is staggered instead: world11)
+    const held11 = a.pin11 > 0 && !a.boss && !a.home11, hx = a.x, hz = a.z, hr = a.rot;
     if (a.rising > 0) a.rising -= dt;
     else if (a.status.freeze > 0 || a.status.stun > 0) { if (a.state === 'song') songBreak(a); a.state = HELD.has(a.state) ? 'chase' : a.state; if (a.lurk && (a.state === 'surface' || a.state === 'lunge')) { a.state = 'up'; a.lurk.upT = 3; killTele(a.lurk.arrow); } a.interrupted = true; if (a.tele) { killTele(a.tele); a.tele = null; } }
     else if (a.pet) speed = petAI(a, dt);
@@ -148,12 +160,13 @@ export function updateActors(dt) {
       // an Ember Tick on her back, an Ashwing on the wing
       if (a.affixes.length && !(a.under && a.def.burst) && !a.hidden && !a.cling && !a.airborne && !(a.def.ai === 'rooted' && !a.awake)) elite(a, dt, pl, d);
     }
+    if (held11 && !a.dead) { a.x = hx; a.z = hz; a.rot = hr; a.kx = a.kz = 0; speed = 0; }
     // knockback, separation, walls
       if (a.kx || a.kz) { a.x += a.kx * dt; a.z += a.kz * dt; const k = Math.exp(-dt * 7); a.kx *= k; a.kz *= k; if (Math.abs(a.kx) + Math.abs(a.kz) < 0.05) a.kx = a.kz = 0; }
     if (!a.airborne && !a.cling) for (const b of near(a.x, a.z, a.radius + 1)) {
       if (b === a || b.dead || b.prop || b.airborne || b.cling) continue;
       const ex = a.x - b.x, ez = a.z - b.z, l = Math.hypot(ex, ez), min = (a.radius + b.radius) * 0.9;
-      if (l < min && l > 0.001) { const push = (min - l) * 0.5 * (b.boss ? 2 : 1) * (a.boss || a.def.anchored ? 0 : 1); a.x += (ex / l) * push; a.z += (ez / l) * push; }
+      if (l < min && l > 0.001) { const push = (min - l) * 0.5 * (b.boss ? 2 : 1) * (a.boss || a.def.anchored || held11 ? 0 : 1); a.x += (ex / l) * push; a.z += (ez / l) * push; }
     }
     if (a.def.ai === 'bat') { if (map.blocks(Math.floor(a.x), Math.floor(a.z)) && !map.blocks(Math.floor(a.px), Math.floor(a.pz))) { a.x = a.px; a.z = a.pz; } }
     else if (!a.under && !a.cling && !a.airborne && !(a.flounder > 0) && (!a.def.float || !a.boss)) { if (a.swim) swimCollide(a, Math.min(a.radius, 0.9)); else map.collide(a, Math.min(a.radius, 0.9)); }
@@ -230,9 +243,17 @@ function dying(a, dt) {
   if (a.kind === 'tower' && towerHome(a, dt)) return;
   if (a.kind === 'skotos') { skotosDying(a, dt); return; }
   // Act VII: Kallisto and Kelados are not killed: the body stays, at rest (restBody)
-  if (a.def.spare && !a.echo) { if (a.leave) leaveBody(a, dt); else restBody(a, dt); return; }
+  if (a.def.spare && !a.echo) { if (a.leave) leaveBody(a, dt); else if (a.seat11 && !a.seat11.done) seatBody11(a, dt); else restBody(a, dt); return; }
+  // (Act XI: a Reed-man struck down drops its reed and walks into the water as one sent home does: no body left behind)
+  if (a.def.ai === 'measurer' && !a.echo && !a.removed) {
+    if (!a.home11) { const w = water11(a.x, a.z, 40); a.home11 = { x: w?.x ?? a.x, z: w?.z ?? a.z, wx: w?.wx, wz: w?.wz, t: 0, k: null }; a.under = true; a.avatar?.anim?.stop?.(0.2); }
+    const v = reedHome11Tick(a, dt), wv = a.avatar;
+    if (wv && !a.removed) { wv.group.visible = true; wv.group.position.set(a.x, a.y || 0, a.z); wv.group.rotation.y = a.rot; wv.update(dt, { speed: v, float: false }); wv.setFlash(0); }
+    return;
+  }
   // Act X: a Good Lady struck down turns to wind: she rises turning and is gone, no body left behind
-  if (a.def.wind && !a.boss) { const wv = a.avatar; if (!wv) { a.remove(); return; } const wk = clamp(a.deadT / 0.55, 0, 1); wv.group.position.set(a.x, (a.y || 0) + wk * 1.1, a.z); wv.group.rotation.y += dt * 16; wv.update(dt, { speed: 0 }); wv.setFlash(0); wv.setDissolve?.(wk); if (wk >= 1) a.remove(); return; }
+  // (Act XI: a Water-shade the same way, but it flows down and away as a shadow does, slowly turning)
+  if (a.def.wind && !a.boss) { const wv = a.avatar; if (!wv) { a.remove(); return; } const sh = !!a.def.shadow11, wk = clamp(a.deadT / (sh ? 0.8 : 0.55), 0, 1); wv.group.position.set(a.x, (a.y || 0) + wk * (sh ? -0.9 : 1.1), a.z); wv.group.rotation.y += dt * (sh ? 2.5 : 16); wv.update(dt, { speed: 0 }); wv.setFlash(0); wv.setDissolve?.(wk); if (wk >= 1) a.remove(); return; }
   const av = a.avatar; if (!av) { a.cone?.userData.dispose?.(); a.remove(); return; }
   // gone under the water: it sinks out of sight, no corpse left to burn away
   if (a.drowned) {
@@ -274,7 +295,8 @@ function seek(a, tx, tz, sp, dt, map = G.zone.map) {
     if (!f && a.swim && !map.walkable(a.x, a.z)) { const s = map.nearestFloor(a.x, a.z, 10), l = Math.hypot(s.x - a.x, s.z - a.z) || 1; dirTmp.x = (s.x - a.x) / l; dirTmp.z = (s.z - a.z) / l; f = dirTmp; }
     if (!f) return 0; dx = f.x; dz = f.z;
   }
-  const v = sp * moveMul(a);
+  // (Act XI: wading a ford, a.wade11: x0.8)
+  const v = sp * moveMul(a) * (a.wade11 ? WADE11 : 1);
   a.seekT = a.t; a.seekX = a.x; a.seekZ = a.z; a.seekStep = v * dt;
   a.x += dx * v * dt; a.z += dz * v * dt;
   turnTo(a, Math.atan2(dx, dz), 10, dt);
@@ -300,7 +322,7 @@ function turnTo(a, ang, k, dt) {
   const m = (a.def.turn || 2.2) * dt; a.rot += clamp(angleDiff(a.rot, r), -m, m);
 }
 function flee(a, dt, pl) {
-  const ang = angleTo(pl.x, pl.z, a.x, a.z), v = a.speed * 0.8 * moveMul(a);
+  const ang = angleTo(pl.x, pl.z, a.x, a.z), v = a.speed * 0.8 * moveMul(a) * (a.wade11 ? WADE11 : 1);
   a.x += Math.sin(ang) * v * dt; a.z += Math.cos(ang) * v * dt; a.rot = dampAngle(a.rot, ang, 8, dt);
   return v;
 }
@@ -493,6 +515,80 @@ const AI = {
   dancer(a) {
     a.aggro = true; a.state = a.stumble > 0 ? 'stumble' : 'dance';
     return a.stumble > 0 ? 0 : a.npcSpeed || 2.5;
+  },
+  // Act XI (docs/act11-contract.md §5-6): the Reed-man keeps 6-10 m from the hero it is after. Every MEASURE11.every s
+  // (the first 3-5 s in), while she stands in the open (no shade: no shadow), it measures her shadow: bus 'measure11'
+  // (target, { tell, by }), and world11 plants the reed at her shadow's tip and tells the ring. Close in, a whip of its
+  // reed: a cone told whip.t s (def.whip). Pinned it measures nothing (it still whips what is in reach); sent home (a post
+  // pulled within 14 m, the Master Mason stopped) it drops its reed and walks into the water (reedHome11)
+  measurer(a, dt, pl, d) {
+    if (a.home11) return reedHome11Tick(a, dt);
+    if (!aggroCheck(a, pl, d)) return idle(a, dt);
+    const M = MEASURE11, W = a.def.whip, map = G.zone.map;
+    a.measT = (a.measT ?? rand.range(M.first[0], M.first[1])) - dt;
+    if (a.state === 'whip11') {
+      // (a stun or a freeze took its telegraph: the whip is lost)
+      if (!a.tele) { a.state = 'chase'; a.cd = 0.4; return 0; }
+      a.atkT += dt;
+      if (a.atkT >= W.t) {
+        killTele(a.tele); a.tele = null; a.state = 'chase'; a.cd = a.def.atkTime * rand.range(0.9, 1.2);
+        Audio.sfx('swing', { x: a.x, z: a.z, vol: 0.6 });
+        for (const p of heroes()) if (!p.dead && inCone(a.x, a.z, a.aim11 ?? a.rot, W.r, W.arc, p)) hitHero(a, p, 1, { target: p });
+        tally(a, 'whip');
+      }
+      return 0;
+    }
+    if (a.state === 'measure11') { a.atkT += dt; if (a.atkT >= 0.7) a.state = 'chase'; return 0; }
+    const los = map.los(a.x, a.z, pl.x, pl.z);
+    if (d < W.r + (pl.radius || 0.5) && a.cd <= 0) {
+      // (pinned it cannot turn: it whips the way it faces, a.aim11, and the telegraph says so)
+      const aim = a.pin11 > 0 ? a.rot : angleTo(a.x, a.z, pl.x, pl.z);
+      a.state = 'whip11'; a.atkT = 0; a.aim11 = a.rot = aim;
+      a.tele = teleCone(a.x, a.z, aim, W.r, W.arc, W.t, TELE11); a.avatar?.play('attack', 1, { hitIn: W.t });
+      return 0;
+    }
+    if (a.measT <= 0 && !(a.pin11 > 0) && los && d < 18 && !pl.dead && !shade7(pl.x, pl.z)) {
+      a.measT = M.every; a.state = 'measure11'; a.atkT = 0; a.rot = angleTo(a.x, a.z, pl.x, pl.z);
+      a.avatar?.play('attack2', 0.9); measureOn11(a, pl);
+      return 0;
+    }
+    // too near: a few steps back; too far or out of sight: closer; between, it drifts round her, one way and then the other
+    if (d < 6 && los) { const ang = angleTo(pl.x, pl.z, a.x, a.z), nx = a.x + Math.sin(ang) * 3, nz = a.z + Math.cos(ang) * 3; if (map.walkable(nx, nz)) return seek(a, nx, nz, a.speed, dt); }
+    if (d > 10 || !los) return seek(a, pl.x, pl.z, a.speed, dt);
+    face(a, pl, dt);
+    const sd = Math.sin(a.t * 0.6 + a.id) > 0 ? 1 : -1, ang = angleTo(pl.x, pl.z, a.x, a.z) + sd * 0.45, nx = pl.x + Math.sin(ang) * d, nz = pl.z + Math.cos(ang) * d;
+    if (map.walkable(nx, nz)) return seek(a, nx, nz, a.speed * 0.5, dt);
+    return 0;
+  },
+  // Act XI (§5): the Water-weed, rooted at the water's edge (it never steps; it turns slowly to her). Within grab.r a
+  // grab: a line told grab.t s toward her; caught, grab.k of its blow, her feet held grab.hold s and a pull of grab.pull m
+  // toward it, and so toward the water, never into it (pullHero's castT stops at the first deep cell; draw11)
+  weed11(a, dt, pl, d) {
+    if (!aggroCheck(a, pl, d)) return 0;
+    const Gr = a.def.grab;
+    if (a.state === 'grab11') {
+      if (!a.tele) { a.state = 'chase'; a.cd = 0.6; return 0; }
+      a.atkT += dt;
+      if (a.atkT >= Gr.t) {
+        killTele(a.tele); a.tele = null; a.state = 'chase'; a.cd = a.def.atkTime * rand.range(0.9, 1.2);
+        Audio.sfx('handLash', { x: a.x, z: a.z, vol: 0.6 }); splashFx(a.x, a.z, 0.6);
+        for (const p of heroes()) {
+          if (p.dead || !inLine(a.x, a.z, a.aim11 ?? a.rot, Gr.r + 0.5, Gr.w, p)) continue;
+          const stop = a.radius + (p.radius || 0.5) + 0.3;
+          if (hitHero(a, p, Gr.k, Object.assign({ target: p, root: Gr.hold }, draw11(p, a.x, a.z, Gr.pull, stop))) > 0 && p === G.player) pullHero(a.x, a.z, Gr.pull, 0.4, 'hud.grabbed', stop);
+          tally(a, 'grabbed');
+        }
+        tally(a, 'grab');
+      }
+      return 0;
+    }
+    face(a, pl, dt, 3);
+    if (a.cd <= 0 && d < Gr.r + (pl.radius || 0.5) && G.zone.map.los(a.x, a.z, pl.x, pl.z)) {
+      const aim = a.pin11 > 0 ? a.rot : angleTo(a.x, a.z, pl.x, pl.z);
+      a.state = 'grab11'; a.atkT = 0; a.aim11 = a.rot = aim;
+      a.tele = teleLine(a.x, a.z, aim, Gr.r + 0.5, Gr.w, Gr.t, TELE11N); a.avatar?.play('lash', 1, { hitIn: Gr.t });
+    }
+    return 0;
   },
   pounce(a, dt, pl, d) {
     if (!aggroCheck(a, pl, d)) return idle(a, dt);
@@ -942,6 +1038,9 @@ const AI = {
   chief: (a, dt, pl, d) => boss(a, dt, pl, d, CHIEF),
   kyra: (a, dt, pl, d) => boss(a, dt, pl, d, KYRA),
   drakos: (a, dt, pl, d) => boss(a, dt, pl, d, DRAKOS),
+  // Act XI: the Master Mason; the Stoicheio, its rise and its dives drawn first (stoiPre)
+  mastoras: (a, dt, pl, d) => boss(a, dt, pl, d, MASTORAS),
+  stoicheio: (a, dt, pl, d) => { stoiPre(a, dt); return boss(a, dt, pl, d, STOICHEIO); },
   kelados: (a, dt, pl, d) => { keladosPre(a); return boss(a, dt, pl, d, KELADOS); },
   pet: null
 };
@@ -2920,6 +3019,388 @@ on('great10', (it, z) => {
   for (const m of alive(a.calls)) { m.hpFloor = 0; kill(m, G.player); }
   a.hpFloor = 0; a.dazed = 0; kill(a, G.player);
 });
+
+// =====================================================================================================================
+// ---------- Act XI «Το Γεφύρι»: the river's creatures and its two (docs/act11-contract.md §5-10) ----------
+// The telegraphs' colours: a warm red on the gold reeds at dusk, a warm amber on the moonlit stones at night
+const TELE11 = 0xff6a3a, TELE11N = 0xffa070;
+// (a foe wading a ford goes at world11's WADE11: seek, flee, a.wade11 from its wade11; player.js slows the hero the same)
+// the nearest deep water to (x, z) within R m (an L.low cell: the river, the Deep Pool) and the open floor at its edge
+function water11(x, z, R = 30) {
+  const zn = G.zone, L = zn?.L, low = L?.low; if (!low) return null;
+  const ix = Math.floor(x), iz = Math.floor(z); let wx = 0, wz = 0, bd = R * R + 1;
+  for (let dz = -R; dz <= R; dz++) {
+    const cz = iz + dz; if (cz < 0 || cz >= L.h || dz * dz >= bd) continue;
+    for (let dx = -R; dx <= R; dx++) { const cx = ix + dx, d2 = dx * dx + dz * dz; if (cx < 0 || cx >= L.w || d2 >= bd || !low[cz * L.w + cx]) continue; bd = d2; wx = cx + 0.5; wz = cz + 0.5; }
+  }
+  if (bd > R * R) return null;
+  const f = zn.map.nearestFloor(wx, wz, 4); return f ? { x: f.x, z: f.z, wx, wz } : null;
+}
+// the Deep Pool (genBridge's S.pool), or where the Stoicheio rose; the water's edge on a bearing from its middle: the first
+// open floor going out
+const pool11 = (a) => G.zone.L.spots?.pool || { x: a.home?.x ?? a.x, z: a.home?.z ?? a.z, r: 6 };
+function edge11(pool, ang) {
+  const map = G.zone.map, r0 = pool.r || 6;
+  for (let r = r0 - 1.5; r < r0 + 12; r += 0.5) { const x = pool.x + Math.sin(ang) * r, z = pool.z + Math.cos(ang) * r; if (map.walkable(x, z)) return map.nearestFloor(x + Math.sin(ang) * 0.6, z + Math.cos(ang) * 0.6, 2) || { x, z }; }
+  return null;
+}
+// a pull on a hero toward (x, z), dist m, never nearer than stop: this page's hero is pulled by pullHero (its castT stops at
+// the first deep cell: the water's edge), by the caller once the blow lands; a co-op guest's goes with the blow as a push
+// that way (a push of v carries her about v / 8 m: player.js), the water stopping her at its edge as a wall does
+const draw11 = (p, x, z, dist, stop = 0.6) => (p === G.player || !p.remote ? {} : { push: Math.max(0, Math.min(dist, Math.hypot(x - p.x, z - p.z) - stop)) * 8, kx: x - p.x, kz: z - p.z });
+// a hero on a boss's drawn shadow holds it (§6): the one who pinned it while its pin runs (world11's a.pinBy11, a.pinT11),
+// or any hero whose feet are on its shadow now, by world11's own test (the same one that pins)
+const onShadow11 = (a, p) => (a.pinT11 > 0 && a.pinBy11 === p) || (!a.hidden && !a.under && onShadowW11(p, a));
+// the hero farthest from a (a co-op host's party; this page's hero alone)
+const farthest11 = (a, pl) => (NET.mode === 'host' ? heroes().filter((p) => !p.dead).sort((p, q) => Math.hypot(q.x - a.x, q.z - a.z) - Math.hypot(p.x - a.x, p.z - a.z))[0] : null) || pl;
+// a Measure: the word to world11, which plants the reed at the tip of her shadow and tells its ring for tell s (§6)
+function measureOn11(by, tg) {
+  if (!tg || tg.dead) return;
+  const T = MEASURE11.tell;
+  emit('measure11', tg, { tell: T[G.hero?.diff ?? 1] ?? T[1], by }); tally(by, 'measure');
+}
+// sent home (a post pulled within 14 m, the Master Mason stopped or his reed taken): a Reed-man drops its reed and walks
+// into the water, nothing left behind (it is never killed: no loot, no body). Under (a.under) nothing aims at it as it goes
+export function reedHome11(m) {
+  if (!m || m.dead || m.removed || m.home11) return false;
+  const w = water11(m.x, m.z, 40);
+  m.home11 = { x: w?.x ?? m.x, z: w?.z ?? m.z, wx: w?.wx, wz: w?.wz, t: 0, k: null };
+  m.under = true; m.aggro = false; m.state = 'home11'; m.affixes = []; killTele(m.tele); m.tele = null;
+  if (m.status) for (const k of ['burn', 'poison']) m.status[k] = 0;
+  m.avatar?.anim.stop?.(0.2); m.avatar?.play('hit', 0.8);
+  for (let i = 0; i < 6; i++) P({ add: false, x: m.x + rand.range(-0.3, 0.3), y: rand.range(0.6, 1.8), z: m.z + rand.range(-0.3, 0.3), vx: rand.range(-1, 1), vy: rand.range(0.5, 1.5), vz: rand.range(-1, 1), life: 0.9, size: 0.12, size1: 0.05, color: 0xc8a050, alpha: 1, alpha1: 0.4, grav: 6 });
+  tally(m, 'home');
+  return true;
+}
+function reedHome11Tick(a, dt) {
+  const H = a.home11; H.t += dt;
+  if (H.k == null && (Math.hypot(H.x - a.x, H.z - a.z) < 1.0 || H.t > 14)) { H.k = 0; splashFx(H.wx ?? a.x, H.wz ?? a.z, 0.8); Audio.sfx('splash', { x: a.x, z: a.z, vol: 0.5 }); if (H.wx != null) a.rot = angleTo(a.x, a.z, H.wx, H.wz); }
+  if (H.k != null) {
+    // (in: a step or two into the water, going down into it as it goes)
+    H.k += dt / 1.3;
+    if (H.wx != null) { const f = Math.min(1, dt * 0.9); a.x += (H.wx - a.x) * f; a.z += (H.wz - a.z) * f; }
+    a.y = -H.k * 0.8; a.avatar?.setDissolve?.(clamp(H.k, 0, 1));
+    if (H.k >= 1) { a.dead = true; a.hp = 0; a.remove(); }
+    return H.k < 0.6 ? 1.2 : 0;
+  }
+  return seek(a, H.x, H.z, a.speed * 0.6, dt) || 0;
+}
+// a Water-weed sent back (its Stoicheio laid down): it sinks into the water it rose from, nothing left (ai.js dying's own
+// way for what goes under, a.drowned; never killed: no loot)
+export function weedHome11(m) {
+  if (!m || m.dead || m.removed) return false;
+  m.dead = true; m.drowned = true; m.deadT = 0; m.hp = 0; killTele(m.tele); m.tele = null;
+  m.avatar?.anim.stop?.(0.1); m.avatar?.play('sink', 1); splashFx(m.x, m.z, 1.1); Audio.sfx('splash', { x: m.x, z: m.z, vol: 0.6 });
+  return true;
+}
+// a measuring post pulled (world11 'post11', its word after the pull with the count n; the touch's own word has none):
+// every Reed-man within 14 m drops its reed and walks into the water (§8)
+on('post11', (it, z, n) => {
+  if (n == null || !it || z !== G.zone || NET.mode === 'guest') return;
+  for (const m of G.actors) if (m.kind === 'kalamias' && !m.dead && !m.removed && Math.hypot(m.x - it.x, m.z - it.z) < 14) reedHome11(m);
+});
+
+// ---------- the Master Mason's Block: a cut block knocked off its wedge on the rim rolls across the Stone-yard; the first
+// hero it reaches on its line takes the blow, thrown on along it; it stops at its line's end or the first solid cell ----------
+const ROLL11 = [];
+// (the block is build11's column drum of new stone, blockMesh: radius 0.55 m at 1.1, its axis across its way, so it rolls
+// along it; its geometry and material are shared, nothing to dispose)
+function rollBlock11(a, x0, z0, rot, len, w, mult, push) {
+  const mesh = blockMesh(1.1), r = mesh.userData.r || 0.55; mesh.position.set(x0, r, z0); mesh.rotation.set(0, rot, 0, 'YXZ'); R.scene.add(mesh);
+  ROLL11.push({ a, x0, z0, ux: Math.sin(rot), uz: Math.cos(rot), rot, run: 0, spin: 0, r, len, w, sp: 18, mult, push, hit: new Set(), mesh, zone: G.zone });
+  Audio.sfx('stoneRoll', { x: x0, z: z0 }); Audio.sfx('golemStep', { x: x0, z: z0, vol: 0.6 });
+}
+function roll11Tick(dt) {
+  const zn = G.zone, map = zn.map;
+  for (let i = ROLL11.length - 1; i >= 0; i--) {
+    const b = ROLL11[i];
+    if (b.zone !== zn) { R.scene.remove(b.mesh); ROLL11.splice(i, 1); continue; }
+    const r0 = b.run, r1 = Math.min(b.len, r0 + b.sp * dt), nx = b.x0 + b.ux * r1, nz = b.z0 + b.uz * r1;
+    const wall = map.blocks(Math.floor(nx + b.ux * 0.8), Math.floor(nz + b.uz * 0.8)), end = wall || r1 >= b.len;
+    if (!wall) b.run = r1;
+    const x = b.x0 + b.ux * b.run, z = b.z0 + b.uz * b.run;
+    b.spin = b.run / b.r; b.mesh.position.set(x, b.r, z); b.mesh.rotation.set(b.spin, b.rot, 0, 'YXZ');
+    if (Math.random() < 0.8) puff(x, 0.3, z, 2, 0xc8bca8, 0.8, 0.8, 0.8);
+    for (const p of heroes()) {
+      if (p.dead || b.hit.has(p)) continue;
+      const dx = p.x - b.x0, dz = p.z - b.z0, u = dx * b.ux + dz * b.uz, v = Math.abs(dx * b.uz - dz * b.ux);
+      if (v < b.w / 2 + (p.radius || 0.5) * 0.5 && u > r0 - 0.9 && u < b.run + 0.9) { b.hit.add(p); if (!b.a.dead) hitHero(b.a, p, b.mult, { target: p, push: b.push, kx: b.ux, kz: b.uz }); }
+    }
+    if (!end) continue;
+    ROLL11.splice(i, 1); R.scene.remove(b.mesh);
+    explosion(x, z, 1.6, 0xd8cfbe, { smoke: 0xa89c88, shake: 0.3 }); Audio.sfx('slam', { x, z });
+  }
+}
+
+// ---------- Act XI: the Master Mason of the Stone-yard (docs/act11-contract.md §9) ----------
+// He measured his own shadow first and means to wall it in himself tonight. His moves: the Hammer (close), the Measure (his
+// reed on the hero farthest from him: twice, 1.2 s apart, in his last phase), the Block (a cut block knocked off its wedge
+// on the rim rolls across the yard through her), from his second phase the Plumb-line (whirled round him: a ring from 2.5
+// to 6.5 m, safe inside and out) and his Reed-men from the yard's edge. At 66% his ring, dropped at the rim, is ready, at
+// 33% the masons' bread and salt (world11 'mastorasReady'); given (world11 'mastorasStop') he stops 5 s, open to blows, and
+// his Reed-men walk to the water. Blows cannot take him under a twentieth of his life: there his own measured reed is bare
+// to the hand, and taken (world11 'reedK') he walls in no shadow tonight (spare). After 25 s at the floor he sits down
+// heavily (a daze of 6 s every 12), so the touch can always be made
+const mastorasFloor = (a) => a.hp <= a.hpMax * 0.0501;
+const MASTORAS = {
+  name: 'mastoras', phases: [0.66, 0.33], wake: 14,
+  intro(a) {
+    emit('bossIntro', a); say('d.mastoras');
+    Audio.sfx('bossRoar', { vol: 0.4 }); Audio.sfx('anvil', { x: a.x, z: a.z, vol: 0.6 }); shake(0.3);
+    a.avatar?.play('warcry'); ring(a.x, a.z, 10, 0xffd8a0, 0.9);
+    a.hpFloor = a.hpMax * 0.05; a.floorT = 0; a.calls = []; a.ready11 = 0;
+    a.mcd.measure = 4; a.mcd.block = 6; a.mcd.plumb = 99; a.mcd.reedmen = 99;
+  },
+  onPhase(a, ph) {
+    say(ph === 1 ? 'd.mastoras.p2' : 'd.mastoras.p3'); ring(a.x, a.z, 9, 0xffd8a0, 0.8);
+    // (one a phase; a burst through both thresholds at once readies both)
+    while (ph >= 1 && a.ready11 < ph) emit('mastorasReady', ++a.ready11);
+    if (ph === 1) { a.mcd.plumb = 2; a.mcd.reedmen = 6; }
+  },
+  tick(a, dt) {
+    if (mastorasFloor(a)) {
+      if (!a.floored) { a.floored = true; a.lockPhase = 2; say('d.mastoras.floor'); emit('mastorasFloor', a); tally(a, 'floor'); }
+      a.floorT += dt;
+      if (a.floorT > 25 && (a.sitT = (a.sitT || 0) - dt) <= 0) { a.sitT = 12; a.dazed = 6; a.move = null; killTele(a.tele); a.tele = null; a.avatar?.play('kneel', 1); say('d.mastoras.sit'); tally(a, 'sit'); }
+    }
+    return null;
+  },
+  moves: [
+    { id: 'reedmen', when: (a) => a.phase >= 1 && alive(a.calls).length < 2 && !mastorasFloor(a), cd: 26, run(a) {
+      a.avatar?.play('castUp', 1); Audio.sfx('callHorn', { x: a.x, z: a.z, vol: 0.4 });
+      return { t: 0.9, fn() {
+        // (two Reed-men, three for a party of three or more, at most four at once, out of the reeds at the yard's edge: inside
+        // the rim on the side of the reedbed by the yard, gen11's S.yardReeds, or anywhere on the rim without it)
+        const c = arena(a), n = heroes().length >= 3 ? 3 : 2, Y = G.zone.L.spots?.yardReeds, k0 = Y ? angleTo(c.x, c.z, (Y.x0 + Y.x1) / 2 + 0.5, (Y.z0 + Y.z1) / 2 + 0.5) : null; a.calls = alive(a.calls);
+        for (let k = 0; k < n && a.calls.length < 4; k++) {
+          const f = rimAt(c, arenaR(15) - 2.5, k0 != null ? k0 + rand.range(-0.7, 0.7) : Math.random() * 6.28); if (!f) continue;
+          const m = spawnMonster('kalamias', f.x, f.z, { level: Math.max(1, a.level - 2) });
+          { const D = DIFFS[G.hero.diff] || DIFFS[1], kh = (D.bossHp ?? D.hp) / D.hp; m.hpMax *= kh; m.hp = m.hpMax; m.dmg *= D.bossDmg ?? 1; }
+          m.aggro = true; G.actors.push(m); a.calls.push(m); puff(f.x, 0.8, f.z, 8, 0xc8a050, 1, 1.2, 0.8);
+        }
+        tally(a, 'called');
+      }, after: 0.6 };
+    } },
+    { id: 'plumb', when: (a, d) => a.phase >= 1 && d < 8, cd: 14, run(a) {
+      a.tele = teleCircle(a.x, a.z, 6.5, 1.0, TELE11);
+      const safe = teleCircle(a.x, a.z, 2.5, 1.0, 0x60c0ff);
+      a.avatar?.play('spinOnce', 1, { hitIn: 1.0 }); Audio.sfx('chainRattle', { x: a.x, z: a.z, vol: 0.5 });
+      return { t: 1.0, noFace: true, tele2: safe, fn() {
+        killTele(safe); ring(a.x, a.z, 6.5, 0xffd8a0, 0.6); ring(a.x, a.z, 2.5, 0xffd8a0, 0.4);
+        Audio.sfx('whirlwind', { x: a.x, z: a.z, vol: 0.4 }); Audio.sfx('swingHeavy', { x: a.x, z: a.z });
+        for (let i = 0; i < 18; i++) { const g = Math.random() * 6.28, u = rand.range(2.8, 6.3); puff(a.x + Math.sin(g) * u, 0.9, a.z + Math.cos(g) * u, 1, 0xd8cfbe, 0.7, 0.8, 0.6); }
+        for (const p of heroes()) { if (p.dead) continue; const dd = Math.hypot(p.x - a.x, p.z - a.z); if (dd > 2.7 && dd < 6.5 + (p.radius || 0.5) * 0.5) hitHero(a, p, 1.2, { target: p, push: 4 }); }
+        tally(a, 'plumb');
+      }, after: 0.6 };
+    } },
+    { id: 'measure', when: () => true, cd: 10, run(a, pl) {
+      const tg = farthest11(a, pl); a.rot = angleTo(a.x, a.z, tg.x, tg.z); a.avatar?.play('castUp', 1, { hitIn: 0.5 });
+      return { t: 0.5, noFace: true, fn() { measureOn11(a, tg); }, after: 0.4, chain: a.phase >= 2, chainFn: (b, p2) => ({ t: 0.8, noFace: true, fn() { measureOn11(b, farthest11(b, p2)); }, after: 0.4 }) };
+    } },
+    { id: 'block', when: (a, d) => d > 3, phaseCd: [8, 7, 6], run(a, pl) {
+      // (the rim a little to one side of her from the yard's middle; the line from it through her, 16 m on)
+      const c = arena(a), RR = arenaR(15) - 1.5, k = angleTo(c.x, c.z, pl.x, pl.z) + rand.sign() * rand.range(0.5, 1.1);
+      const f = rimAt(c, RR, k) || { x: c.x + Math.sin(k) * RR, z: c.z + Math.cos(k) * RR }, rot = Math.hypot(pl.x - f.x, pl.z - f.z) > 1.5 ? angleTo(f.x, f.z, pl.x, pl.z) : angleTo(f.x, f.z, c.x, c.z);
+      a.rot = angleTo(a.x, a.z, f.x, f.z); a.tele = teleLine(f.x, f.z, rot, 16, 2.6, 1.0, TELE11);
+      a.avatar?.play('slam', 1, { hitIn: 1.0 }); Audio.sfx('stoneCrack', { x: f.x, z: f.z, vol: 0.7 }); puff(f.x, 0.8, f.z, 6, 0xd8cfbe, 1, 1, 0.8);
+      return { t: 1.0, noFace: true, fn() { Audio.sfx('anvil', { x: a.x, z: a.z, vol: 0.5 }); rollBlock11(a, f.x, f.z, rot, 16, 2.6, 1.25, 5); tally(a, 'block'); }, after: 0.5 };
+    } },
+    { id: 'hammer', basic: true, when: (a, d) => d < 4.8, cd: 1.6, run(a, pl) {
+      a.rot = angleTo(a.x, a.z, pl.x, pl.z);
+      a.tele = teleCone(a.x, a.z, a.rot, 4.2, 0.9, 0.6, TELE11);
+      a.avatar?.play('smash', 1, { hitIn: 0.6 });
+      return { t: 0.6, fn() { Audio.sfx('swingHeavy', { x: a.x, z: a.z }); if (meleeLands(a, pl, 4.2, 0.95)) hitHero(a, pl, 1.1, { push: 3 }); }, after: 0.5 };
+    } }
+  ]
+};
+// his ring given at the rim (k 1) or the masons' bread and salt laid on the keystone (k 2) (world11 'mastorasStop'): he
+// stops 5 s, open to blows, and the Reed-men he called walk to the water
+on('mastorasStop', (k) => {
+  if (NET.mode === 'guest') return;
+  const a = G.actors.find((b) => b.kind === 'mastoras' && b.awake && !b.dead); if (!a) return;
+  for (const m of alive(a.calls)) reedHome11(m);
+  a.calls = [];
+  if (a.move?.tele2) killTele(a.move.tele2);
+  a.dazed = Math.max(a.dazed || 0, 5); a.dmgTaken = 1.5; a.move = null; a.dash = null; killTele(a.tele); a.tele = null;
+  a.avatar?.play('hit', 0.6, { loop: true }); if (!a.echo) say(k === 2 ? 'd.mastoras.bread' : 'd.mastoras.ring'); tally(a, 'stop');
+});
+// his own measured reed taken by hand at his floor (world11 'reedK'): no shadow walled in tonight. masonRest is set here,
+// before the kill, so the save the kill writes holds it (spare; the scene after is story.js's)
+on('reedK', (it, z) => {
+  if (z !== G.zone || NET.mode === 'guest') return;
+  const a = G.actors.find((b) => b.kind === 'mastoras' && b.awake && !b.dead); if (!a) return;
+  for (const m of alive(a.calls)) reedHome11(m);
+  if (!a.echo) { G.hero.flags.masonRest = true; say('d.mastoras.rest'); }
+  a.hpFloor = 0; a.dazed = 0; kill(a, G.player);
+});
+
+// ---------- Act XI: the River's Stoicheio (docs/act11-contract.md §10) ----------
+// A great serpent of the river on the deep worm's body. It lies under the Deep Pool until a hero comes down to the beach,
+// and rises there. It does not walk: it Strikes (close), Coils (a ring round it), Dives (it sinks and rises under a hero
+// far from it; twice in a row in its last phase), and from its second phase Spouts (a long cone that throws her back) and
+// calls its Water-weeds to the water's edge; in its last the beach slides toward the pool (a hiss on the water, then
+// every hero is drawn 4 m toward it, never into it; one on its shadow or in a pier's lee is not moved). At 66% and 33% a
+// lamp at the rim is ready (world11 'stoicheioLampReady'); lit (world11 'stoicheioLamp') it stops 5 s to look at the light,
+// open to blows. Blows cannot take it under a twentieth of its life: there the name stone at the water's edge is bare, and
+// the river called by her name (world11 'name11') it lies down in its bed (spare). After 25 s at the floor it sways (a
+// daze of 6 s every 12)
+const stoiFloor = (a) => a.hp <= a.hpMax * 0.0501;
+const stoiDepth = (a) => 2.8 * (a.scale || 1);
+// what runs before its moves: under the pool until it wakes (actors.js lays it there); its rise and its sinking drawn; a
+// move cut short while it was under (a stop, a daze) brings it up where it was going
+function stoiPre(a, dt) {
+  if (!a.awake) { a.under = true; a.hidden = true; a.y = -stoiDepth(a); return; }
+  if (a.riseT11 > 0) { a.riseT11 = Math.max(0, a.riseT11 - dt); a.y = -stoiDepth(a) * (a.riseT11 / (a.riseT0 || 0.5)) ** 2; }
+  else if (a.sinkT11 != null && !a.under) { a.sinkT11 += dt; a.y = -stoiDepth(a) * Math.min(1, a.sinkT11 / 0.6) ** 2; }
+  // (and a stop that comes in the 0.6 s of a Dive's sink, before it is under: up where it was, never left down there)
+  if ((a.under || a.sinkT11 != null) && (!a.move || a.dazed > 0)) { const held = a.dazed > 0; a.move = null; killTele(a.tele); a.tele = null; stoiUp(a, a.diveTo?.x ?? a.x, a.diveTo?.z ?? a.z, false); a.diveTo = null; if (held) a.avatar?.play('hit', 0.5, { loop: true }); }
+}
+// up out of the water at (x, z): the body rises over riseT11 s (stoiPre), the water thrown up round it
+function stoiUp(a, x, z, big) {
+  a.x = x; a.z = z; a.under = false; a.hidden = false; a.sinkT11 = null; a.y = -stoiDepth(a); a.riseT0 = a.riseT11 = big ? 1.0 : 0.45;
+  if (a.avatar) { a.avatar.group.visible = true; a.avatar.play('attack', big ? 0.8 : 1.2); }
+  splashFx(x, z, big ? 3 : 2.2); Audio.sfx('splash', { x, z, vol: 1 }); shake(big ? 0.5 : 0.3);
+  for (let i = 0; i < (big ? 26 : 16); i++) P({ add: false, x: x + rand.range(-0.8, 0.8), y: 0.4, z: z + rand.range(-0.8, 0.8), vx: rand.range(-4, 4), vy: rand.range(3, 7), vz: rand.range(-4, 4), life: 1, size: rand.range(0.12, 0.22), size1: 0.08, color: i % 3 ? 0xd8e6ee : 0x9ab0a8, alpha: 0.9, alpha1: 0.2, grav: 14 });
+}
+// the Dive: it sinks (0.6 s); a circle of 3.4 m at a hero (on a co-op host a living one at random, §10), told 1.4 s, kept
+// on the beach; it rises there on open floor, and whoever is in the circle takes the blow, thrown aside
+function stoiDive(a, pl, more) {
+  a.sinkT11 = 0; a.avatar?.play('sink', 1.6);
+  splashFx(a.x, a.z, 2.2); Audio.sfx('splash', { x: a.x, z: a.z, vol: 0.9 }); Audio.sfx('wormRumble', { x: a.x, z: a.z, vol: 0.6 });
+  return { t: 0.6, noFace: true, fn() {
+    a.under = true; a.hidden = true; a.y = -stoiDepth(a); a.sinkT11 = null;
+    const live = heroes().filter((p) => !p.dead), tg = (NET.mode === 'host' && live.length ? live[Math.floor(Math.random() * live.length)] : null) || pl;
+    const c = arena(a), RR = arenaR(15) - 2, dc = Math.hypot(tg.x - c.x, tg.z - c.z), k = dc > RR ? RR / dc : 1;
+    const f = G.zone.map.nearestFloor(c.x + (tg.x - c.x) * k, c.z + (tg.z - c.z) * k, 4) || { x: a.x, z: a.z };
+    a.diveTo = { x: f.x, z: f.z }; a.tele = teleCircle(f.x, f.z, 3.4, 1.4, TELE11N);
+    const z0 = G.zone; for (let i = 0; i < 9; i++) later(i * 0.15, () => { if (G.zone === z0 && a.under) puff(f.x + rand.range(-1.6, 1.6), 0.15, f.z + rand.range(-1.6, 1.6), 2, 0xc8d8dc, 0.7, 0.8, 0.7); });
+    Audio.sfx('wormRumble', { x: f.x, z: f.z, vol: 0.7 });
+  }, after: 0, chain: true, chainFn: (b) => stoiRise(b, more) };
+}
+function stoiRise(a, more) {
+  const T = a.diveTo || { x: a.x, z: a.z };
+  return { t: 1.4, noFace: true, fn() {
+    stoiUp(a, T.x, T.z, false); a.diveTo = null;
+    const pl = G.player; if (pl) a.rot = angleTo(T.x, T.z, pl.x, pl.z);
+    for (const p of heroes()) if (!p.dead && Math.hypot(p.x - T.x, p.z - T.z) < 3.4 + (p.radius || 0.5) * 0.5) hitHero(a, p, 1.3, { target: p, push: 5 });
+    tally(a, 'rise');
+  }, after: 0.6, chain: more > 0, chainFn: (b, p2) => stoiDive(b, p2, more - 1) };
+}
+const STOICHEIO = {
+  name: 'stoicheio', phases: [0.66, 0.33], wake: 15,
+  intro(a) {
+    emit('bossIntro', a); say('d.stoicheio');
+    Audio.sfx('bossRoar', { vol: 0.6 }); Audio.sfx('brookRoar', { x: a.x, z: a.z, vol: 0.8 });
+    stoiUp(a, a.x, a.z, true); ring(a.x, a.z, 11, 0x9ad0e0, 0.9);
+    a.rooted = true; a.hpFloor = a.hpMax * 0.05; a.floorT = 0; a.calls = []; a.lamps11 = 0;
+    a.mcd.dive = 5; a.mcd.coil = 3; a.mcd.spout = 99; a.mcd.weed = 99; a.mcd.pull = 99;
+  },
+  onPhase(a, ph) {
+    say(ph === 1 ? 'd.stoicheio.p2' : 'd.stoicheio.p3'); ring(a.x, a.z, 9, 0x9ad0e0, 0.8);
+    while (ph >= 1 && a.lamps11 < ph) emit('stoicheioLampReady', ++a.lamps11);
+    if (ph === 1) { a.mcd.spout = 2; a.mcd.weed = 6; }
+    if (ph === 2) a.mcd.pull = 3;
+  },
+  tick(a, dt) {
+    if (stoiFloor(a)) {
+      if (!a.floored) { a.floored = true; a.lockPhase = 2; say('d.stoicheio.floor'); emit('stoicheioFloor', a); tally(a, 'floor'); }
+      a.floorT += dt;
+      if (a.floorT > 25 && !a.under && (a.swayT = (a.swayT || 0) - dt) <= 0) { a.swayT = 12; a.dazed = 6; a.move = null; killTele(a.tele); a.tele = null; a.avatar?.play('hit', 0.3); say('d.stoicheio.sway'); tally(a, 'sway'); }
+    }
+    return null;
+  },
+  moves: [
+    { id: 'weed', when: (a) => a.phase >= 1 && alive(a.calls).length < 2 && !stoiFloor(a), cd: 24, run(a) {
+      a.avatar?.play('attack2', 1); Audio.sfx('splash', { x: a.x, z: a.z, vol: 0.6 }); Audio.sfx('wormRumble', { x: a.x, z: a.z, vol: 0.5 });
+      return { t: 0.9, noFace: true, fn() {
+        // (two Water-weeds at the water's edge on the beach's side of the pool, at most four at once)
+        const pool = pool11(a), c = arena(a), base = angleTo(pool.x, pool.z, c.x, c.z); a.calls = alive(a.calls);
+        // (one each side of the beach's bearing: a weed is rooted, nothing moves two apart)
+        for (let k = 0; k < 2 && a.calls.length < 4; k++) {
+          const f = edge11(pool, base + (k ? 1 : -1) * rand.range(0.3, 1.2)); if (!f) continue;
+          const m = spawnMonster('nerovourlo', f.x, f.z, { level: Math.max(1, a.level - 2) });
+          { const D = DIFFS[G.hero.diff] || DIFFS[1], kh = (D.bossHp ?? D.hp) / D.hp; m.hpMax *= kh; m.hp = m.hpMax; m.dmg *= D.bossDmg ?? 1; }
+          m.aggro = true; m.rot = angleTo(f.x, f.z, c.x, c.z); m.avatar?.play('rise', 1); G.actors.push(m); a.calls.push(m); splashFx(f.x, f.z, 1.2);
+        }
+        tally(a, 'called');
+      }, after: 0.6 };
+    } },
+    { id: 'pull', when: (a) => a.phase >= 2 && !stoiFloor(a), cd: 20, run(a) {
+      const pool = pool11(a), c = arena(a), z0 = G.zone, RR = arenaR(15);
+      a.tele = teleCircle(c.x, c.z, RR, 1.4, 0xd8e8f0); a.avatar?.play('attack2', 0.7);
+      // (the first pull of a fight: a word on how to stand against it, text11 pull11.first)
+      if (!a.pullSaid) { a.pullSaid = true; emit('toast', t('pull11.first'), 'hint'); }
+      Audio.sfx('riverHiss', { x: pool.x, z: pool.z }); Audio.sfx('brookRoar', { x: pool.x, z: pool.z, vol: 0.5 });
+      // (the hiss: ripples running over the beach toward the pool)
+      for (let i = 0; i < 10; i++) later(i * 0.13, () => { if (G.zone !== z0) return; for (let q = 0; q < 4; q++) { const g = Math.random() * 6.28, u = rand.range(3, RR), x = c.x + Math.sin(g) * u, z = c.z + Math.cos(g) * u; P({ add: false, x, y: 0.12, z, vx: (pool.x - x) * 0.3, vy: 0, vz: (pool.z - z) * 0.3, life: 0.7, size: 0.4, size1: 0.9, color: 0xd8e8f0, alpha: 0.4, alpha1: 0 }); } });
+      return { t: 1.4, noFace: true, fn() {
+        Audio.sfx('splash', { x: pool.x, z: pool.z });
+        for (const p of heroes()) {
+          if (p.dead || Math.hypot(p.x - c.x, p.z - c.z) > RR + (p.radius || 0.5) * 0.5) continue;
+          if (leeAt11(p.x, p.z) || onShadow11(a, p)) { tally(a, 'pullHeld'); continue; }
+          const stop = (pool.r || 6) + (p.radius || 0.5) + 0.4;
+          if (hitHero(a, p, 0.5, Object.assign({ target: p }, draw11(p, pool.x, pool.z, 4, stop))) > 0 && p === G.player) pullHero(pool.x, pool.z, 4, 0.8, 'hud.drawn11', stop);
+        }
+        tally(a, 'pull');
+      }, after: 0.8 };
+    } },
+    { id: 'spout', when: (a, d) => a.phase >= 1 && d < 13, cd: 15, run(a, pl) {
+      const rot = a.rot = angleTo(a.x, a.z, pl.x, pl.z);
+      a.tele = teleCone(a.x, a.z, rot, 13, 0.42, 1.1, TELE11N); a.avatar?.play('spit', 1, { hitIn: 1.1 });
+      return { t: 1.1, noFace: true, fn() {
+        Audio.sfx('splash', { x: a.x, z: a.z }); Audio.sfx('brookRoar', { x: a.x, z: a.z, vol: 0.6 });
+        for (let i = 0; i < 28; i++) { const g = rot + rand.range(-0.42, 0.42), u = rand.range(1.5, 13); P({ add: false, x: a.x + Math.sin(g) * u, y: rand.range(0.4, 2.4), z: a.z + Math.cos(g) * u, vx: Math.sin(g) * 3, vy: rand.range(1, 3), vz: Math.cos(g) * 3, life: rand.range(0.5, 0.9), size: rand.range(0.14, 0.3), size1: 0.06, color: 0xd8e6ee, alpha: 0.9, alpha1: 0, grav: 9 }); }
+        for (const p of heroes()) if (!p.dead && inCone(a.x, a.z, rot, 13, 0.42, p)) hitHero(a, p, 0.7, { target: p, push: 8 });
+        tally(a, 'spout');
+      }, after: 0.6 };
+    } },
+    { id: 'coil', when: (a, d) => d < 9, cd: 11, run(a) {
+      a.tele = teleCircle(a.x, a.z, 7, 1.0, TELE11N); a.avatar?.play('attack2', 0.9, { hitIn: 1.0 }); Audio.sfx('wormRumble', { x: a.x, z: a.z, vol: 0.7 });
+      return { t: 1.0, noFace: true, fn() {
+        splashFx(a.x, a.z, 2.6); ring(a.x, a.z, 7, 0x9ad0e0, 0.7); Audio.sfx('slam', { x: a.x, z: a.z }); shake(0.45);
+        for (let i = 0; i < 20; i++) { const g = Math.random() * 6.28, u = rand.range(2, 7); puff(a.x + Math.sin(g) * u, 0.4, a.z + Math.cos(g) * u, 1, 0xc8d8dc, 0.8, 1, 0.7); }
+        for (const p of heroes()) if (!p.dead && Math.hypot(p.x - a.x, p.z - a.z) < 7 + (p.radius || 0.5) * 0.5) hitHero(a, p, 1.3, { target: p, push: 6 });
+        tally(a, 'coil');
+      }, after: 0.7 };
+    } },
+    { id: 'dive', when: (a, d) => d > 6.5 || heroes().some((p) => !p.dead && Math.hypot(p.x - a.x, p.z - a.z) > 6.5), phaseCd: [9, 8, 7], run: (a, pl) => stoiDive(a, pl, a.phase >= 2 ? 1 : 0) },
+    { id: 'strike', basic: true, when: (a, d) => d < 6.4, cd: 1.7, run(a, pl) {
+      a.rot = angleTo(a.x, a.z, pl.x, pl.z);
+      a.tele = teleCone(a.x, a.z, a.rot, 5.6, 0.8, 0.65, TELE11N);
+      a.avatar?.play('bite', 1, { hitIn: 0.65 });
+      return { t: 0.65, fn() { Audio.sfx('swingHeavy', { x: a.x, z: a.z }); if (meleeLands(a, pl, 5.6, 0.85)) hitHero(a, pl, 1.1, { push: 4 }); }, after: 0.5 };
+    } }
+  ]
+};
+// Wanderer really easier (docs/act11-design.md: pace and blows, not only numbers): there the two bosses' moves come a
+// quarter more slowly (their blows: BOSS11_DMG, actors.js). The telegraphs never change
+const pace11 = () => (G.hero?.diff === 0 ? 1.25 : 1);
+for (const m of [...MASTORAS.moves, ...STOICHEIO.moves]) m.cdOf = (a, ph) => (m.phaseCd ? m.phaseCd[ph] : m.cd) * pace11();
+// a lamp lit at the beach's rim (world11 'stoicheioLamp', k 1-2): it stops 5 s to look at the light, open to blows (up out
+// of the water first, if a dive had taken it under)
+on('stoicheioLamp', (k, it) => {
+  if (NET.mode === 'guest') return;
+  const a = G.actors.find((b) => b.kind === 'stoicheio' && b.awake && !b.dead); if (!a) return;
+  if (a.under) stoiUp(a, a.diveTo?.x ?? a.x, a.diveTo?.z ?? a.z, false);
+  a.diveTo = null;
+  if (it && Number.isFinite(it.x)) a.rot = angleTo(a.x, a.z, it.x, it.z);
+  a.dazed = Math.max(a.dazed || 0, 5); a.dmgTaken = 1.5; a.move = null; a.dash = null; killTele(a.tele); a.tele = null;
+  a.avatar?.play('hit', 0.5, { loop: true }); if (!a.echo) say('d.stoicheio.lamp'); tally(a, 'lamp');
+});
+// the river called by her name at the water's edge (world11 'name11'): it lies down in its bed and its Water-weeds sink back
+// into the water. riverRest is set here, before the kill, so the save the kill writes holds it (spare)
+on('name11', (it, z) => {
+  if (z !== G.zone || NET.mode === 'guest') return;
+  const a = G.actors.find((b) => b.kind === 'stoicheio' && b.awake && !b.dead); if (!a) return;
+  for (const m of alive(a.calls)) weedHome11(m);
+  // (the river lies down: every Water-weed of the zone sinks back and every Water-shade flows away, never killed, no loot)
+  if (!a.echo) for (const m of G.actors) { if (m.dead || m.removed || m.echo) continue; if (m.kind === 'nerovourlo') weedHome11(m); else if (m.kind === 'neroiskios') { m.dead = true; m.deadT = 0; m.hp = 0; killTele(m.tele); m.tele = null; } }
+  if (a.under) stoiUp(a, a.diveTo?.x ?? a.x, a.diveTo?.z ?? a.z, false);
+  a.diveTo = null; a.riseT11 = 0; a.y = 0;
+  if (!a.echo) { G.hero.flags.riverRest = true; say('d.stoicheio.rest'); }
+  a.hpFloor = 0; a.dazed = 0; kill(a, G.player);
+});
+if (import.meta.env?.DEV && typeof window !== 'undefined') window.__act11 = Object.assign(window.__act11 || {}, { AI_LOG, reedHome11, weedHome11, ROLL11, spawnMonster, damage, kill });
 // paw the ground behind a line that runs 4 m past the hero, then go: a wall or a stone dazes it, sap stops it dead
 function hartCharge(a, pl, wind, sp, last) {
   const dir = angleTo(a.x, a.z, pl.x, pl.z), len = Math.min(26, Math.hypot(pl.x - a.x, pl.z - a.z) + 4);
@@ -6973,6 +7454,17 @@ on('kill', (a) => {
   if (G.bossActor === a) G.bossActor = null;
   emit('bossDown', a); emit('bossRest', a.kind, a);
 });
+// Act XI: the Master Mason spared walks to the keystone and sits down by it (world11 bossRest: a.seat11), then rests there
+function seatBody11(a, dt) {
+  const av = a.avatar, S = a.seat11; if (!av) return;
+  if (!S.go) { S.go = true; av.anim?.stop?.(0.3); }
+  S.t = (S.t || 0) + dt;
+  let v = 0;
+  if (S.t > 1.2 && Math.hypot(S.x - a.x, S.z - a.z) > 0.5 && S.t < 14) v = seek(a, S.x, S.z, 2.2, dt) || 0;
+  else if (S.t > 1.2) { S.done = true; a.deadT = 0; if (Number.isFinite(S.face)) a.rot = S.face; av.play('kneel', 1); }
+  av.group.visible = true; av.group.position.set(a.x, a.y || 0, a.z); av.group.rotation.y = a.rot;
+  av.update(dt, { speed: v, float: false }); av.setFlash(0);
+}
 function restBody(a, dt) {
   const av = a.avatar; if (!av) return;
   if (a.y > 0) a.y = Math.max(0, a.y - dt * 7);

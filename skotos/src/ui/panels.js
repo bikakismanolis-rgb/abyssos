@@ -35,7 +35,9 @@ const firesBoon = (id) => { const f = (G.hero?.__real || G.hero)?.fires; return 
 const nightsBoon = (id) => !!G.hero?.flags?.gnAll && !!BOONS[8]?.some((b) => b.id === id);
 // (Act IX's: every sieve of the Ridge hung, flags.sieves9All)
 const sievesBoon = (id) => !!G.hero?.flags?.sieves9All && !!BOONS[9]?.some((b) => b.id === id);
-const boonDesc = (id) => t('boon.' + id + (unboundBoon(id) || ((rememberedBoon(id) || lostBoon(id) || firesBoon(id) || nightsBoon(id) || sievesBoon(id)) && has('boon.' + id + '.du')) ? '.du' : '.d'));
+// (Act XI's: the Nine Waters called by their names, flags.waters11, stats.js x1.25; docs/act11-contract.md §12)
+const watersBoon = (id) => !!G.hero?.flags?.waters11 && !!BOONS[11]?.some((b) => b.id === id);
+const boonDesc = (id) => t('boon.' + id + (unboundBoon(id) || ((rememberedBoon(id) || lostBoon(id) || firesBoon(id) || nightsBoon(id) || sievesBoon(id) || watersBoon(id)) && has('boon.' + id + '.du')) ? '.du' : '.d'));
 // a difficulty's colour as text: a dark one (Skotos's night blue) is lifted toward white so it reads on the panels
 function diffText(d) {
   const c = parseInt(d.color.slice(1), 16), r = c >> 16, g = (c >> 8) & 255, b = c & 255;
@@ -220,11 +222,11 @@ const R = {
     const h = G.hero, inTown = G.zone?.id === 'town';
     // Act IV's Field has a second waypoint, at Elati's camp at the mouth of the Lantern Graves ('ashfield@2'); Act V's and
     // Act VI's are named for their place (the Landing, the Icebound Ship; the Rope, the Well's Foot)
-    const named = new Set(['coast', 'farlight', 'drained', 'bottom', 'thaw', 'tarn', 'tinder', 'vigil', 'ridge', 'hollow', 'floors', 'gully']);
+    const named = new Set(['coast', 'farlight', 'drained', 'bottom', 'thaw', 'tarn', 'tinder', 'vigil', 'ridge', 'hollow', 'floors', 'gully', 'reeds', 'bridge']);
     // (the Frozen Coast from the start of Act V, before its own waypoint is lit: she arrives where the Anvil's Neck brings
     // her, so no one has to find the Neck in the Field of Ash first; and then first in the list, marked as the way on)
     const neck = !h.wps.includes('coast') && h.quest >= 25;
-    const all = ['town', 'forest', 'crypt', 'pass', 'halls', 'weep', 'heart', 'ashfield', 'ashfield@2', 'forge', 'coast', 'farlight', 'drained', 'bottom', 'thaw', 'tarn', 'tinder', 'vigil', 'ridge', 'hollow', 'floors', 'gully'];
+    const all = ['town', 'forest', 'crypt', 'pass', 'halls', 'weep', 'heart', 'ashfield', 'ashfield@2', 'forge', 'coast', 'farlight', 'drained', 'bottom', 'thaw', 'tarn', 'tinder', 'vigil', 'ridge', 'hollow', 'floors', 'gully', 'reeds', 'bridge'];
     const order = neck ? ['coast', ...all.filter((z) => z !== 'coast')] : all;
     const list = order.filter((z) => h.wps.includes(z) || (z === 'coast' && neck)).map((w) => {
       const z = w.split('@')[0], sub = w.endsWith('@2') ? t('wp.graves') : named.has(z) ? t('wp.' + z) : t('zone.' + z + '.s');

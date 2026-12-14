@@ -464,6 +464,8 @@ export function dodge(ev) {
   if (pl.pull) return;
   // the Lady's Kerchief (Act X): 2 s of +20% damage after a dodge (combat.js damage reads buffs.kerch)
   if (G.stats?.legs?.has('kerchief')) pl.buffs.kerch = 2;
+  // the Stoicheio's Scale (Act XI): 2 s of 15% less harm after a dodge (combat.js hurtHero reads buffs.scale11)
+  if (G.stats?.legs?.has('riverScale')) pl.buffs.scale11 = 2;
   pl.act = null;
   // a dodge always breaks free of amber, and clears the build-up; it throws off any Ember Ticks (Act IV)
   freeHero();

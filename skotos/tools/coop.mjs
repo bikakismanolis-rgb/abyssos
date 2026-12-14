@@ -1,7 +1,8 @@
 // Co-op scenarios: node tools/coop.mjs <name> <outdir>   (BASE=http://localhost:<port>/, a private no-HMR server)
 // One headless browser, two to four pages in one context (LocalTransport: BroadcastChannel), each with its own save
 // (?slot=). Every page is ?net=local&norender: the game runs, nothing is drawn (but for the screenshots).
-// Names: join, pack, boss1..boss5, loot, revive, churn, hostleave, cheat, world, act5, scaling, four, ui, ux, access, act10
+// Names: join, pack, boss1..boss5, loot, revive, churn, hostleave, cheat, world, act5, scaling, four, ui, ux, access, act10,
+// act11
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 const require = createRequire(import.meta.url);
@@ -14,7 +15,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const results = []; let fails = 0;
 const ok = (c, m, v) => { results.push({ ok: !!c, m, v }); console.log((c ? 'ok   ' : 'FAIL ') + m + (v !== undefined ? '  ' + JSON.stringify(v) : '')); if (!c) fails++; };
 
-const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
+// (GL=d3d11: draw on the graphics card, many times faster on a laptop than the software renderer, the default)
+const GLA = process.env.GL === 'd3d11' ? ['--use-gl=angle', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'];
+const browser = await chromium.launch({ args: [...GLA, '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
 const FATAL = watchFatal(browser);
 // (the phone: 844 x 390 landscape; the ui scenario as a touch phone)
 const ctx = await browser.newContext(name === 'ui' || name === 'ux' ? { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 844, height: 390 } });
@@ -1714,6 +1717,110 @@ const SC = {
       }
       const run = open1 && await until(g, () => { const G = window.__G, P = G.zone.lvl.act10, r = P.runs.find((q) => q.k === 0), pool = P.pools.find((p) => p.k === 1), dam = P.dams.find((d) => d.k === 1); return !!G.hero.flags.dam1 && r && pool && dam && r.flow > 0.9 && pool.isOpen && dam.u > 0.9; }, null, 45000, 'water on guest');
       ok(open1 && run, 'the guest\'s hand on a dam opens it on the host; on the guest the gate is up, the pool clear, the water down the bed', { why: await ev(host, () => window.__NET.S.stats.why), g: await ev(g, () => { const P = window.__G.zone.lvl.act10, r = P.runs.find((q) => q.k === 0), dam = P.dams.find((d) => d.k === 1); return { flow: r && +r.flow.toFixed(2), gate: dam && +dam.u.toFixed(2), flag: !!window.__G.hero.flags.dam1 }; }) });
+    }
+  },
+  async act11() {
+    // Act XI with a friend (docs/act11-contract.md §13): a guest's hand on a measuring post pulls its reeds on the host
+    // (post11_k) and the guest sees the post pulled; a host's Reed-man measures the guest's shadow, and the Measure goes to
+    // her page alone ('m11'): her own reed planted at her shadow's tip, the buff on her and on her row, her own step on the
+    // reed breaking it; a guest's hand on an old pier's foundation stone reads it on the host (pier11_k), and on the guest
+    // its arch stands (build11's setBuilt to 1)
+    // (a hero who has done Acts VII-X, as tools/act11.mjs has her: RE on the Reedbeds with Halda's word, BR at the Bridge)
+    const F9 = 'act7,act8,act9,aithonRest,ember1,ember2,ember3,bank1,bank2,bank3,ragnaRest,flameWoken,call8,home8,call9,wind9,fire9_1,fire9_2,fire9_3,break9_1,break9_2,break9_3,mandraRest,crack1,crack2,crack3,chiefRest,dark9,home9';
+    const F10 = F9 + ',call10,milk10,dance1,dance2,dance3,kyraRest,tricks10,dam1,dam2,dam3,drakosRest,act10,home10';
+    const RE = F10 + ',call11,asta11', BR = RE + ',post11_1,post11_2,post11_3,masonRest';
+    const put = async (pg, x, z) => { for (let k = 0; k < 4; k++) { const f = await place(pg, x, z); await sleep(1200); const p = await ev(pg, () => ({ x: window.__G.player.x, z: window.__G.player.z })); if (Math.hypot(p.x - f.x, p.z - f.z) < 1.5) return true; } return false; };
+    // (the guest's stand-in on the host within r m of w)
+    const byIt = (pg, w, r, what) => until(pg, async ([w, r]) => { const N = await import('/src/net/state.js'), a = N.NET.remotes[0]; return a && Math.hypot(a.x - w.x, a.z - w.z) < r; }, [w, r], 25000, what);
+    {
+      const { host, guests: [g] } = await party('reeds', 1, { lvl: 64, glvl: 64, hq: '&flags=' + RE + '&quest=74&nopacks&nostory' });
+      await ev(host, () => { window.__immortal = true; }); await ev(g, () => { window.__immortal = true; });
+      await sleep(2500);
+      ok(await ev(g, () => window.__G.zone.id === 'reeds' && !!window.__G.zone.act11), 'the guest\'s Reedbeds are the act\'s (z.act11)');
+      // the guest's hand on the first measuring post
+      const p1 = await ev(host, () => { const it = window.__G.zone.act11?.posts?.[0]; return it ? { x: it.x, z: it.z, k: it.k } : null; });
+      ok(!!p1, 'a measuring post on the host (z.act11.posts)', p1);
+      if (p1) {
+        let pulled = false;
+        for (let i = 0; i < 6 && !pulled; i++) {
+          await put(g, p1.x + 1.1, p1.z + 0.2);
+          await byIt(host, p1, 3, 'stand-in by post');
+          await ev(g, (k) => { const G = window.__G, it = G.zone.act11.posts.find((q) => q.k === k); G.player.act = null; G.player.blows = 0; G.player.iframes = 3; it.use(); }, p1.k);
+          pulled = await until(host, (k) => !!window.__G.hero.flags['post11_' + k], p1.k, 15000, 'post on host');
+        }
+        const seen = pulled && await until(g, (k) => { const G = window.__G, it = G.zone.act11.posts.find((q) => q.k === k); return !!G.hero.flags['post11_' + k] && it.used; }, p1.k, 30000, 'post on guest');
+        ok(pulled && seen, 'the guest\'s hand on a measuring post pulls its reeds on the host, and the guest sees the post pulled (post11_k)', { why: await ev(host, () => window.__NET.S.stats.why), wisps: await ev(g, () => window.__G.zone.act11.wisps?.length ?? null) });
+      }
+      // a host's Reed-man and the guest: an open place in the low light for her (her shadow's length of open floor ahead of
+      // her), 40 m or more from the host and clear of the act's things; the Reed-man 8 m to her side, across the light, so
+      // neither stands on the other's shadow
+      const spot = await ev(host, async () => {
+        const G = window.__G, z = G.zone, m = z.map, L = z.L, S = L.spots, A = z.act11, Lg = A.light, pl = G.player, { shadeAt } = await import('/src/game/light.js');
+        const open = (x, zz) => { const i = Math.floor(zz) * L.w + Math.floor(x); return m.walkable(x, zz) && !shadeAt(x, zz) && !(L.low && L.low[i]) && !(L.wade && L.wade[i]); };
+        const keep = [...(A.posts || []), ...(A.springs || []), S.camp, S.arena, S.kiln, S.hut, ...(S.tents || [])].filter((q) => q && q.x != null);
+        for (let k = 0; k < 20000; k++) {
+          const x = Math.floor(6 + Math.random() * (L.w - 12)) + 0.5, zz = Math.floor(6 + Math.random() * (L.h - 12)) + 0.5;
+          if (Math.hypot(x - pl.x, zz - pl.z) < 40 || keep.some((q) => Math.hypot(q.x - x, q.z - zz) < (q.r || 4) + 10)) continue;
+          let good = true;
+          for (let u = -1.5; u <= 7 && good; u += 0.5) for (const v of [-0.8, 0, 0.8]) if (!open(x + Lg.dx * u - Lg.dz * v, zz + Lg.dz * u + Lg.dx * v)) { good = false; break; }
+          if (!good) continue;
+          for (const s of [1, -1]) { const rx = x - Lg.dz * 8 * s, rz = zz + Lg.dx * 8 * s; if (open(rx, rz) && m.los(x, zz, rx, rz)) return { x, z: zz, rx, rz }; }
+        }
+        return null;
+      });
+      ok(!!spot, 'an open place in the low light for the guest, far from the host, and one beside her for a Reed-man', spot);
+      if (spot) {
+        await put(g, spot.x, spot.z);
+        await byIt(host, spot, 1.5, 'stand-in in the open');
+        await ev(host, async () => { const B = await import('/src/ui/bus.js'); window.__m11 = { asked: 0, sent: 0 }; B.on('measure11', (tg) => { if (tg?.remote) window.__m11.asked++; }); B.on('measureGuest11', () => { window.__m11.sent++; }); });
+        await ev(g, async () => { const B = await import('/src/ui/bus.js'); window.__m11g = []; B.on('measured11', (s) => window.__m11g.push(s)); });
+        // (its Measure soon, and for the guest: held to her stand-in as a Challenge holds a foe, ai.js targetOf)
+        await ev(host, async (s) => { const A = await import('/src/game/actors.js'), N = await import('/src/net/state.js'), G = window.__G, me = N.NET.remotes[0]; const a = A.spawnMonster('kalamias', s.rx, s.rz, { level: 64 }); G.actors.push(a); a.aggro = true; a.hp = a.hpMax = 1e7; a.measT = 1; if (me) { a.tauntBy = me; a.taunt = G.hero.stats.time + 300; } window.__rm11 = a; }, spot);
+        const mine = () => { const G = window.__G, pl = G.player, A = G.zone.act11; return pl.buffs.measured > 0 && A.measures.some((q) => q.target === pl && q.landed && !q.gone && !!q.reed); };
+        const got = await until(g, mine, null, 30000, 'measured on guest');
+        const info = async () => ({ host: await ev(host, () => ({ ...window.__m11, log: window.__act6?.AI_LOG?.['kalamias:measure'] ?? null, standIn: (() => { const a = window.__rm11; return a && { d: +Math.hypot(a.x - (a.tgt?.x ?? a.x), a.z - (a.tgt?.z ?? a.z)).toFixed(1), remote: !!a.tgt?.remote }; })() })), guest: await ev(g, () => ({ heard: window.__m11g, buff: +(window.__G.player.buffs.measured || 0).toFixed(2), reeds: window.__G.zone.act11.measures.length })) });
+        ok(got, 'a host\'s Reed-man measures the guest: the Measure reaches her page (\'m11\'), her own reed planted at her shadow\'s tip and the buff on her', await info());
+        if (got) {
+          // (the buff row is drawn only with the picture: a frame of it)
+          await shot(g, 'act11-measured.png');
+          const row = await ev(g, () => { const b = document.querySelector('#buffs .bf.measured'); return { shown: !!b, title: b?.getAttribute('title') || null }; });
+          ok(row.shown, 'on her page the buff row shows it (the reed, hud.measured)', row);
+          // her own step on the reed breaks it, on her page (§6); a Measure that ran out first is waited for again
+          let broke = false, step = null;
+          for (let i = 0; i < 3 && !broke; i++) {
+            if (i && !(await until(g, mine, null, 25000, 'measured again'))) break;
+            step = await ev(g, () => { const G = window.__G, pl = G.player, q = G.zone.act11.measures.find((m) => m.target === pl && m.landed && !m.gone); if (!q || !(pl.buffs.measured > 0)) return null; pl.x = q.x; pl.z = q.z; return { x: +q.x.toFixed(2), z: +q.z.toFixed(2) }; });
+            broke = !!step && !!(await until(g, () => { const G = window.__G, pl = G.player; return !(pl.buffs.measured > 0) && !G.zone.act11.measures.some((q) => q.target === pl && !q.gone); }, null, 8000, 'reed broken'));
+          }
+          ok(broke, 'her own step on the reed breaks it on her page: the buff is gone', { step, ...(await info()) });
+        }
+        await ev(host, () => { const a = window.__rm11; if (a) { a.hp = 0; a.dead = true; a.remove?.(); } });
+      }
+      for (const pg of pages.splice(0)) await pg.close().catch(() => {});
+    }
+    {
+      const { host, guests: [g] } = await party('bridge', 1, { lvl: 67, glvl: 67, hq: '&flags=' + BR + '&quest=77&nopacks&nostory' });
+      // (the River's Stones held on the host: a stone in her lane would break the touch)
+      const still = () => ev(host, () => { const A = window.__G.zone.act11; if (A) A.stoneT = 999; });
+      await ev(host, () => { window.__immortal = true; }); await ev(g, () => { window.__immortal = true; });
+      await still(); await sleep(2500);
+      const s1 = await ev(host, () => { const it = window.__G.zone.act11?.piers?.[0]; return it ? { x: it.x, z: it.z, k: it.k } : null; });
+      ok(!!s1, 'an old pier\'s foundation stone on the host (z.act11.piers)', s1);
+      if (s1) {
+        // (the guest's arch, build11's own handle on world11's it.arch: watched as it is raised, setBuilt(u) up to 1)
+        const arch = await ev(g, (k) => { const it = window.__G.zone.act11.piers.find((q) => q.k === k), ar = it?.arch; window.__arch11 = { u: null }; if (ar && typeof ar.setBuilt === 'function') { const f = ar.setBuilt; ar.setBuilt = function (u) { window.__arch11.u = u; return f.apply(this, arguments); }; } return { has: !!ar, read: !!it?.used }; }, s1.k);
+        ok(arch.has && !arch.read, 'on the guest the pier is unread and its arch waits to stand (world11 it.arch, build11 arches)', arch);
+        let read = false;
+        for (let i = 0; i < 6 && !read; i++) {
+          await still();
+          await put(g, s1.x + 0.9, s1.z - 0.9);
+          await byIt(host, s1, 3.2, 'stand-in by pier');
+          await ev(g, (k) => { const G = window.__G, it = G.zone.act11.piers.find((q) => q.k === k); G.player.act = null; G.player.blows = 0; G.player.iframes = 3; it.use(); }, s1.k);
+          read = await until(host, (k) => !!window.__G.hero.flags['pier11_' + k], s1.k, 20000, 'pier on host');
+        }
+        const built = read && await until(g, (k) => { const G = window.__G, it = G.zone.act11.piers.find((q) => q.k === k), ar = it?.arch; return !!G.hero.flags['pier11_' + k] && it.used && (window.__arch11.u ?? ar?.u ?? -1) > 0.95; }, s1.k, 45000, 'arch on guest');
+        ok(read && built, 'the guest\'s hand on an old pier\'s stone reads it on the host, and on the guest its arch stands (pier11_k)', { why: await ev(host, () => window.__NET.S.stats.why), g: await ev(g, (k) => ({ flag: !!window.__G.hero.flags['pier11_' + k], u: window.__arch11?.u ?? null, lanes: window.__G.zone.act11.lanes.filter((l) => l.pier === k).map((l) => l.asleep) }), s1.k) });
+      }
     }
   },
   async act8() {

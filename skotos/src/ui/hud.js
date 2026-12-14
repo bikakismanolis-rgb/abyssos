@@ -161,14 +161,15 @@ export function updateHud(dt) {
   const u = $('b-use'), f = G.focus;
   if (f && !G.panel && !S.dialog) {
     u.hidden = false;
-    const label = f.kind === 'npc' ? t('talk') + ' · ' + npcName(f.npc) : f.kind === 'exit' ? (f.locked && !h.flags[f.locked] ? t('locked') : t(f.prompt)) : t(f.prompt);
+    const label = f.kind === 'npc' ? t('talk') + ' · ' + npcName(f.npc) : f.kind === 'exit' ? (f.locked && !h.flags[f.locked] ? t('locked') : t(f.prompt)) : t(f.prompt, ...(f.promptArgs || []).map((k) => t(k)));
     const ic = f.kind === 'npc' ? 'talk' : f.kind === 'chest' ? 'chest' : f.kind === 'exit' || f.kind === 'portal' ? 'gate' : f.kind === 'waypoint' ? 'portal' : 'hand';
     if (u.dataset.l !== label) { u.innerHTML = ICON[ic] + `<span>${label}</span>`; u.dataset.l = label; }
   } else u.hidden = true;
   // buffs
   const bf = [];
   // (Act V: Warmed, a beam's warmth, is a flame)
-  for (const k in pl.buffs) if (pl.buffs[k] > 0 && k !== 'evergreen') bf.push(`<div class="bf${k === 'memory' ? ' mem' : k === 'seen' ? ' seen' : k === 'warmed' ? ' warm' : ''}"${k === 'seen' || k === 'warmed' || k === 'mute' ? ` title="${t('hud.' + k)}"` : ''}>${k === 'memory' ? TEAR : k === 'seen' ? EYE : k === 'mute' ? HUSH : ICON[{ cry: 'horn', shrineFury: 'flame', shrineSpeed: 'roll', shrineFortune: 'coin', shrineShield: 'shield', warmed: 'flame', challenge: 'horn', bulwark: 'bulwark', alpha: 'wolf', call: 'horn', kerch: 'flame' }[k] || 'star']}<b>${Math.ceil(pl.buffs[k])}</b></div>`);
+  // (Act XI: Measured, a measuring reed with its line hud.measured, world11; the Stoicheio's Scale after a dodge, a scale)
+  for (const k in pl.buffs) if (pl.buffs[k] > 0 && k !== 'evergreen') bf.push(`<div class="bf${k === 'memory' ? ' mem' : k === 'seen' ? ' seen' : k === 'warmed' ? ' warm' : k === 'measured' ? ' measured' : ''}"${k === 'seen' || k === 'warmed' || k === 'mute' || k === 'measured' ? ` title="${t('hud.' + k)}"` : ''}>${k === 'memory' ? TEAR : k === 'seen' ? EYE : k === 'mute' ? HUSH : k === 'measured' ? ICON.reed : ICON[{ cry: 'horn', shrineFury: 'flame', shrineSpeed: 'roll', shrineFortune: 'coin', shrineShield: 'shield', warmed: 'flame', challenge: 'horn', bulwark: 'bulwark', alpha: 'wolf', call: 'horn', kerch: 'flame', scale11: 'scale' }[k] || 'star']}<b>${Math.ceil(pl.buffs[k])}</b></div>`);
   // (Act VII: Rested, the kills left at double Mastery experience: game/rested7.js)
   { const rs = (h.__real || h).rest | 0; if (rs > 0) bf.push(`<div class="bf" title="${t(h.cls === 'ranger' ? 'hud.rested.r' : 'hud.rested')}">${ICON.star}<b>${rs}</b></div>`); }
   const bh = bf.join('');
@@ -522,7 +523,7 @@ on('beamTurn', (b) => { if (G.zone?.act5 && b) Audio.sfx('beamBell', { x: b.x, z
 on('lampSnuffed', (it) => { if (G.zone?.water && it) Audio.sfx('lampSnuff', { x: it.x, z: it.z }); });
 on('louseCurl', () => hint('louse'));
 // the bosses with a theme of their own (the rest share 'boss')
-const OWN_THEME = new Set(['amaranthe', 'ivar', 'karthax', 'tower', 'skotos', 'ketos', 'shade', 'kallisto', 'kelados', 'aithon', 'ragna', 'mandra', 'chief', 'kyra', 'drakos']);
+const OWN_THEME = new Set(['amaranthe', 'ivar', 'karthax', 'tower', 'skotos', 'ketos', 'shade', 'kallisto', 'kelados', 'aithon', 'ragna', 'mandra', 'chief', 'kyra', 'drakos', 'mastoras', 'stoicheio']);
 // ---------- Act VI: what the deep says (the vault's groan before the black water moves, the Cradle, the bells, the names) ----------
 on('tideBell', () => { if (G.zone?.act6) Audio.sfx('iceGroan', { vol: 0.9 }); else if (G.zone?.act7) Audio.sfx('brookRoar', { vol: 0.9 }); });
 on('tideTurn', (ph) => { if (G.zone?.act6) Audio.mood({ deep: ph === 'high' ? 1 : ph === 'flood' ? 0.6 : ph === 'ebb' ? 0.4 : 0 }); });
@@ -550,7 +551,8 @@ on('dialog', (d) => {
 // the Lady's voice in the still trees, and the Ash King's whispers, read differently from a spoken line; what the scene
 // tells (the First Autumn's wind, the fire leaving the beacon, the Unmaking) is told without quotes
 // (Act V: the fourth fire going out, the coal, the coast and the rite, the Freeze, the ice, the naming, the carving, home)
-const NARR = /^d\.(leave|k|u|field|forge|answer\.0|ivar\.lamp|altar\.(took|refused)|out|coal|kindle|coast|landing|rite|wake|freeze|far|lit|rise|relight|naming|carve|home|answer5|stone|seal)\b/;
+// (Act XI: the Stoicheio has no words of its own, its lines are the scene's, told: d.stoicheio*)
+const NARR = /^d\.(leave|k|u|field|forge|answer\.0|ivar\.lamp|altar\.(took|refused)|out|coal|kindle|coast|landing|rite|wake|freeze|far|lit|rise|relight|naming|carve|home|answer5|stone|seal|stoicheio)\b/;
 function sayClass(k) {
   // (Isarn's shout in the cages phase is his, not the Ash King's, whatever its key)
   if (k === 'd.karthax.hint') return 'quest';

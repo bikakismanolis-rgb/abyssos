@@ -25,7 +25,9 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const [, , name = 'floors', out = (process.env.TMP || process.env.TEMP || '/tmp') + '/act10'] = process.argv, BASE = process.env.BASE || 'http://localhost:5321/';
 require('node:fs').mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+// (GL=d3d11: draw on the graphics card, many times faster on a laptop than the software renderer, the default)
+const GLA = process.env.GL === 'd3d11' ? ['--use-gl=angle', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+const browser = await chromium.launch({ args: [...GLA, '--autoplay-policy=no-user-gesture-required'] });
 const pg = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
 const SIM = process.env.SIM ?? '6';

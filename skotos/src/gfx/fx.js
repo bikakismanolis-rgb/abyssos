@@ -443,6 +443,9 @@ function bolt0(x0, y0, z0, x1, y1, z1, color = 0x9ad8ff, width = 1) {
 // ---------- persistent emitters (fires, smoke) and ambient life ----------
 export function setEmitters(list) { FX.emitters = list || []; }
 export function setAmbient(kind) { FX.ambient = kind; }
+// Act XI (docs/act11-contract.md §3-4): where the Reedbeds' and the Bridge's ambients find their water and the masons'
+// lamps, laid by build11.js as the zone is built: AMB11[type] = { wet(x, z) (a low or wading cell), lamps [{ x, y, z }] }
+export const AMB11 = {};
 // one emitter run for a frame outside the zone's list (a prop's own fire while it is lit: build5.js), near the camera
 export function emitAt(e, dt) { emit(e, dt, R.cam.x, R.cam.z); }
 function emit(e, dt, cx, cz) {
@@ -559,7 +562,7 @@ function ambient(dt, cx, cz) {
   let rate = k === 'forest' ? 0.06 : k === 'town' ? 0.05 : k === 'snow' ? 0.012 : k === 'halls' ? 0.07 : k === 'weep' ? 0.07 : k === 'weepAutumn' ? 0.045 : k === 'heart' || k === 'heartAutumn' ? 0.08
     : k === 'ashfall' ? 0.022 : k === 'ashfieldStars' ? 0.16 : k === 'ashfieldDawn' ? 0.07 : k === 'forge' ? 0.045 : k === 'forgeCold' ? 0.08
       : k === 'coast' ? 0.028 : k === 'coastFrozen' ? 0.03 : k === 'farlight' ? 0.034 : k === 'blizzard' ? 0.0045
-        : k === 'drained' ? 0.045 : k === 'bottom' ? 0.055 : k === 'thaw' ? 0.05 : k === 'melt' ? 0.07 : k === 'tinder' ? 0.04 : k === 'vigil' ? 0.11 : k === 'vigilDark' ? 0.075 : k === 'floors' ? 0.05 : k === 'gully' ? 0.075 : 0.09;
+        : k === 'drained' ? 0.045 : k === 'bottom' ? 0.055 : k === 'thaw' ? 0.05 : k === 'melt' ? 0.07 : k === 'tinder' ? 0.04 : k === 'vigil' ? 0.11 : k === 'vigilDark' ? 0.075 : k === 'floors' ? 0.05 : k === 'gully' ? 0.075 : k === 'reeds' ? 0.05 : k === 'bridge' ? (FX.q < 1 ? 0.09 : 0.06) : 0.09;
   // (Act VI's: half as many on quality 0)
   if (FX.q < 1 && AMB6.has(k)) rate *= 2;
   while (FX.ambAcc > rate) {
@@ -588,6 +591,25 @@ function ambient(dt, cx, cz) {
       // (the gully: dust motes in the still heat between the cliffs, a leaf off a plane tree now and then)
       if (Math.random() < 0.88) P({ add: false, x, y: rr(0.3, 3), z, vx: rr(-0.1, 0.1), vy: rr(-0.05, 0.08), vz: rr(-0.1, 0.1), life: rr(4, 7), size: rr(0.04, 0.07), size1: 0.04, color: 0xfff0d0, alpha: 0.7, alpha1: 0 });
       else P({ leaf: true, x, y: rr(2, 4), z, vx: rr(-0.3, 0.3), vy: rr(-0.5, -0.2), vz: rr(-0.3, 0.3), life: rr(4, 6), size: rr(0.2, 0.3), size1: 0.22, color: 0xb8c060, alpha: 1, alpha1: 0 });
+    } else if (k === 'reeds') {
+      // (Act XI, the Reedbeds at dusk: midges dancing in loose clouds over the water (near it, when the zone has said where it
+      // is: AMB11), reed seed drifting east on the last of the light, a low warm haze; nothing additive, the sun is still up)
+      const q = Math.random(), A = AMB11.reeds;
+      if (q < 0.3) {
+        let sx = x, sz = z;
+        if (A?.wet) for (let t = 0; t < 4 && !A.wet(sx, sz); t++) { sx = cx + rr(-16, 16); sz = cz + rr(-14, 12); }
+        const y = rr(0.6, 1.8);
+        for (let j = 0; j < 4; j++) P({ add: false, x: sx + rr(-0.5, 0.5), y: y + rr(-0.3, 0.3), z: sz + rr(-0.5, 0.5), vx: rr(-0.4, 0.4), vy: rr(-0.18, 0.18), vz: rr(-0.4, 0.4), life: rr(1.6, 3), size: rr(0.025, 0.04), size1: 0.025, color: 0x241c14, alpha: 0.85, alpha1: 0, drag: 0.6 });
+      } else if (q < 0.86) P({ add: false, x: x - 3, y: rr(0.6, 3), z, vx: rr(0.25, 0.6), vy: rr(-0.04, 0.08), vz: rr(-0.12, 0.12), life: rr(4, 7), size: rr(0.05, 0.09), size1: 0.05, color: Math.random() < 0.65 ? 0xfff0d0 : 0xe8c890, alpha: 0.85, alpha1: 0 });
+      else P({ add: false, x, y: rr(0.2, 0.6), z, vx: rr(0.08, 0.2), vy: 0.01, vz: rr(-0.05, 0.05), life: rr(5, 8), size: 2.4, size1: 3.8, color: 0xe8b894, alpha: 0.06, alpha1: 0 });
+    } else if (k === 'bridge') {
+      // (Act XI, the Bridge at night: spray off the flood catching the moon, going with the current; mist lying low on the
+      // water and drifting down it; a pale moth or two at the masons' fire and lamps (AMB11); a little cold dust elsewhere)
+      const q = Math.random(), A = AMB11.bridge, wet = !A?.wet || A.wet(x, z);
+      if (q < 0.14 && A?.lamps?.length) { const l = A.lamps[Math.floor(Math.random() * A.lamps.length)]; if ((l.x - cx) ** 2 + (l.z - cz) ** 2 < 900) P({ add: false, x: l.x + rr(-0.6, 0.6), y: l.y + rr(-0.2, 0.6), z: l.z + rr(-0.6, 0.6), vx: rr(-0.6, 0.6), vy: rr(-0.25, 0.3), vz: rr(-0.6, 0.6), life: rr(1.2, 2.2), size: rr(0.06, 0.09), size1: 0.06, color: 0xf2eee0, alpha: 0.9, alpha1: 0, drag: 0.4 }); }
+      else if (wet && q < 0.62) P({ x, y: rr(0.1, 0.7), z, vx: rr(0.4, 1.2), vy: rr(0.5, 1.3), vz: rr(-0.3, 0.3), life: rr(0.5, 1.1), size: rr(0.03, 0.06), size1: 0.02, color: 0xdfe8f4, color1: 0x8aa0c0, alpha: 0.55, alpha1: 0, grav: 2.5 });
+      else if (wet && q < 0.74) P({ add: false, x, y: rr(0.05, 0.4), z, vx: rr(0.4, 0.9), vy: 0.01, vz: rr(-0.08, 0.08), life: rr(5, 8), size: rr(1.8, 2.6), size1: rr(3.4, 4.6), color: 0x9aacc4, alpha: 0.08, alpha1: 0 });
+      else P({ add: false, x, y: rr(0.3, 2.4), z, vx: rr(-0.05, 0.05), vy: rr(-0.03, 0.03), vz: rr(-0.05, 0.05), life: rr(4, 7), size: rr(0.03, 0.05), size1: 0.03, color: 0x8a9ab4, alpha: 0.5, alpha1: 0 });
     } else if (k === 'vigil') {
       // (the Vigil House by day, the Yard and a hall let into daylight: a little dust turning slowly in still air, pale in
       // the sun; the wind does not come in here)

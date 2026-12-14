@@ -24,6 +24,8 @@ import { R as RR } from '../gfx/gfx.js';
 import { NET, MIRROR } from '../net/state.js';
 import { N7mods, N7ctx, N7onHit, N7dodged, N7rt, N7lastFoe, N7says, N7_BY } from './names7.js';
 import { restKill } from './rested7.js';
+// (Act XI's numbers, read at run time only: world11.js imports this file)
+import { SHADOW11, MEASURE11 } from './world11.js';
 // Act VII: the Names she says (names7.js). Nothing is read for a hero who says none
 const n7on = () => !!G.hero?.names?.said?.some(Boolean) || G.player?.buffs?.call > 0;
 const n7rt = (p) => (p.n7 ||= N7rt());
@@ -91,6 +93,8 @@ export function damage(src, target, amount, o = {}) {
     if (target.elite || target.boss) { amount *= 1 + s.eliteDmg / 100; if (s.legs.has('kingslayer')) amount *= 1.3; }
     // the Lady's Kerchief (Act X): +20% for 2 s after a dodge (skills.js dodge sets buffs.kerch)
     if (!o.dot && G.player.buffs.kerch > 0) amount *= 1.2;
+    // the Master's Plumb-line (Act XI): a blow on a foe held by its shadow +20% (world11 pins: a.pin11, a boss's a.pinT11)
+    if (!o.dot && s.legs.has('plumbLine') && (target.pin11 > 0 || target.pinT11 > 0)) amount *= 1.2;
     // Einar's Lantern: the Skotos's creatures it strikes stand in the light for 2 s (Revealed: nothing more on what is worse off)
     if (s.legs.has('einarLantern') && !o.dot && target.def.unlit) addVuln(target, 'revealed', 2, { quiet: true });
     // the Names: all seven that change a blow, in one product (the foe is known here, not in heroHit)
@@ -112,6 +116,11 @@ export function damage(src, target, amount, o = {}) {
   else {
     if (target.armored) amount *= 0.72;
     if (target.ward > 0) amount *= 0.5;
+    // Act XI, the Shadow (world11 SHADOW11): a foe pinned by a step on its shadow takes x1.35, a boss staggered by it x1.2
+    // for 3 s; a Water-shade (def.shadow11) is hurt only through its shadow: x0.25 unless pinned, then x1.5
+    if (target.def?.shadow11) { amount *= target.pin11 > 0 ? SHADOW11.shadePinned : SHADOW11.shade; if (!(target.pin11 > 0) && own && !o.dot) emit('shade11Hit', target); }
+    else if (target.pin11 > 0) amount *= SHADOW11.take;
+    else if (target.pinT11 > 0) amount *= SHADOW11.boss.take;
     blocked = actHit(src, target, o, fromHero);
     amount *= blocked;
     // rooted in bark, a resistance: some states take less (more is the vulnerability rule's, actHit)
@@ -203,6 +212,10 @@ function hurtHero(src, amount, o) {
   if (src?.boss && s.legs.has('tallyStick')) amount *= 0.92;
   // Seen by the dead (a Lampless alarm, Ivar's lantern): +15%
   if (p.buffs.seen > 0) amount *= 1.15;
+  // Act XI: Measured, her shadow held by a reed (world11 MEASURE11): +15%; the Stoicheio's Scale, 2 s after a dodge
+  // (skills.js sets buffs.scale11): 15% less
+  if (p.buffs.measured > 0) amount *= MEASURE11.take;
+  if (p.buffs.scale11 > 0) amount *= 0.85;
   // Act VI: no boss blow takes more than 11% of her life at once (the act's rule, no blow over 12% of max life: the
   // Shade's borrowed 1.5-1.6x blows took 14-15% of a Mage's on her rolled gear)
   if (src?.boss && G.zone?.act6 && !o.dot) amount = Math.min(amount, p.hpMax * 0.11);
@@ -565,7 +578,8 @@ export function kill(a, src, o = {}) {
   if (o.drown) { /* under the water: nothing left on top */ }
   // a Skua: a burst of feathers drifting down, dark brown and its white wing-flash
   // Act X: a Good Lady turns to wind: pale dust, no mark on the ground (ai.js dying takes her body up and away)
-  else if (def.wind) { puff(a.x, 1.0 * (a.scale || 1), a.z, 12, 0xf4ecd4, 1.6, 1.6, 1.0); glowBurst(a.x, 1.3, a.z, 0xfff4d0, 12, 2, 0.25, 0.5); }
+  // (Act XI: a Water-shade flows away as a shadow the same way, in its own dark colour: def.windColor)
+  else if (def.wind) { const wc = def.windColor; puff(a.x, 1.0 * (a.scale || 1), a.z, 12, wc ?? 0xf4ecd4, 1.6, 1.6, 1.0); glowBurst(a.x, 1.3, a.z, wc != null ? 0x7a98b8 : 0xfff4d0, wc != null ? 6 : 12, 2, 0.25, 0.5); }
   else if (def.feathers) for (let i = 0; i < 16; i++) P({ add: false, x: a.x + rand.range(-0.3, 0.3), y: Math.max(0.6, a.y || 0) + rand.range(-0.2, 0.3), z: a.z + rand.range(-0.3, 0.3), vx: rand.range(-1.6, 1.6), vy: rand.range(0.2, 1.6), vz: rand.range(-1.6, 1.6), life: rand.range(1.2, 2.2), size: rand.range(0.07, 0.12), size1: 0.06, color: i % 4 ? 0x4a3a2c : 0xe8e4dc, alpha: 1, alpha1: 0.6, grav: 1.2, drag: 2.2 });
   else if (def.flesh === 'flesh' || def.flesh === 'ash' || def.flesh === 'magma') decal(a.x, a.z, 'blood', 1.2 + a.radius);
   // Act V: the Sunken fall back into the water they came from (wet kelp and spray, no blood); the Skotos's own go to black mist

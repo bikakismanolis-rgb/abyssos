@@ -44,6 +44,8 @@ import { inLane } from '../world/gen7.js';
 // Act VII (docs/act7-contract.md, Co-op, protocol 6)
 import { act7Presence, thawK, act8Presence, hall8, act9Presence } from '../game/world.js';
 import { act10Presence, guest10, snap10 } from '../game/world10.js';
+// Act XI (docs/act11-contract.md §13)
+import { act11Presence, guest11, snap11, measuredAt, SHADOW11, STONES11 } from '../game/world11.js';
 import { setThaw } from '../world/build.js';
 import { setSunT } from '../game/sun7.js';
 import { firesSync } from '../game/fires7.js';
@@ -54,7 +56,10 @@ import { actHaz } from '../game/data.js';
 // (docs/coop/diet.md), which a page of 3 cannot read nor be read by; 6: Act VII's fields, docs/act7-contract.md; 7: Act VIII's, `o.c8` and its guests' touches; 8: the eighth Name, the act's blessing, its echoes and Good Nights; 9: v26's numbers, the warden class's damage and the top difficulties' bosses, so a party plays by one table) 10: Act IX's (act9 in the world state, its touches through the host); 11: the ninth Name, Act IX's blessing and its echoes
 // (12: Act X's fields, `o.c10`, `act10` in the world message, the guests' touches on its kerchiefs, wayside stones, dams,
 // bowls, boast stones and the Great Dam)
-export const VER = 12;
+// (13: Act XI's fields, `o.c11`, `act11` in the world message, the guests' touches on its measuring posts, old piers and
+// Nine Waters, the Master Mason's ring, bread and reed, the beach's lamps and the name stone, and a Measure sent to the
+// guest it lands on, 'm11')
+export const VER = 13;
 const SNAP_HZ = 10, SNAP_MAX = 3900, REL_MAX = 1700, REL_Q = 200, FX_MAX = 900, FX_MIN = 500, FX_RATE = 600, NEAR = 40, NEAREST = 10, OVERDUE = 1000, CHUNK = 3300, HOST_LOST = 25000, HOST_GONE = 10000, STALL = 6000, DOWNED = 30, REVIVE = 2.5, LAG = 130, WAIT_MAX = 300000, NO_WORLD = 15000;
 const CODE_CH = 'abcdefghjkmnpqrstuvwxyz23456789';
 const KINDS = Object.keys(MONSTERS), KIDX = new Map(KINDS.map((k, i) => [k, i]));
@@ -606,7 +611,7 @@ function hostTick(dt) {
 }
 function worldOf() {
   const h = G.hero;
-  return { flags: h.flags, quest: h.quest, diff: h.diff, wps: h.wps, a: [h.act1, h.act2, h.act3, h.act4, h.act5, h.act6 ?? -1, h.act7 ?? -1, h.act8 ?? -1, h.act9 ?? -1, h.act10 ?? -1], gb: h.gateBest | 0, gate: G.gate ? { tier: G.gate.tier } : null, clips: [...S.clips] };
+  return { flags: h.flags, quest: h.quest, diff: h.diff, wps: h.wps, a: [h.act1, h.act2, h.act3, h.act4, h.act5, h.act6 ?? -1, h.act7 ?? -1, h.act8 ?? -1, h.act9 ?? -1, h.act10 ?? -1, h.act11 ?? -1], gb: h.gateBest | 0, gate: G.gate ? { tier: G.gate.tier } : null, clips: [...S.clips] };
 }
 function worldKey() { const h = G.hero, f = JSON.stringify(h.flags); return f.length + ':' + h.quest + ':' + h.diff + ':' + hashStr(f); }
 function hashStr(s) { let x = 0; for (let i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) | 0; return x; }
@@ -675,6 +680,9 @@ function sendSnap() {
   // (Act X, protocol 12: the zone's clock, the dance stumbled, the bowls and boasts ready, the Lady's kerchief and the
   // Great Dam bare, each dance's turn: world10 snap10)
   if (z.act10) o.c10 = snap10(z);
+  // (Act XI, protocol 13: the zone's clock, the Master Mason's ring and bread ready, the beach's lamps ready, his own reed
+  // and the name stone bare: world11 snap11; the posts, piers and waters go as the host's flags, act11Presence)
+  if (z.act11) o.c11 = snap11(z);
   // the fires on the ice, lit by a touch or put out by the dark: the cairns, the open holes' lamps (bits)
   if (z.act5 && z.id === 'farlight') o.l = [bits(z.act5.cairns, (it) => it.i), bits(z.act5.lamps, (it) => it.hole * 4 + it.i)];
   // (Act VI: the Hearth's stones lit and webbed, its dark and the Flare; the Mere's wreck lanterns lit)
@@ -754,8 +762,9 @@ function pickActors(A, gs, cap) {
 function actorEntry(a, t) {
   const av = a.avatar, hpF = a.hpMax > 0 ? Math.round(clamp(a.hp / a.hpMax, 0, 1) * 255) : 0;
   const sp = a.netSentT == null ? 0 : Math.hypot(a.x - a.netLx, a.z - a.netLz) / Math.max(0.03, (t - a.netSentT) / 1000);
-  let fl = (a.dead ? 1 : 0) | (a.hidden || a.under || (a.avatar && !a.avatar.group.visible && !a.dead) ? 2 : 0) | (a.aggro ? 4 : 0) | (a.status.freeze > 0 ? 8 : 0) | (a.status.stun > 0 ? 16 : 0)
-    | (a.elite === 'champion' ? 32 : 0) | (a.elite === 'rare' ? 64 : 0) | (a.minion ? 128 : 0) | (a.flash > 0.5 ? 256 : 0) | (a.dormant ? 512 : 0) | (a.airborne ? 1024 : 0) | (a.statue && !a.awake ? 2048 : 0) | (a.team === 'hero' ? 4096 : 0) | (a.boss ? 8192 : 0) | (a.drowned ? 16384 : 0);
+  // (Act XI: a Reed-man sent home, ai.js reedHome11, is under and no target but seen walking into the water: bit 16, not 2)
+  let fl = (a.dead ? 1 : 0) | (a.hidden || (a.under && !a.home11) || (a.avatar && !a.avatar.group.visible && !a.dead) ? 2 : 0) | (a.aggro ? 4 : 0) | (a.status.freeze > 0 ? 8 : 0) | (a.status.stun > 0 ? 16 : 0)
+    | (a.elite === 'champion' ? 32 : 0) | (a.elite === 'rare' ? 64 : 0) | (a.minion ? 128 : 0) | (a.flash > 0.5 ? 256 : 0) | (a.dormant ? 512 : 0) | (a.airborne ? 1024 : 0) | (a.statue && !a.awake ? 2048 : 0) | (a.team === 'hero' ? 4096 : 0) | (a.boss ? 8192 : 0) | (a.drowned ? 16384 : 0) | (a.home11 ? 65536 : 0);
   // (Act VI: lit on the host, bit 15: a guest draws an unseen Faded solid when this says so)
   if (lightKind() === 'under' && a.def?.unseen && lightAt(a.x, a.z, { pad: a.radius * 0.5 })) fl |= 32768;
   return [a.id, KIDX.get(a.kind), q(a.x, 10), q(a.z, 10), q(((a.rot % 6.2832) + 6.2832) % 6.2832, 20), hpF, fl, clipIdx(av?.netClip), (av?.netSeq || 0) & 1023, q(Math.min(sp, 30), 10), q(a.y || 0, 10), a.level | 0, Math.round((av?.netSpd || 1) * 100), Math.round(a.hpMax)];
@@ -842,6 +851,8 @@ function guestEvent(P, e) {
     S.stats.hits++;
     S.landing = P.peer; S.landingA = a;
     try { damage(me, a, amt, opts); } finally { S.landing = S.landingA = null; }
+    // (Act XI: her blow on a Water-shade its shadow does not hold: the shadow's word to her page, once, hint11)
+    if (a.def?.shadow11 && !(a.pin11 > 0) && !opts.dot) hint11(P);
   } else if (type === 'pu') {
     // a pull (the Maelstrom, a Seismic Leap, a Challenge, the Void Rift): by the host's own rules for what may be moved
     const a = foeNear(e[2], me); if (!a) return;
@@ -883,7 +894,9 @@ function guestEvent(P, e) {
     const kind = e[2], x = e[3], z = e[4], seen = e[5] | 0;
     if (!USE_U.has(kind) || !nums([x, z], 2)) return reject('bad');
     if (now() - (P.useT || 0) < 500) return reject('rate');
-    const it = (G.zone?.interact || []).find((q) => q.kind === kind && Math.abs(q.x - x) < 0.6 && Math.abs(q.z - z) < 0.6);
+    // (Act XI: the Master Mason's own reed goes where he goes, the guest's copy a moment behind the host's: the zone's one,
+    // by its kind; the stand-in's reach of it below is the check)
+    const it = (G.zone?.interact || []).find((q) => q.kind === kind && (FOLLOW11.has(kind) || (Math.abs(q.x - x) < 0.6 && Math.abs(q.z - z) < 0.6)));
     if (!it || !me || me.dead) return reject('use');
     if (Math.hypot(me.x - it.x, me.z - it.z) > Math.max(3, (it.r || 2) + 0.6)) return reject('far');
     if ((it.lit ? 1 : 0) !== seen) return reject('state');
@@ -893,6 +906,9 @@ function guestEvent(P, e) {
     // (Act X: the deed itself here: a dance's kerchief, a wayside stone's bowl, a dam, the Lady's bowls and kerchief, the
     // Drakos's boasts, the Great Dam)
     else if (USE10.has(kind)) { if (it.used) return reject('use'); emit(kind, it, G.zone); }
+    // (Act XI: the deed itself here, world11's: a measuring post's reeds pulled, an old pier's stone read, a basin's water
+    // called (not while Asta's song is unknown: it.shut), the Master Mason's ring, bread and reed, a lamp, the name stone)
+    else if (USE11.has(kind)) { if (it.used || it.shut) return reject('use'); emit(kind, it, G.zone); }
     else if (!useDone(it)) { if (!USE7.has(kind) || typeof it.use !== 'function') return reject('use'); it.use(); }
     S.stats.uses = (S.stats.uses || 0) + 1;
   } else if (type === 'rv') {
@@ -934,6 +950,16 @@ NET.h.hurtRemote = (src, tg, amount, o = {}) => {
   tg.flash = 0.6;
   return Math.round(amount);
 };
+// (Act XI, §6 and §13, the host: a Measure that landed on a guest's stand-in (world11 land), the reed at (x, z) and its
+// seconds in tenths, to that guest alone: her page plants her own reed and lays the buff, and her step on it is her own)
+on('measureGuest11', (peer, x, z, sec) => { if (S.role === 'host' && typeof peer === 'string' && S.roster.includes(peer) && fin(x) && fin(z) && sec > 0) relTo(peer, ['m11', q(x, 10), q(z, 10), q(Math.min(sec, 15), 10)]); });
+// (Act XI, §7, the host: a lane of the River's Stones told; its tell and its splashes reach the guests as fx, its stones
+// are world11's own meshes, so the lane goes too, for their pages to roll them, look only: the blows are the host's)
+on('stones11', (ln) => { if (S.role === 'host' && S.roster.length && G.zone?.act11 && ln && fin(ln.k)) relTo('', ['s11', ln.k | 0]); });
+// (Act XI, §6, the host: a guest's step that pins a foe (world11 pin, bus 'pinned11'), or her blow on a Water-shade not
+// pinned: the shadow's first word, shadow11.first, is said on her page, which keeps it as her own (OWN_FLAG); once a game)
+function hint11(P) { if (!P || P.hint11 || !S.roster.includes(P.peer)) return; P.hint11 = true; relTo(P.peer, ['p11']); }
+on('pinned11', (a, h) => { if (S.role === 'host' && h?.remote && h.peer) hint11(S.peers.get(h.peer)); });
 // rewards: each guest here gets its own share of a kill, rolled on the host for its class and its magic find
 // (Act VI, the host: a Lampbearer's Drink on a guest, t s of it, 0 ends it)
 NET.h.drink = (tg, a, t) => { if (S.role === 'host' && tg?.remote && tg.peer) relTo(tg.peer, ['dr', a.id | 0, Math.round(clamp(t, 0, 2.5) * 10) / 10]); };
@@ -982,15 +1008,15 @@ function guestTick(dt) {
   // the host's zone: built here from its seed with the host's world (once the world has come); and again when this page
   // stands in another (its own travel, begun while it waited, that landed after it entered)
   if (H?.on && H.zone && S.world && !S.loading && (H.zone.k !== S.zoneKey || G.zone?.netKey !== S.zoneKey)) guestEnter(H.zone);
-  if (S.zoneKey && S.zoneKey === myKey()) { MIRROR.rec = recGuestFx; puppetsTick(dt); flushPulls(); drinkTick(dt); }
+  if (S.zoneKey && S.zoneKey === myKey()) { MIRROR.rec = recGuestFx; puppetsTick(dt); flushPulls(); drinkTick(dt); reed11Follow(); }
   // presence each frame (sent coalesced), after the events of this frame
   guestPresence();
 }
 // the host's world on this page: G.hero becomes a view of the guest's own record with the host's story laid over it
-const WORLD = new Set(['flags', 'quest', 'diff', 'wps', 'act1', 'act2', 'act3', 'act4', 'act5', 'act6', 'act7', 'act8', 'act9', 'gateBest', 'seeds', 'act10']);
+const WORLD = new Set(['flags', 'quest', 'diff', 'wps', 'act1', 'act2', 'act3', 'act4', 'act5', 'act6', 'act7', 'act8', 'act9', 'gateBest', 'seeds', 'act10', 'act11']);
 // (the flags that are the hero's own, not the story's: a later skill seen in the panel, the hint given once; read and
-// written in the guest's own record)
-const OWN_FLAG = /^(seen_|tickHint$)/;
+// written in the guest's own record. Act XI's hints of the Shadow, the Measure, its reed and the River's Stones too)
+const OWN_FLAG = /^(seen_|tickHint$|(shadow|measure|snap|stones)Seen11$)/;
 function viewHero(real, W) {
   let wf = null, fv = null;
   const flags = () => {
@@ -1016,7 +1042,7 @@ function onWorld(w) {
   // (the blessings' multipliers stay the guest's own: Unbound, Remembered)
   const flags = Object.assign({}, w.flags, { unbound: own.unbound, remembered: own.remembered, lostAll: own.lostAll });
   const act = (v) => num(v, -1, DIFFS.length - 1, -1) | 0;
-  const W = { flags, quest: num(w.quest, 0, 99), diff: clamp(w.diff | 0, 0, DIFFS.length - 1), wps: Array.isArray(w.wps) ? w.wps.filter((z) => typeof z === 'string' && z.length < 24).slice(0, 40) : ['town'], act1: act(a[0]), act2: act(a[1]), act3: act(a[2]), act4: act(a[3]), act5: act(a[4]), act6: act(a[5]), act7: act(a[6]), act8: act(a[7]), act9: act(a[8]), act10: act(a[9]), gateBest: num(w.gb, 0, 999) | 0, seeds: {} };
+  const W = { flags, quest: num(w.quest, 0, 99), diff: clamp(w.diff | 0, 0, DIFFS.length - 1), wps: Array.isArray(w.wps) ? w.wps.filter((z) => typeof z === 'string' && z.length < 24).slice(0, 40) : ['town'], act1: act(a[0]), act2: act(a[1]), act3: act(a[2]), act4: act(a[3]), act5: act(a[4]), act6: act(a[5]), act7: act(a[6]), act8: act(a[7]), act9: act(a[8]), act10: act(a[9]), act11: act(a[10]), gateBest: num(w.gb, 0, 999) | 0, seeds: {} };
   const key = JSON.stringify(W);
   if (key === S.wkey) return;
   const first = !S.world;
@@ -1037,7 +1063,7 @@ function presenceAgain(z) {
     const sk = z.id === 'coast' && G.hero.flags.towerDown && z.L.spots.skerry;
     if (sk && sk.cells.some(([x, zz]) => z.map.walkable(x + 0.5, zz + 0.5))) skerryClose(z, sk);
     const act = ZONES[z.id]?.act;
-    if (act === 10) act10Presence(z); else if (act === 9) act9Presence(z); else if (act === 8) act8Presence(z); else if (act === 7) { act7Presence(z); firesSync(z); if (z.id === 'thaw') setThaw(thawK()); } else if (act === 6) act6Presence(z); else if (act === 5) act5Presence(z); else if (act === 4) act4Presence(z); else if (act === 3) act3Presence(z); else if (z.id === 'town') townFires(z);
+    if (act === 11) act11Presence(z); else if (act === 10) act10Presence(z); else if (act === 9) act9Presence(z); else if (act === 8) act8Presence(z); else if (act === 7) { act7Presence(z); firesSync(z); if (z.id === 'thaw') setThaw(thawK()); } else if (act === 6) act6Presence(z); else if (act === 5) act5Presence(z); else if (act === 4) act4Presence(z); else if (act === 3) act3Presence(z); else if (z.id === 'town') townFires(z);
   } catch (e) { console.error(e); }
 }
 async function guestEnter(Z) {
@@ -1138,6 +1164,7 @@ function onSnap(o) {
   if (Array.isArray(o.c7) && G.zone?.act7) chutes7(o.c7);
   if (Array.isArray(o.c8) && G.zone?.act8) lanes8(o.c8);
   if (Array.isArray(o.c10) && G.zone?.act10) guest10(G.zone, o.c10);
+  if (Array.isArray(o.c11) && G.zone?.act11) guest11(G.zone, o.c11.slice(0, 5).map((v) => (fin(v) ? v : 0)));
   if (Array.isArray(o.n) && G.zone?.act6) namesFromHost(num(o.n[0], 0, 600) / 10, o.n[1] | 0);
   // the monsters
   if (Array.isArray(o.a)) for (const e of o.a) if (Array.isArray(e)) puppetEntry(e);
@@ -1171,6 +1198,12 @@ function drinkTick(dt) {
   if (!S.drinks?.size) return;
   const t = now(), rate = MONSTERS.lampbearer?.drinker?.rate ?? 0.5;
   for (const [id, until] of S.drinks) { if (until <= t) { S.drinks.delete(id); continue; } fireDrain(rate * dt, { src: 'drink', half: true }); }
+}
+// (Act XI, §9: the Master Mason's own reed goes where he goes; on this page he is the host's puppet, not the zone's boss
+// world11 follows, so the reed is laid at the puppet's side here, where this guest's hand can reach it at his floor)
+function reed11Follow() {
+  const it = G.zone?.act11?.reed; if (!it) return;
+  for (const a of S.pup.values()) if (a.kind === 'mastoras' && !a.dead && !a.removed) { it.x = a.x; it.z = a.z; return; }
 }
 function worldState(w) {
   const z = G.zone, T = z?.tide;
@@ -1217,7 +1250,8 @@ function hurtOpts(oo) {
   // (the rest are marks: a burn's tick, a blow armour does not take, a shriek, the sea's)
   for (const k of HURT_KEYS) { const v = oo[k]; if (k === 'stun' || k === 'kx' || k === 'kz' || !fin(v) || v <= 0) continue; o[k] = own(HURT_MAX, k) ? Math.min(v, HURT_MAX[k]) : true; }
   // (Act VII: a heavy blow's share is of this guest's own life, never past its own row's boss share)
-  if (o.share) o.share = Math.min(o.share, actHaz(7, G.hero?.diff ?? 1).bossHeavy);
+  // (Act XI: the River's Stones' share, STONES11, is the same for every hero of the party, on Wanderer too)
+  if (o.share) o.share = Math.min(o.share, Math.max(actHaz(7, G.hero?.diff ?? 1).bossHeavy, G.zone?.act11 ? STONES11.share : 0));
   if (oo.slow && fin(oo.slow.k) && fin(oo.slow.t)) o.slow = { k: clamp(oo.slow.k, 0, 0.9), t: clamp(oo.slow.t, 0, 6) };
   // (a push's way, as a direction)
   if (fin(oo.kx) && fin(oo.kz)) { const l = Math.hypot(oo.kx, oo.kz); if (l > 1e-6) { o.kx = oo.kx / l; o.kz = oo.kz / l; } }
@@ -1228,7 +1262,7 @@ function hurtOpts(oo) {
 // own claim, as a guest's is (bounded by the game's top): never a number past what a hero of that level meets
 const zoneTop = () => { const z = G.zone, H = S.peers.get(S.hostPeer), hl = clamp(H?.lk?.l | 0 || MAX_LEVEL, 1, MAX_LEVEL); return Math.min(MAX_ILVL, Math.max(z?.level | 0, hl + 2) + 3); };
 // each zone's boss (the story's, and its echo): the only boss a kill there is paid as (in a Shadow Gate, its guardian)
-const ZONE_BOSS = { forest: 'weaver', crypt: 'barrowLord', pass: 'stonewarden', halls: 'moltenKing', weep: 'silverhorn', heart: 'amaranthe', ashfield: 'ivar', forge: 'karthax', coast: 'tower', farlight: 'skotos' , drained: 'ketos', bottom: 'shade', thaw: 'kallisto', tarn: 'kelados', tinder: 'aithon', vigil: 'ragna' };
+const ZONE_BOSS = { forest: 'weaver', crypt: 'barrowLord', pass: 'stonewarden', halls: 'moltenKing', weep: 'silverhorn', heart: 'amaranthe', ashfield: 'ivar', forge: 'karthax', coast: 'tower', farlight: 'skotos' , drained: 'ketos', bottom: 'shade', thaw: 'kallisto', tarn: 'kelados', tinder: 'aithon', vigil: 'ragna', reeds: 'mastoras', bridge: 'stoicheio' };
 const GUARDS = new Set(['barrowLord', 'weaver', 'troll']);
 // a monster as the host's snapshots showed it (its kind, level and rank; where and when it was seen dead): what a kill of
 // it can be paid. One the host never showed, or never showed dead, is paid nothing
@@ -1330,6 +1364,19 @@ function relEvent(e) {
     dropItem(clamp((e[1] | 0) / 10, 0, m?.w ?? 1e3), clamp((e[2] | 0) / 10, 0, m?.h ?? 1e3), it);
     return;
   }
+  if (type === 'm11') {
+    // (Act XI: a Measure the host's Reed-man or Master Mason has laid on this hero: her own reed at the tip of her shadow as
+    // the host saw it, the buff on her row, world11 measuredAt; only in the host's zone of the act, a reed near her)
+    const z = G.zone, m = z?.map; if (!pl || pl.dead || !z?.act11 || S.zoneKey !== myKey()) return;
+    const x = clamp((e[1] | 0) / 10, 0, m?.w ?? 1e3), zz = clamp((e[2] | 0) / 10, 0, m?.h ?? 1e3), sec = num(e[3], 0, 150) / 10;
+    if (sec > 0 && Math.hypot(x - pl.x, zz - pl.z) < 24) measuredAt(pl, x, zz, sec);
+    return;
+  }
+  // (Act XI: a lane of the River's Stones the host has told: its stones seen rolling here, nothing struck: world11's, by
+  // the bus, 'stonesGuest11' (zone, lane's k))
+  if (type === 's11') { if (G.zone?.act11 && S.zoneKey === myKey()) emit('stonesGuest11', G.zone, e[1] | 0); return; }
+  // (Act XI: her step held a foe by its shadow on the host, or her blow found a Water-shade it did not: the word, once)
+  if (type === 'p11') { const F = G.hero.flags; if (G.zone?.act11 && !F.shadowSeen11) { F.shadowSeen11 = true; later(0.3, () => emit('toast', t('shadow11.first'), 'quest')); } return; }
   if (type === 'rv') { if (pl?.dead) revived(); return; }
   if (type === 'wp') { if (pl?.dead) respawnSelf(); return; }
   if (type === 'say') { if (typeof e[1] === 'string' && e[1].length < 64 && has(e[1])) { S.saying = true; try { emit('say', e[1]); } finally { S.saying = false; } } }
@@ -1344,10 +1391,14 @@ NET.h.hitPuppet = (src, tg, amount, o, crit) => {
   if (typeof o.kx === 'number') { oo.kx = Math.round(o.kx * 100) / 100; oo.kz = Math.round((o.kz || 0) * 100) / 100; }
   S.ev.push([++S.evSeq, 'h', tg.netId, amount, crit ? 1 : 0, oo]);
   if (S.ev.length > 300) S.ev.splice(0, S.ev.length - 300);
+  // (Act XI: the host's shadow rule on what is shown here, its bar and its number (the blow goes as it was, the host's own
+  // count lands it): a Water-shade x0.25 unless its shadow is held, then x1.5, a held foe x1.35, a staggered boss x1.2,
+  // by the clocks world11 lays on this page's puppets; 1 for everything else)
+  const k11 = tg.def?.shadow11 ? (tg.pin11 > 0 ? SHADOW11.shadePinned : SHADOW11.shade) : tg.pin11 > 0 ? SHADOW11.take : tg.pinT11 > 0 ? SHADOW11.boss.take : 1;
   // (the bar moves now; the host's number comes with the next snapshot)
-  tg.hp = Math.max(1, tg.hp - amount * (tg.hpMax / Math.max(1, tg.netHpMax || tg.hpMax)));
+  tg.hp = Math.max(1, tg.hp - amount * k11 * (tg.hpMax / Math.max(1, tg.netHpMax || tg.hpMax)));
   tg.predT = now();
-  return amount;
+  return k11 === 1 ? amount : Math.max(1, Math.round(amount * k11));
 };
 
 // what this guest's skills do to the host's world besides their blows (skillsx.js, ice.js): pulls summed per monster and
@@ -1394,6 +1445,10 @@ function puppetEntry(e) {
   a.netFl = fl;
   a.aggro = !!(fl & 4);
   a.hidden = !!(fl & 2) && !(fl & 1); a.airborne = !!(fl & 1024);
+  // (Act XI: the Stoicheio is under the pool, or in a Dive, while the host hides it; up when the host shows it)
+  if (a.def.ai === 'stoicheio') a.under = a.hidden;
+  // (Act XI, bit 16: a Reed-man walking home into the water: drawn going, never a target here, actors.js foes)
+  if (fl & 65536) a.under = true;
   // (Act VI: lit on the host; a Faded's look on this page, ai.js unseenTick in puppetsTick)
   if (a.def.unseen) a.hostLit = !!(fl & 32768);
   a.status.freeze = fl & 8 ? 0.2 : 0; a.status.stun = fl & 16 ? 0.2 : 0;
@@ -1575,8 +1630,10 @@ function reviveTick(dt) {
 // a guest's interactables: its own chests, shrines and stash; the shops; nothing that moves the host's story
 const GUEST_OK = new Set(['chest', 'shrine', 'stash', 'callFire']);
 // (the fights' lamps and bells, and Act V's cairns and hole lamps: the guest's own touch, done on the host's world, 'u')
-const USE_U = new Set(['hearthStone', 'wreckLantern', 'shipBell', 'cairn', 'holeLamp', 'weir7', 'winch7', 'lever7', 'lookHearth', 'hearth8', 'bank8', 'flame8', 'kerchief10', 'stone10', 'dam10', 'bowl10', 'boast10', 'kerchiefK', 'great10']);
+const USE_U = new Set(['hearthStone', 'wreckLantern', 'shipBell', 'cairn', 'holeLamp', 'weir7', 'winch7', 'lever7', 'lookHearth', 'hearth8', 'bank8', 'flame8', 'kerchief10', 'stone10', 'dam10', 'bowl10', 'boast10', 'kerchiefK', 'great10', 'post11', 'pier11', 'spring11', 'ring11', 'bread11', 'reedK', 'lamp11', 'name11']);
 const USE10 = new Set(['kerchief10', 'stone10', 'dam10', 'bowl10', 'boast10', 'kerchiefK', 'great10']);
+// (Act XI, §13: done on the host by world11's own event, as Act X's; FOLLOW11 the one that goes with its boss)
+const USE11 = new Set(['post11', 'pier11', 'spring11', 'ring11', 'bread11', 'reedK', 'lamp11', 'name11']), FOLLOW11 = new Set(['reedK']);
 // (Act VII's: the guest's touch done here by the thing's own use, which raises the story's event on the host)
 const USE7 = new Set(['weir7', 'winch7', 'lever7', 'lookHearth', 'hearth8']);
 NET.h.canUse = (it) => {

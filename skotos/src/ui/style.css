@@ -59,6 +59,9 @@ button { font: inherit; color: inherit; }
 @keyframes amberPulse { to { filter: drop-shadow(0 0 6px rgba(255, 190, 70, .9)); } }
 /* Act IV: the eye of the dead (Seen), an Ember Tick on her back, the edge of the Forge's breath */
 #buffs .bf.seen { border-color: rgba(190, 210, 255, .75); color: #d8e4ff; box-shadow: 0 0 9px rgba(150, 180, 255, .5); }
+/* Act XI: Measured (her shadow held by a reed until she steps on it): a reed in a violet dusk glow, breathing slowly */
+#buffs .bf.measured { border-color: rgba(184, 168, 255, .8); color: #d4ccff; background: #16131f; box-shadow: 0 0 9px rgba(140, 118, 255, .55); animation: measuredPulse 1.1s ease-in-out infinite alternate; }
+@keyframes measuredPulse { to { box-shadow: 0 0 13px rgba(170, 150, 255, .85); color: #efeaff; } }
 #cling { display: flex; align-items: center; gap: 5px; height: 18px; font: 700 10px var(--display); color: #ffb070; letter-spacing: .5px; text-shadow: 0 1px 2px #000; animation: clingPulse .45s ease-in-out infinite alternate; }
 #cling .ic { width: 18px; height: 18px; display: grid; place-items: center; color: #ff7a30; filter: drop-shadow(0 0 4px rgba(255, 110, 30, .7)); }
 #cling .ic svg { width: 16px; height: 16px; }
@@ -371,6 +374,9 @@ body.memory-stone #stage::after { opacity: 1; background: radial-gradient(ellips
 #dialog[data-who="stoneMemory"] .face { border-color: #b8c4ae; color: #f0f4ea; background: radial-gradient(circle at 50% 35%, #5c6a58, #10140f); }
 #dialog[data-who="iceMemory"] .txt { font-style: italic; color: #e4f0fa; }
 #dialog[data-who="iceMemory"] .face { border-color: #bfe0f8; color: #f2f8ff; background: radial-gradient(circle at 50% 35%, #4e6a84, #0a121a); }
+/* Act XI: a foundation stone's memory, in moon-silver */
+#dialog[data-who="moonMemory"] .txt { font-style: italic; color: #e8eef8; }
+#dialog[data-who="moonMemory"] .face { border-color: #c8d4e6; color: #f4f8ff; background: radial-gradient(circle at 50% 35%, #56627a, #0c1018); box-shadow: 0 0 12px rgba(200, 216, 240, .35); }
 #dialog[data-who="first"] .face, #dialog[data-who="einarBoy"] .face, #dialog[data-who="einar"] .face, #dialog[data-who="arnaLast"] .face, #dialog[data-who="keeperYoung"] .face { border-color: #bcd8f0; color: #eef6ff; background: radial-gradient(circle at 50% 35%, #46586c, #0c1218); }
 /* the Saltborn: a white whale-oil flame; the forgotten keeper's portrait is blank while her name is «…» */
 #dialog[data-who="alkyone"] .face, #dialog[data-who="selna"] .face, #dialog[data-who="tern"] .face, #dialog[data-who="glaukos"] .face, #dialog[data-who="shorefolk"] .face { border-color: #d8e4ee; color: #f4f8ff; background: radial-gradient(circle at 50% 30%, #56606a, #101418); box-shadow: 0 0 12px rgba(220, 236, 255, .25); }

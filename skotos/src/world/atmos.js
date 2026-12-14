@@ -105,6 +105,16 @@ ATMOS.floors = { ...ATMOS.tinder, fog: 0xe6dcc0, density: 0.009, sky: 0xd4e2f2, 
 ATMOS.floorsFight = { ...ATMOS.floors, zoom: 1.2 };
 ATMOS.gully = { ...ATMOS.floors, fog: 0xdcd8c8, sky: 0xcfe0f4, ground: 0x6e6a52, sun: [-10, 24, 9] };
 ATMOS.gullyFight = { ...ATMOS.gully, zoom: 1.2 };
+// Act XI (docs/act11-contract.md §3-4, docs/act11-design.md "The look"): the game's first dusk, then a moonlit night. Every
+// shadow of the act is drawn (build11.js), pointing away from the row's sun. The Reedbeds: a low warm sun in the west (all
+// shadows long and pointing east), a rose-gold sky on the ground's bounce, a thin violet-blue haze; daylight's rules still
+// (day: the tells' day forms; no hero light), as Whitecliff's dusk. The Bridge: night under a large low moon in the east
+// (the shadows now point west), cold silver-blue on the new stone, deep blue fog, the hero's own light back (Act IX's
+// night). Every number here is the look gate's to set
+ATMOS.reeds = { fog: 0x8a7c9e, density: 0.012, sky: 0xe8a888, ground: 0x3e2e24, hemi: 0.84, moon: 0xff9a58, moonI: 2.3, exposure: 0.96, heroI: 0, heroRange: 13, zoom: 1.05, sun: [-26, 7, 2], day: true };
+ATMOS.reedsFight = { ...ATMOS.reeds, zoom: 1.2 };
+ATMOS.bridge = { fog: 0x0a1424, density: 0.019, sky: 0x40587a, ground: 0x0e1218, hemi: 0.42, moon: 0xb8cce8, moonI: 1.3, exposure: 1.05, heroI: 14, heroRange: 11, zoom: 1.05, heroColor: 0xffe0c0, aur: 0, aurDark: 0, drift: 0, sun: [24, 8, -2] };
+ATMOS.bridgeFight = { ...ATMOS.bridge, zoom: 1.2 };
 // an atmosphere between a and b (k 0-1): colours in linear light, numbers straight (world.js eases with it)
 const _ca = new THREE.Color(), _cb = new THREE.Color();
 export function mixAtmos(a, b, k) {

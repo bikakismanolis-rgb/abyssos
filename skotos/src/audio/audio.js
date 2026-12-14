@@ -2022,6 +2022,92 @@ const SFX = {
     for (const [m, dt, a] of [[69, 0.3, 0.08], [76, 0.5, 0.06], [81, 0.7, 0.03]]) tn(v, t + dt, { f: mf(m) * p, a: 0.4, pk: a, d: 1.8 });
     v.wet(0.6);
   },
+  // ---------- Act XI (contract §12; the lamps take Act IV's lampLight as it is) ----------
+  // a foe's shadow pinned under her foot: a dull knock in the ground, as a stake driven into earth, the dark drawn in
+  shadowPin(v, t, p) {
+    tn(v, t, { f: 96 * p, fe: 44, sw: 0.18, a: 0.003, pk: 0.85, d: 0.4 });
+    nb(v, t, { k: 'b', ft: 'lowpass', f: 420 * p, fe: 160, q: 0.8, a: 0.002, pk: 0.7, d: 0.22 });
+    tn(v, t, { w: 'triangle', f: 230 * p, fe: 140 * p, sw: 0.05, a: 0.001, pk: 0.25, d: 0.09 });
+    nb(v, t + 0.02, { k: 'p', f: 900 * p, fe: 260 * p, q: 1.2, a: 0.04, pk: 0.16, d: 0.35 });
+    v.wet(0.3);
+  },
+  // a measuring reed pushed into the mud at the tip of her shadow: a wet suck, a soft thud, its dry leaves rustling
+  reedPlant(v, t, p) {
+    nb(v, t, { k: 'p', f: 520 * p, fe: 260 * p, q: 3, a: 0.01, pk: 0.55, d: 0.16, am: [rand(30, 40), 0.7] });
+    tn(v, t + 0.02, { f: 150 * p, fe: 75, sw: 0.1, a: 0.004, pk: 0.45, d: 0.18 });
+    const s = v.N('w', t, t + 0.36), hp = v.F('highpass', 3200 * p, 0.7), e = v.G(0);
+    spikes(e.gain, t + 0.03, 0.28, 16, 0.25, 0.008, 1.4);
+    s.connect(hp); hp.connect(e); e.connect(v.out);
+    v.wet(0.25);
+  },
+  // Measured: a thin low note, cold, sinking a little, a breath of air over it (a chill at dusk, never a curse)
+  measured(v, t, p, pp) {
+    const f = mf(43) * pp;
+    tn(v, t, { w: 'triangle', f, fe: f * 0.94, sw: 1.6, a: 0.12, pk: 0.42, d: 1.6 });
+    tn(v, t + 0.05, { f: f * 4.01, fe: f * 3.8, sw: 1.4, a: 0.3, pk: 0.05, d: 1.3 });
+    nb(v, t, { k: 'p', f: 1400, fe: 700, q: 2, a: 0.4, pk: 0.08, d: 1 });
+    v.wet(0.6);
+  },
+  // the reed broken under her foot (or pulled, or taken from the Master Mason's hand): a dry snap, the cane's hollow tock,
+  // its splinters
+  reedSnap(v, t, p) {
+    nb(v, t, { k: 'w', ft: 'highpass', f: 2200 * p, q: 0.7, a: 0.0005, pk: 0.9, d: 0.025 });
+    tn(v, t, { w: 'triangle', f: 1450 * p, fe: 620 * p, sw: 0.035, a: 0.001, pk: 0.45, d: 0.06 });
+    tn(v, t + 0.004, { w: 'triangle', f: 380 * p, fe: 260 * p, sw: 0.05, a: 0.001, pk: 0.35, d: 0.09 });
+    const s = v.N('w', t + 0.01, t + 0.3), bp = v.F('bandpass', 3000 * p, 1.6), e = v.G(0);
+    spikes(e.gain, t + 0.01, 0.22, 14, 0.5, 0.006, 1.8);
+    s.connect(bp); bp.connect(e); e.connect(v.out);
+    v.wet(0.25);
+  },
+  // the River's Stones (and the wedge knocked from a cut block): stones rolling down a bank, knocking as they go, the
+  // gravel running after them
+  stoneRoll(v, t, p) {
+    const d = 1.8, s = v.N('b', t, t + d + 0.1), lp = v.F('lowpass', 220, 0.8), am = v.G(0.6), e = v.G(0);
+    lp.frequency.setValueAtTime(200, t); lp.frequency.exponentialRampToValueAtTime(700 * p, t + d * 0.5); lp.frequency.exponentialRampToValueAtTime(260, t + d);
+    e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(0.8, t + d * 0.3); e.gain.setTargetAtTime(0, t + d * 0.55, 0.3);
+    const lfo = v.O('sine', rand(7, 10), t, t + d + 0.1), lg = v.G(0.4);
+    lfo.connect(lg); lg.connect(am.gain); s.connect(lp); lp.connect(am); am.connect(e); e.connect(v.out);
+    for (let k = 0; k < 9; k++) {
+      const x = t + d * rand(0.05, 0.85);
+      tn(v, x, { w: 'triangle', f: rand(130, 300) * p, fe: 80, sw: 0.06, a: 0.001, pk: rand(0.15, 0.35), d: 0.1 });
+      if (chance(0.5)) nb(v, x, { k: 'w', f: rand(1400, 2600), q: 3, a: 0.001, pk: 0.18, d: 0.03 });
+    }
+    tn(v, t, { f: 56, fe: 40, sw: d, a: 0.3, pk: 0.3, d: d * 0.8 });
+    v.wet(0.4);
+  },
+  // the water drawing back down the beach toward the Deep Pool (the Stoicheio's pull): a long hiss sinking, the gravel
+  // rattling under it, a low suck
+  riverHiss(v, t, p) {
+    const d = 1.6, s = v.N('p', t, t + d + 0.1), bp = v.F('bandpass', 2600 * p, 0.8), e = v.G(0);
+    bp.frequency.setValueAtTime(2800 * p, t); bp.frequency.exponentialRampToValueAtTime(650 * p, t + d);
+    e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(0.7, t + 0.35); e.gain.setTargetAtTime(0, t + 0.8, 0.3);
+    s.connect(bp); bp.connect(e); e.connect(v.out);
+    const s2 = v.N('w', t + 0.2, t + d), hp = v.F('highpass', 3500, 0.7), e2 = v.G(0);
+    spikes(e2.gain, t + 0.2, d - 0.3, 50, 0.18, 0.01, 1.2);
+    s2.connect(hp); hp.connect(e2); e2.connect(v.out);
+    tn(v, t + 0.1, { f: 130 * p, fe: 60 * p, sw: 1.3, a: 0.3, pk: 0.22, d: 1.2 });
+    v.wet(0.45);
+  },
+  // the river called by her name at the water's edge: a held voice rising and opening (o to a), a low chorus under it on
+  // D and A, the water answering far down
+  nameCall(v, t, p, pp) {
+    const k = 12 * Math.log2(pp);
+    vox(v, t, { f: 220 * pp, d: 2.8, c: [[0, 0.89], [0.5, 1], [1.6, 1.12], [2.4, 1.19], [2.8, 1.12]], vow: 'o', to: 'a', mt: 1.4, vib: [5.2, 18], breath: 0.12, pk: 0.4, fg: 3, a: 0.25, hold: 0.75 });
+    INS.choir(v, t + 0.6, [50 + k, 57 + k], 2.2, { vel: 0.16, att: 0.9, rel: 1.8, vowel: 'o' });
+    tn(v, t + 0.4, { f: 73 * pp, fe: 55 * pp, sw: 2.4, a: 0.8, pk: 0.18, d: 2.4 });
+    v.wet(0.7);
+  },
+  // one of the Nine Waters cleared and called by its name: the water finding its way out (a gurgle, then a thread of it
+  // running) and two soft clear notes rising
+  springRun(v, t, p, pp) {
+    for (let k = 0; k < 7; k++) { const x = t + k * rand(0.06, 0.12), f = rand(420, 900) * p; tn(v, x, { f, fe: f * 2.1, sw: 0.05, a: 0.004, pk: rand(0.12, 0.2), d: 0.07, lp: 2400 }); }
+    const s = v.N('p', t + 0.4, t + 2.4), bp = v.F('bandpass', 1900 * p, 1.4), am = v.G(0.6), e = v.G(0);
+    e.gain.setValueAtTime(0, t + 0.4); e.gain.linearRampToValueAtTime(0.35, t + 0.8); e.gain.setTargetAtTime(0, t + 1.6, 0.35);
+    const lfo = v.O('sine', rand(16, 22), t + 0.4, t + 2.4), lg = v.G(0.4);
+    lfo.connect(lg); lg.connect(am.gain); s.connect(bp); bp.connect(am); am.connect(e); e.connect(v.out);
+    for (const [m, dt, a] of [[81, 0.5, 0.05], [86, 0.8, 0.04]]) { INS.bell(v, t + dt, m + 12 * Math.log2(pp), { vel: a, dec: 3 }); tn(v, t + dt, { f: mf(m) * pp, a: 0.002, pk: a * 0.8, d: 2.2 }); }
+    v.wet(0.5);
+  },
 };
 
 // name → [max calls, window seconds]; extras inside the window are dropped
@@ -2044,6 +2130,7 @@ const LIMITS = {
   weirWheel: [1, 1], raceStep: [1, 1.5], brookRoar: [1, 2], corniceCrack: [2, 0.3], slideRoar: [2, 1], snowThump: [3, 0.1], iceBlockSplit: [2, 0.15], iceWake: [2, 0.5],
   choughCall: [2, 0.4], cubCry: [1, 0.8], tremor: [1, 0.5], sluiceGate: [1, 1], winchChain: [1, 1], lakeOut: [1, 4], hearthCatch: [1, 0.8], callHorn: [1, 2], callAnswer: [2, 0.4],
   softBell: [2, 0.3], lanternNote: [1, 0.5], lanternWake: [1, 1],
+  shadowPin: [3, 0.12], reedPlant: [2, 0.3], measured: [2, 0.6], reedSnap: [3, 0.12], stoneRoll: [2, 0.8], riverHiss: [1, 1.2], nameCall: [1, 3], springRun: [1, 0.8],
 };
 const DEF_LIMIT = [5, 0.06];
 
@@ -2063,8 +2150,9 @@ const TRIM = {
   singerSong: 0.6, singerWail: 1.1, towerBreach: 0.85, towerDive: 0.85, brineSpit: 1.3, skotosRise: 0.8, skotosInhale: 1.2, skotosBreath: 0.8,
   skotosSlam: 0.8, skotosRoar: 0.85, skotosDrink: 1.5, handRise: 1.3, handLash: 1.2, towerBell: 1.1,
   weirWheel: 1.3, choughCall: 2.2, tremor: 0.8, snowThump: 0.8, winchChain: 1.8, hearthCatch: 1.2, callAnswer: 1.3, softBell: 1.2, lanternWake: 1.5,
+  shadowPin: 0.55, reedPlant: 1, measured: 0.63, reedSnap: 1.15, stoneRoll: 1, riverHiss: 1.25, nameCall: 0.7, springRun: 2,
 };
-const STING_TRIM = { rest: 1.4, victory: 0.8, death: 0.55, bossIntro: 0.5, quest: 1.3, memory: 0.9, lantern: 1.1, sealight: 1.2, naming: 0.95, relight: 0.9, memoryIce: 0.75 };
+const STING_TRIM = { rest: 1.4, victory: 0.8, death: 0.55, bossIntro: 0.5, quest: 1.3, memory: 0.9, lantern: 1.1, sealight: 1.2, naming: 0.95, relight: 0.9, memoryIce: 0.75, memory11: 0.85 };
 
 // ───────────────────────────── 5. stings ─────────────────────────────
 
@@ -2230,6 +2318,16 @@ const STINGS = {
     const x = restMotif(() => v, t, 0.62, { vel: 0.2, wet: 0 });
     v.wet(0.55);
     return x - t + 0.8;
+  },
+  // Act XI: a memory of the old masons read from a foundation stone, in moon-silver: a low chorus on D (the Bridge's own
+  // key), the open strings under it, and two clear notes falling like moonlight on the water (A to D)
+  memory11(v, t) {
+    INS.choir(v, t, [50, 57, 62, 65], 3.6, { vel: 0.22, att: 1.4, rel: 2.6, vowel: 'o' });
+    INS.strings(v, t, [38, 45, 50], 3.8, { vel: 0.18, att: 1.2, rel: 2.6, cut: 800 });
+    for (const [m, dt, dec] of [[81, 0.8, 5], [74, 1.8, 6]]) { INS.bell(v, t + dt, m, { vel: 0.08, dec }); tn(v, t + dt, { f: mf(m), a: 0.002, pk: 0.05, d: 3 }); }
+    nb(v, t, { k: 'w', ft: 'highpass', f: 6500, q: 0.7, a: 1.2, pk: 0.03, d: 2.4 });
+    v.wet(0.75);
+    return 4.4;
   },
 };
 
@@ -2659,6 +2757,159 @@ function tarnDef(green) {
 // Kallisto's hand drums on a sixteenth grid (velocities): the low stroke and the edge
 const KD_LO = [1, 0, 0, 0.5, 0, 0, 0.8, 0, 0.9, 0, 0, 0.5, 0, 0, 0.7, 0];
 const KD_HI = [0, 0, 0.5, 0, 1, 0, 0, 0.5, 0, 0, 0.6, 0, 1, 0.4, 0, 0.6];
+
+// ── Act XI: the Bridge (contract §3-4, §9-10, §12) ──
+// a reed: the Reedbeds' cane pipe (the plain's «μαντούρα»), or with o.zurna the masons' shawm. One breath for the whole
+// phrase as the flute's, but a square's hollow odd partials through a low-pass that follows the note, a nasal hump, the
+// breath in it, and a little glide up into the phrase; the shawm brighter, driven, its vibrato quicker.
+// seq: [[midi, start, dur], ...] absolute times
+function reed11(v, seq, o = {}) {
+  if (!seq.length) return;
+  const z = !!o.zurna, vel = (o.vel ?? 0.1) * 2, t = seq[0][1], last = seq[seq.length - 1], end = last[1] + last[2] + 0.6, f0 = mf(seq[0][0]), lpk = z ? 9 : 4.5;
+  const a = v.O(z ? 'sawtooth' : 'square', f0, t, end), b = v.O(z ? 'square' : 'sawtooth', f0 * 1.003, t, end);
+  const lfo = v.O('sine', z ? rand(6, 6.8) : rand(4.6, 5.4), t, end), lg = v.G(0);
+  lfo.connect(lg); lg.connect(a.detune); lg.connect(b.detune);
+  const ag = v.G(0.6), bg = v.G(z ? 0.4 : 0.18), lp = v.F('lowpass', f0 * lpk, 0.8), bp = v.F('bandpass', z ? 1700 : 1250, z ? 1.2 : 1.8), dg = v.G(z ? 0.5 : 0.7), ng = v.G(z ? 0.9 : 0.5), sum = v.G(1), e = v.G(0);
+  a.connect(ag); b.connect(bg); ag.connect(lp); bg.connect(lp); lp.connect(dg); dg.connect(sum); lp.connect(bp); bp.connect(ng); ng.connect(sum);
+  const nz = v.N('p', t, end), nbp = v.F('bandpass', f0 * 2, 2), nzg = v.G(z ? 0.04 : 0.09);
+  nz.connect(nbp); nbp.connect(nzg); nzg.connect(sum);
+  if (z) { const w = v.W(2.2), pre = v.G(0.6); sum.connect(w); w.connect(pre); pre.connect(e); } else sum.connect(e);
+  e.gain.setValueAtTime(0, t);
+  a.frequency.setValueAtTime(f0 * 0.96, t); a.frequency.setTargetAtTime(f0, t, 0.04);
+  b.frequency.setValueAtTime(f0 * 0.963, t); b.frequency.setTargetAtTime(f0 * 1.003, t, 0.04);
+  let pe = -1;
+  for (let i = 0; i < seq.length; i++) {
+    const [m, s, d] = seq[i], f = mf(m), leg = s - pe < 0.06;
+    if (i) {
+      if (leg) { a.frequency.setTargetAtTime(f, s - 0.012, 0.018); b.frequency.setTargetAtTime(f * 1.003, s - 0.012, 0.018); }
+      else { a.frequency.setValueAtTime(f, s); b.frequency.setValueAtTime(f * 1.003, s); }
+    }
+    lp.frequency.setValueAtTime(f * lpk, s); nbp.frequency.setValueAtTime(f * 2, s);
+    e.gain.setTargetAtTime(vel, s, leg ? 0.025 : z ? 0.02 : 0.04);
+    lg.gain.setValueAtTime(0, s); lg.gain.linearRampToValueAtTime(d > 0.5 ? (z ? 14 : 18) : 4, s + Math.min(d, 0.6));
+    const next = seq[i + 1], ne = s + d;
+    if (next && next[1] - ne < 0.06) e.gain.setTargetAtTime(vel * 0.8, ne - 0.04, 0.02);
+    else e.gain.setTargetAtTime(0, ne - 0.02, 0.07);
+    pe = ne;
+  }
+  e.connect(o.to || v.out);
+  if (o.wet) v.wet(o.wet);
+}
+// the lyra on the Bridge: a bowed string through its body's three hollows, the bow's rasp, a finger's vibrato growing
+// into the long notes and a slide between the bound ones; with o.drone its open string sounding under the whole phrase
+function lyra11(v, seq, o = {}) {
+  if (!seq.length) return;
+  const vel = (o.vel ?? 0.1) * 2, t = seq[0][1], last = seq[seq.length - 1], end = last[1] + last[2] + 0.6, f0 = mf(seq[0][0]);
+  const a = v.O('sawtooth', f0, t, end), b = v.O('sawtooth', f0 * 1.004, t, end);
+  const lfo = v.O('sine', rand(5.4, 6.2), t, end), lg = v.G(0);
+  lfo.connect(lg); lg.connect(a.detune); lg.connect(b.detune);
+  const sum = v.G(1), lp = v.F('lowpass', 3400, 0.7), e = v.G(0);
+  a.connect(sum); b.connect(sum);
+  for (const [f, q, g] of [[290, 1.4, 0.9], [980, 1.8, 0.6], [2500, 2.2, 0.35]]) { const bp = v.F('bandpass', f, q), gg = v.G(g); sum.connect(bp); bp.connect(gg); gg.connect(lp); }
+  const dg = v.G(0.22); sum.connect(dg); dg.connect(lp);
+  const nz = v.N('w', t, end), nbp = v.F('bandpass', 2600, 1.2), ng = v.G(0.05);
+  nz.connect(nbp); nbp.connect(ng); ng.connect(lp);
+  if (o.drone != null) { const dr = v.O('sawtooth', mf(o.drone), t, end), drg = v.G(0.35); dr.connect(drg); drg.connect(sum); }
+  e.gain.setValueAtTime(0, t);
+  let pe = -1;
+  for (let i = 0; i < seq.length; i++) {
+    const [m, s, d] = seq[i], f = mf(m), leg = s - pe < 0.06;
+    if (leg) { a.frequency.setTargetAtTime(f, s - 0.03, 0.045); b.frequency.setTargetAtTime(f * 1.004, s - 0.03, 0.045); }
+    else { a.frequency.setValueAtTime(f, s); b.frequency.setValueAtTime(f * 1.004, s); }
+    e.gain.setTargetAtTime(vel, s, leg ? 0.05 : 0.08);
+    lg.gain.setValueAtTime(0, s); lg.gain.linearRampToValueAtTime(d > 0.6 ? 24 : 6, s + Math.min(d, 0.8));
+    const next = seq[i + 1], ne = s + d;
+    if (next && next[1] - ne < 0.06) e.gain.setTargetAtTime(vel * 0.75, ne - 0.06, 0.03);
+    else e.gain.setTargetAtTime(0, ne - 0.02, 0.12);
+    pe = ne;
+  }
+  lp.connect(e); e.connect(o.to || v.out);
+  if (o.wet) v.wet(o.wet);
+}
+// a phrase ([[midi|null, beats], ...]) played on one of the act's lines (reed11, lyra11); returns where it ends
+function line11(th, t, mel, spb, play, o) {
+  const seq = [];
+  let x = t;
+  for (const [m, b] of mel) { const d = b * spb; if (m != null) seq.push([m + (o.tr || 0), x, d - 0.03]); x += d; }
+  if (seq.length) play(nv(th), seq, o);
+  return x;
+}
+// the Reedbeds' pipe, free (no beat under it): three to seven notes walking by step over the chord and coming down to rest
+// on E, B or G; going down to E it takes the plain's Ousak turn (F for F♯); a quick turn from above before a long note.
+// Returns the time it ends
+function pipeLine11(th, t, ch, scale) {
+  const pool = scaleTones(scale, 62, 81), seq = [], n = 3 + ((Math.random() * 5) | 0), st0 = pool.filter((m) => m >= 66 && m <= 76 && ch.set.has(m % 12));
+  let j = pool.indexOf(st0.length ? pick(st0) : 71), x = t;
+  for (let k = 0; k < n; k++) {
+    if (k === n - 1) { let b = j, bd = 99; pool.forEach((m, q) => { if ((m % 12 === 4 || m % 12 === 7 || m % 12 === 11) && Math.abs(q - j) < bd) { bd = Math.abs(q - j); b = q; } }); j = b; }
+    else if (k) j = clamp(j + pick(k > n / 2 ? [-1, -1, -2, 1, 0] : [1, 1, 2, -1, -1]), 0, pool.length - 1);
+    const d = k === n - 1 ? rand(1.8, 2.8) : pick([0.4, 0.55, 0.7, 0.9, 1.2]) * (k ? 1 : 1.3);
+    seq.push([pool[j], x, d - 0.03]); x += d;
+  }
+  for (let k = 0; k + 1 < seq.length; k++) if (seq[k][0] % 12 === 6 && seq[k + 1][0] === seq[k][0] - 2) seq[k][0] -= 1;
+  const out = [];
+  for (const [m, s, d] of seq) { if (d > 0.85 && chance(0.45)) out.push([pool.find((q) => q > m) ?? m + 2, s, 0.07], [m, s + 0.08, d - 0.08]); else out.push([m, s, d]); }
+  reed11(nv(th), out, { vel: 0.1, wet: 0.55 });
+  return x;
+}
+// the reed drone under the pipe: a cane's long note on E and its fifth, hollow squares beating slowly in a dark filter
+function reedDrone11(v, t, m, dur, vel) {
+  const e = v.G(0), lp = v.F('lowpass', 520, 0.7), end = asr(e.gain, t, 2.2, vel, t + dur, 2.5) + 0.05;
+  for (const [mm, g, det] of [[m, 1, 0], [m, 0.7, 7], [m + 7, 0.45, -4]]) { const os = v.O('square', mf(mm), t, end), gg = v.G(g); os.detune.value = det; os.connect(gg); gg.connect(lp); }
+  const lfo = v.O('sine', rand(0.08, 0.14), t, end), lgn = v.G(140);
+  lfo.connect(lgn); lgn.connect(lp.frequency); lp.connect(e); e.connect(v.out);
+  v.wet(0.35);
+}
+// the water lapping at the bank: a small wave in and out, and its lip clucking on the stones as it draws back
+function lap11(v, t, d, vel) {
+  const s = v.N('p', t, t + d + 0.1), lp = v.F('lowpass', 300, 0.7), e = v.G(0);
+  lp.frequency.setValueAtTime(260, t); lp.frequency.exponentialRampToValueAtTime(rand(700, 1100), t + d * 0.35); lp.frequency.exponentialRampToValueAtTime(240, t + d);
+  e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(vel, t + d * 0.35); e.gain.linearRampToValueAtTime(0, t + d);
+  s.connect(lp); lp.connect(e); e.connect(v.out);
+  for (let k = 0; k < 3; k++) { const x = t + d * rand(0.4, 0.9), f = rand(300, 600); tn(v, x, { f, fe: f * 1.8, sw: 0.04, a: 0.004, pk: vel * rand(0.4, 0.8), d: 0.06, lp: 1800 }); }
+  v.wet(0.4);
+}
+// the evening on the bank: a cricket's two to four chirps; a frog's croak, two or three
+function cricket11(v, t, vel) {
+  const f = rand(4300, 4900), n = 2 + ((Math.random() * 3) | 0);
+  for (let k = 0; k < n; k++) { const x = t + k * rand(0.28, 0.34); for (let j = 0; j < 4; j++) tn(v, x + j * 0.022, { f: f * rand(0.995, 1.005), a: 0.002, pk: vel, d: 0.012 }); }
+  v.wet(0.6);
+}
+function frog11(v, t, vel) {
+  const n = 2 + ((Math.random() * 2) | 0), f = rand(130, 170);
+  for (let k = 0; k < n; k++) vox(v, t + k * rand(0.2, 0.26), { f, d: 0.15, c: [[0, 1], [0.15, 0.88]], vow: 'o', growl: [rand(38, 48), 0.85], pk: vel, fg: 2.5, a: 0.01, hold: 0.4, n: 1 });
+  v.wet(0.5);
+}
+// the river at night (the flood under the Bridge; the Stoicheio's breath under the pool): a long swell of low water,
+// its filter opening to `top` and closing
+function river11(v, t, d, vel, top) {
+  const s = v.N('b', t, t + d + 0.1), lp = v.F('lowpass', 220, 0.7), e = v.G(0);
+  lp.frequency.setValueAtTime(rand(190, 240), t); lp.frequency.linearRampToValueAtTime(top * rand(0.8, 1.1), t + d * rand(0.4, 0.55)); lp.frequency.linearRampToValueAtTime(rand(190, 240), t + d);
+  e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(vel, t + d * 0.45); e.gain.linearRampToValueAtTime(0, t + d);
+  s.connect(lp); lp.connect(e); e.connect(v.out);
+  v.wet(0.3);
+}
+// a slow low drum like water against stone: a hand's soft stroke, the thump of the water, its slosh after (deep: the
+// Stoicheio's, lower and longer)
+function waterDrum11(v, t, vel, deep) {
+  const f = jit(deep ? 52 : 64, 0.03);
+  tn(v, t, { f, fe: f * 0.62, sw: 0.4, a: 0.012, pk: vel, d: deep ? 1.6 : 1.1 });
+  nb(v, t, { k: 'b', ft: 'lowpass', f: 380, fe: 150, q: 0.8, a: 0.02, pk: vel * 0.6, d: 0.5 });
+  nb(v, t + 0.03, { k: 'p', f: 900, fe: 420, q: 0.9, a: 0.05, pk: vel * 0.22, d: 0.6 });
+  v.wet(0.35);
+}
+// the mason's hammer on the chisel in the stone: the iron's click, the knock, the chisel ringing, the weight going in
+function hammer11(v, t, vel) {
+  metal(v, t, jit(2350, 0.02), [1, 1.53, 2.31, 3.02], 0.18, vel * 0.14);
+  tn(v, t, { w: 'triangle', f: jit(820, 0.04), fe: 420, sw: 0.03, a: 0.001, pk: vel * 0.32, d: 0.08 });
+  nb(v, t, { k: 'w', ft: 'highpass', f: 2600, q: 0.7, a: 0.0005, pk: vel * 0.18, d: 0.02 });
+  tn(v, t, { f: 120, fe: 70, sw: 0.1, a: 0.003, pk: vel * 0.5, d: 0.3 });
+  nb(v, t + 0.01, { k: 'p', f: 1300, q: 1.4, a: 0.002, pk: vel * 0.2, d: 0.1 });
+  v.wet(0.3);
+}
+// the masons' work song, its call (7/8 as 2 + 2 + 3, [midi, eighths]): E F E D | C♯ D B♭ A, and higher in his last phase
+const CALL11 = [[76, 2], [77, 1], [76, 1], [74, 3], [73, 2], [74, 2], [70, 1], [69, 2]];
+const CALL11B = [[81, 2], [82, 1], [81, 1], [79, 3], [77, 2], [76, 2], [74, 1], [73, 2]];
 
 const THEMES = {
   title: {
@@ -3685,6 +3936,111 @@ const THEMES = {
       if (seq[i] != null) INS.pluck(nv(th), t + rand(0, 0.01), tn[seq[i] % tn.length], { vel: 0.1, dec: 0.6, bright: 4, saw: 0.4, wet: 0.3 });
       if (ph >= 1 && (i === 2 || i === 6)) handDrum(nv(th), t, 0.2, true);
       if (ph >= 2 && i % 2 === 1) INS.taiko(nv(th), t, 0.2, { f: 68, dec: 0.5 });
+    },
+  },
+
+  // ---------- Act XI ----------
+  // the Reedbeds: 63 bpm with no beat, E Aeolian (the pipe's Ousak on the way down: F for F♯). Dusk on the river's bank:
+  // a cane pipe playing free phrases over a reed drone on E, a soft pluck when the chord turns, the water lapping at the
+  // bank, a cricket, now and then a frog. In a fight a frame drum at a slow walk and a low string on E.
+  reeds: {
+    bpm: 63, beats: 4, sub: 2, bpc: 2, gain: 2.2, order: [0], scale: [4, 6, 7, 9, 11, 0, 2],
+    progs: [['Em', 'D', 'Em', 'Em'], ['Em', 'Am', 'D', 'Em'], ['C', 'D', 'Em', 'Em'], ['Em', 'G', 'D', 'Em']],
+    bar(S) {
+      const { th, t, bd, ch } = S, st = th.st;
+      if (S.bar % 4 === 0) reedDrone11(nv(th), t, 40, bd * 4 + 1.5, 0.03);
+      if (S.nc) { const r = bassNote(ch, 40); INS.pluck(nv(th), t, r, { vel: 0.15, dec: 3, bright: 2.5, saw: 0.15, wet: 0.5 }); INS.pluck(nv(th), t + 0.12, r + 7, { vel: 0.085, dec: 2.6, bright: 3, saw: 0.15, wet: 0.5 }); }
+      if (t >= (st.pipe ??= t + rand(0.5, 2))) st.pipe = pipeLine11(th, t + rand(0, bd * 0.5), ch, S.d.scale) + rand(2.5, 6);
+      if (t >= (st.lap ??= t)) { const d = rand(2.6, 4.2); lap11(nv(th), t + rand(0, 0.6), d, rand(0.12, 0.2)); st.lap = t + d * rand(0.7, 1.1); }
+      if (chance(0.3)) cricket11(nv(th), t + rand(0, bd), rand(0.035, 0.055));
+      if (chance(0.12)) frog11(nv(th), t + rand(0, bd), rand(0.1, 0.14));
+    },
+    step(S) {
+      const { th, i, lvl, t } = S;
+      if (lvl > 0.3) { if (i === 0) handDrum(nv(th), t, 0.28 * lvl); else if (i === 5) handDrum(nv(th), t, 0.2 * lvl); else if (i === 3 || i === 7) handDrum(nv(th), t, 0.13 * lvl, true); }
+      if (lvl > 0.5 && i % 4 === 0) INS.ost(nv(th), t, 40, S.sd * 3.2, 0.055 * lvl, { br: 5 });
+    },
+  },
+  // the Bridge: 54 bpm, D Kurdi (D Phrygian). Night over the flood: a bowed lyra's phrase with its open string under it,
+  // every other chord; a slow low drum like the water knocking at the piers; the flood's murmur; a warm strum when the
+  // chord turns (the masons' lamps on the bank); a cold high note now and then (the moon). In a fight the drum comes
+  // closer and a low string pulses on the root.
+  bridge: {
+    bpm: 54, beats: 4, sub: 2, bpc: 2, gain: 1.8, order: [0], scale: [2, 3, 5, 7, 9, 10, 0],
+    progs: [['Dm', 'Eb', 'Dm', 'Cm'], ['Dm', 'Gm', 'Eb', 'Dm'], ['Bb', 'Cm', 'Eb', 'Dm'], ['Dm', 'F', 'Eb', 'Dm']],
+    bar(S) {
+      const { th, t, ch, sd } = S, st = th.st;
+      if (t >= (st.flood ??= t)) { const d = rand(8, 11); river11(nv(th), t, d, 0.18, 520); st.flood = t + d * 0.55; }
+      if (S.nc) {
+        st.pv = voicing(ch, 50, 67, st.pv, 4);
+        st.pv.forEach((m, k) => INS.pluck(nv(th), t + k * 0.06, m, { vel: 0.095, dec: 3.2, bright: 2.5, saw: 0.2, wet: 0.5 }));
+        if (th.ci % 2 === 0) line11(th, t + sd, genMelody([ch, ch], 4, S.d.scale, 57, 77, 67, 0.2), sd * 2, lyra11, { vel: 0.06, wet: 0.5, drone: 50 });
+      }
+    },
+    step(S) {
+      const { th, i, lvl, t } = S;
+      if (i === 0) waterDrum11(nv(th), t + rand(0, 0.04), 0.4); else if (i === 5) waterDrum11(nv(th), t + rand(0, 0.06), 0.22); else if (i === 3 && chance(0.3)) waterDrum11(nv(th), t + rand(0, 0.05), 0.14);
+      if (chance(0.08)) glass(nv(th), t, pick(tones(S.ch, 79, 91)), rand(0.03, 0.05));
+      if (lvl > 0.3) { if (i === 2 || i === 6) waterDrum11(nv(th), t, 0.27 * lvl); if (i === 7) handDrum(nv(th), t, 0.3 * lvl, true); }
+      if (lvl > 0.5 && i % 2 === 0) INS.ost(nv(th), t, bassNote(S.ch, 38), S.sd * 1.7, 0.064 * lvl, { br: 5 });
+    },
+  },
+  // the Master Mason: 7/8 (2 + 2 + 3) at 232 eighths, A Hijaz (A Phrygian dominant). The masons' work song turned hard:
+  // the hammer on the chisel is the beat (one, three and five, the heave on five), a shawm calls the song and the masons'
+  // voices answer it; from his second phase a low drum under the hammer and its light taps between the blows; in his last
+  // the call a fifth higher, brass on the root, a string ostinato. While he stands stopped (MOOD.daze) the hammer is
+  // still. When he sits down on the keystone (MOOD.rest): one last blow, soft, then the rest motif alone.
+  mastoras: {
+    bpm: 232, beats: 7, sub: 1, gain: 1.4, int: 'always', order: [0], scale: [9, 10, 1, 2, 4, 5, 7],
+    progs: [['A', 'Bb', 'A', 'Gm'], ['A', 'Dm', 'Bb', 'A'], ['Dm', 'Gm', 'Bb', 'A'], ['A', 'Gm', 'Bb', 'A']],
+    bar(S) {
+      const { th, t, bd, ch, sd } = S, r = bassNote(ch, 45), ph = MOOD.phase;
+      if (MOOD.rest) return;
+      INS.pluck(nv(th), t, r - 12, { vel: 0.2, dec: 1.3, bright: 3, saw: 0.4 });
+      INS.pluck(nv(th), t + sd * 4, r - 5, { vel: 0.145, dec: 1, bright: 3, saw: 0.4 });
+      if (S.bar % 4 === 0) line11(th, t, ph >= 2 ? CALL11B : CALL11, sd, reed11, { zurna: true, vel: 0.165, wet: 0.35 });
+      if (S.bar % 4 === 2) {
+        const a = bassNote(ch, 45), vc = voicing(ch, 52, 64, null, 2);
+        INS.choir(nv(th), t, [a, a + 7, a + 12], sd * 3.6, { vel: 0.17, att: 0.06, rel: 0.4, vowel: 'o', wet: 0.4 });
+        INS.choir(nv(th), t + sd * 4, [a, ...vc], sd * 2.6, { vel: 0.19, att: 0.05, rel: 0.6, vowel: 'a', wet: 0.4 });
+      }
+      if (ph >= 2) INS.brass(nv(th), t + sd * 4, [r, r + 7], sd * 2.6, { vel: 0.2, att: 0.05, rel: 0.3, bright: 1300, wet: 0.35 });
+    },
+    step(S) {
+      const { th, i, t } = S, st = th.st, ph = MOOD.phase;
+      if (MOOD.rest) { if (!st.sat && i === 0) { st.sat = true; hammer11(nv(th), t, 0.3); restMotif(() => nv(th), t + S.sd * 4, S.sd * 5, { vel: 0.2 }); } return; }
+      st.sat = false;
+      if (!MOOD.daze && (i === 0 || i === 2 || i === 4)) hammer11(nv(th), t + rand(0, 0.006), i === 4 ? 0.55 : i === 0 ? 0.48 : 0.34);
+      if (ph >= 1 && (i === 0 || i === 4)) INS.taiko(nv(th), t, i ? 0.24 : 0.29, { f: 56, dec: 0.8 });
+      if (ph >= 1 && !MOOD.daze && (i === 1 || i === 3 || i === 6)) hammer11(nv(th), t, 0.14);
+      if (ph >= 2) INS.ost(nv(th), t, bassNote(S.ch, 45) + (i === 4 ? 7 : 0), S.sd * 0.9, 0.06, { br: 6 });
+    },
+  },
+  // the River's Stoicheio: 6/8 at 50 (two beats of three eighths), D minor with its seventh raised, a chord every two bars.
+  // Deep and slow: a water drum on the two beats, a low drone, and a long line rising a chord tone each bar on a dark horn
+  // until it is near the top, then breathing in again from the bottom; from its second phase the water figure running
+  // under it and a low choir on 'u'; in its last the line doubled an octave up by strings and the drum on every turn of the
+  // six. While it stops to the lamp's light (MOOD.daze) the drum is still. When it lies down in its bed (MOOD.rest): one
+  // drum, then the rest motif.
+  stoicheio: {
+    bpm: 50, beats: 2, sub: 3, bpc: 2, gain: 1.5, int: 'always', order: [0], scale: [2, 4, 5, 7, 9, 10, 1],
+    progs: [['Dm', 'A', 'Dm', 'Gm'], ['Dm', 'Bb', 'A', 'Dm'], ['Gm', 'A', 'Dm', 'Dm'], ['Dm', 'C#dim', 'A', 'Dm']],
+    bar(S) {
+      const { th, t, bd, ch } = S, st = th.st, ph = MOOD.phase;
+      if (MOOD.rest) return;
+      if (S.nc) INS.drone(nv(th), t, 26, S.cd + 1.2, { vel: 0.055, att: 1.2, rel: 1.8, cut: 300 });
+      const up = tones(ch, 36, 74).find((m) => m > (st.m ?? 0));
+      st.m = up == null || up > 64 ? bassNote(ch, 38) : up;
+      INS.brass(nv(th), t, [st.m], bd * 0.97, { vel: ph >= 2 ? 0.25 : 0.29, att: 0.45, rel: 0.7, bright: 650, wet: 0.5 });
+      if (ph >= 2) INS.strings(nv(th), t, [st.m + 12], bd, { vel: 0.1, att: 0.35, rel: 0.7, cut: 1400, wet: 0.5 });
+      if (ph >= 1 && S.nc) INS.choir(nv(th), t, voicing(ch, 50, 64, null, 3), S.cd, { vel: 0.037, att: 0.9, rel: 1.3, vowel: 'u', wet: 0.6 });
+    },
+    step(S) {
+      const { th, i, t } = S, st = th.st, ph = MOOD.phase;
+      if (MOOD.rest) { if (!st.sat && i === 0) { st.sat = true; waterDrum11(nv(th), t, 0.4, true); restMotif(() => nv(th), t + S.sd * 3, S.sd * 2.5, { vel: 0.2 }); } return; }
+      st.sat = false;
+      if (!MOOD.daze) { if (i === 0) waterDrum11(nv(th), t, 0.37, true); else if (i === 3) waterDrum11(nv(th), t, 0.22, true); else if (ph >= 2 && (i === 2 || i === 5)) waterDrum11(nv(th), t, 0.13, true); }
+      if (ph >= 1) water(S, 57, 76, 1, 0.1, { dec: 0.8, wet: 0.45 });
     },
   },
 

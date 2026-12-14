@@ -11,6 +11,7 @@ import { tickCold, coldNoRegen } from './cold.js';
 import { wadeAt } from './tide.js';
 import { foes } from './actors.js';
 import { N7stand, N7rt } from './names7.js';
+import { MEASURE11, WADE11, wade11 } from './world11.js';
 import { Trail, P } from '../gfx/fx.js';
 import { R } from '../gfx/gfx.js';
 import { emit } from '../ui/bus.js';
@@ -85,7 +86,9 @@ export function updatePlayer(dt) {
   if (st.root > 0 && Math.random() < 0.4) P({ x: pl.x + (Math.random() - 0.5) * 0.7, y: Math.random() * 0.8, z: pl.z + (Math.random() - 0.5) * 0.7, vy: 0.2, life: 0.5, size: 0.12, size1: 0.02, color: st.rootTint != null ? 0xd8f0ff : 0xffd080 });
 
   // movement
-  const m = moveMul(pl);
+  // (Act XI: Measured, her shadow held by a reed, at 75% until she steps on it; a ford's shallow water, L.wade, at 80%: world11.
+  // Measured runs down with the other buffs, above)
+  const m = moveMul(pl) * (pl.buffs.measured > 0 ? MEASURE11.move : 1) * (!airborne && wade11(pl.x, pl.z) ? WADE11 : 1);
   let mx = IN.mx, mz = IN.mz;
   if (G.panel) mx = mz = 0;
   // dragged by Karthax's tongs: no say in where she goes until it is over (a tide's wash-out follows its lane's cells:

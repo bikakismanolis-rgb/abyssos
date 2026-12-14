@@ -51,7 +51,10 @@ export const ICON = {
   hourglass: S('<path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9"/>'),
   mastery: S('<path d="M12 2.5l2.4 5.6 6 .6-4.6 4 1.4 6-5.2-3.2-5.2 3.2 1.4-6-4.6-4 6-.6z"/><circle cx="12" cy="11.6" r="2" stroke-width="1.2"/>'),
   variant: S('<path d="M6 4v6a6 6 0 0 0 6 6h6"/><path d="M6 4v16"/><path d="M15 13l3 3-3 3" stroke-width="1.5"/>'),
-  reset: S('<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/>')
+  reset: S('<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/>'),
+  // Act XI: a measuring reed planted in the ground, its notches (Measured); a fish-scale (the Stoicheio's Scale)
+  reed: S('<path d="M12 21V3.5"/><path d="M12 3.5c-1.6 1.2-2.2 2.6-2 4.2M12 6c1.4.6 2.2 1.6 2.4 3" stroke-width="1.3"/><path d="M10 11h4M10 14.5h4M10.5 18h3" stroke-width="1.3"/><path d="M5 21h14" stroke-width="1.3"/>'),
+  scale: S('<path d="M4 9c2.2-3.6 5-5 8-5s5.8 1.4 8 5c-1.2 6-4 9.6-8 11-4-1.4-6.8-5-8-11z"/><path d="M8 10.5c1.2-1.8 2.5-2.6 4-2.6s2.8.8 4 2.6M9.6 15c.8-1 1.5-1.4 2.4-1.4s1.6.4 2.4 1.4" stroke-width="1.2"/>')
 };
 // equipment slot glyphs
 export const SLOT_ICON = { weapon: 'sword', offhand: 'shield', helm: 'skull', chest: 'shield', gloves: 'hand', boots: 'roll', amulet: 'star', ring1: 'orb', ring2: 'orb' };

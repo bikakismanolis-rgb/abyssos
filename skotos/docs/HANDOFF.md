@@ -486,3 +486,49 @@ the Frozen Coast again, with its tide, bell, boats and bay. Kept: the plain fros
 and a phone waking in Whitecliff instead of in Act V. Changed: Act V is no longer drawn bare from the start on a 4 GB phone
 (`zoneLight`: only where a page really ended early), and the early-end records start afresh (`skotos.heavy3`).
 `scenario coast` passes. The full Coast is not yet confirmed on the owner's phone.
+
+## Act XI: where it stands (14 December)
+
+**Built, tested, not committed, not published.** The owner asked for the next level and chose «Το Γεφύρι» / "The Bridge"
+out of three ideas. Built in one session on the owner's laptop, on the branch `act11-bridge` from `act10-live` (047cca0,
+v40); all of it is in the working tree, uncommitted, the release's numbers included: `SAVE_FMT` 8 (data.js; a v40 page
+refuses a hero this build has taken up, as 'newer') and co-op `VER` 13 (coop.js; v40 pages do not list this version's
+games). The commit (one, «Skotos v41: Act XI «Το Γεφύρι» (save format 8, co-op protocol 13)», author and committer
+Manolis, nothing else in it) and the publishing wait for his word.
+
+**Act XI, «Το Γεφύρι»**: quests 72-79, spring at dusk. The river swollen by the water shared in Act X took the crossing;
+what the masons build by day falls by night, and the Master Mason has begun measuring passers-by's shadows with reeds to
+wall one into the foundation (the old law), his own first. Zones `reeds` (the Reedbeds, level 64, the low sun: every
+shadow drawn long to the east) down the River Road out of Whitecliff's west, and `bridge` (the Bridge, level 67, night,
+the moon rising) down the Bridge-foot. Bosses `mastoras` (the Master Mason: his guild ring at 66%, the masons' bread and
+salt at 33%, his own measured reed taken by hand) and `stoicheio` (the River's Stoicheio: two lamps, then the river called
+by her name, Καλλιρρόη). The Shadow (a step on a foe's shadow pins it; a Reed-man's Measure, broken by a step on its
+reed), the River's Stones, the three measuring posts, the three old piers and their memories, the Nine Waters (the act's
+blessing x1.25), two legendaries (the Master's Plumb-line, the Stoicheio's Scale), two echoes. Nobody dies.
+
+- **Where the code is**: layouts `src/world/gen11.js` (checked by `tools/check-act11.mjs`), props and drawn shadows
+  `src/world/build11.js`, `build.js` `ACT11`/`ground11`, `atmos.js` (`reeds`, `reedsFight`, `bridge`, `bridgeFight`), the
+  rules `src/game/world11.js` (the Shadow, the Measure, the Stones, the posts, piers, springs, the fights' touches, the
+  River Road, `act11Presence`, `snap11`/`guest11`), the foes and both bosses in `ai.js` (`measurer`, `weed11`, `MASTORAS`,
+  `STOICHEIO`), the kinds, packs, `HAZ11`, `BOSS11_DMG`, `BOONS[11]` and the legendaries in `data.js`, the story in
+  `story.js`'s last block, strings `src/i18n/text11.js`, music `audio.js` (`reeds`, `bridge`, `mastoras`, `stoicheio`).
+- **Docs**: `docs/act11-design.md`, `docs/act11-contract.md` (§16: where the build differs, and why),
+  `docs/act11-briefs/reports/` (the eight lanes, the join, `stages-A-E.md`: built, tested, reviewed, balanced).
+- **Tests**: `BASE=http://localhost:<port>/ GL=d3d11 node tools/act11.mjs reeds|bridge|road|shadow|measure|posts|waters|
+  stones|piers|mastoras|stoicheio|play11|echo11|wake <outdir>` (all 14 pass); `node tools/coop.mjs act11`;
+  `node tools/audio11.mjs <base>`; `node tools/check-act11.mjs 400`; `node tools/check-keys11.mjs`,
+  `node tools/check-scope.mjs` (plain node: keys and unresolved names after any edit). Balance: `tools/balance-act.mjs
+  --zone reeds|bridge` / `--boss mastoras|stoicheio`, `--plan act11` and `--plan act11b`.
+- **The graphics card (worth knowing for every test).** On this laptop headless Chromium can draw on the Intel GPU:
+  `--use-gl=angle --use-angle=d3d11 --enable-gpu --ignore-gpu-blocklist`, 17-34 frames a second against 0.8 with the
+  software renderer. Every browser tool reads `GL=d3d11` from the environment for it (act8-11, scenario, coop,
+  balance-act, audio11); the software renderer stays the default. Playwright resolves from `/opt/node22/...`, which is
+  `D:\opt\node22` here, so run the tools from drive D. A page loads in about a minute warm, three cold. Only one browser
+  at a time: the laptop has about half a gigabyte free with the owner's Chrome open (two failures of a long run were the
+  memory's, and passed alone).
+- **Ready to publish**: both builds made from this tree; the artifact under the strict CSP (desktop and touch phone, title,
+  Whitecliff, the Reedbeds, the Bridge): clean. Against v40: the page and 19 changed files to send, 19 stale to remove.
+- **Not done, not checked**: a real phone (the strict CSP was checked in a touch-phone context only); the bot with co-op
+  parties and on Ash and Skotos; the owner's play and his reading of the Greek. `act10 play10` fails at the Lady's
+  kerchief on the graphics card, on the live version too (an old test's timing, not this act). The older acts' bugs the
+  review met are listed at the end of `docs/act11-briefs/reports/stages-A-E.md`, left as they were.

@@ -1216,6 +1216,22 @@ function ground10(type) {
   return { A: meadow, B: gravel, P: lay4('trail', 'mud', 'leaves'), W: W || undefined, s: [2.6, 2.3, 2.6], r: [0.95, 0.9, 0.9], ns: 1.0, tint: own ? 0xcfcbbf : 0xb4b4a6, dual: [1, 0], ws: 5.2,
     hueA: own ? [2.2, 1.32, 0.82] : [1.6, 1.3, 0.52], hueB: [1.3, 1.1, 0.8], hueP: [2.6, 2.35, 1.9], sat: 0.86 };
 }
+// Act XI (docs/act11-contract.md §3-4): the game's first dusk and a moonlit night, on Act VII's code-made layers. 'reeds',
+// the Reedbeds: A the meadow as spring grass going gold, B the gravel as river mud and pebbles by the water, P the trail's
+// pale dust, W the crag (the quarry's pale limestone, warm in the low sun). 'bridge', the Bridge: A the gravel as wet river
+// stones, B the meadow as dark bank grass, P the trail, W the crag (the banks' rock, cold). No water slot: the flood is
+// build11's own, drawn. The Reedbeds read as daylight below (a low sun still lights the rock that frames the valley); the
+// Bridge as night (its rock darkens with height, as Act IX's). Hues: the look gate's
+export const ACT11 = new Set(['reeds', 'bridge']);
+function ground11(type) {
+  const co = { mobile: R.mobile };
+  const meadow = codeLayer('meadow', co) || lay4('leaves'), own = meadow === 'melt/meadow';
+  const gravel = codeLayer('gravel', co) || lay4('mud', 'leaves'), W = codeLayer('crag', co) || lay4('wall');
+  if (type === 'bridge') return { A: gravel, B: meadow, P: lay4('trail', 'mud', 'leaves'), W: W || undefined, s: [2.4, 2.8, 2.6], r: [0.82, 0.95, 0.9], ns: 1.1, tint: 0xa8acb0, dual: [1, 0], ws: 5.2,
+    hueA: [0.86, 0.9, 0.94], hueB: own ? [0.62, 0.86, 0.5] : [0.5, 0.72, 0.4], hueP: [1.5, 1.42, 1.3], hueW: [0.74, 0.76, 0.82] };
+  return { A: meadow, B: gravel, P: lay4('trail', 'mud', 'leaves'), W: W || undefined, s: [2.6, 2.3, 2.6], r: [0.95, 0.9, 0.9], ns: 1.0, tint: own ? 0xcfc6b8 : 0xb4aea0, dual: [1, 0], ws: 5.2,
+    hueA: own ? [1.24, 0.98, 0.6] : [1.12, 0.94, 0.44], hueB: [0.86, 0.76, 0.64], hueP: [2.1, 1.82, 1.5], hueW: [1.02, 0.92, 0.84], sat: 0.86 };
+}
 function ground9(type) {
   if (type === 'ridge') {
     const A = lay4('rime/snow', 'snow', 'leaves'), own = A === 'rime/snow', snowy = own || A === 'snow';
@@ -1372,9 +1388,10 @@ function buildGround(L, group) {
       tB[kk] = s / sw;
     }
   }
-  const day7 = ACT7.has(L.type) || ACT8.has(L.type) || ACT10.has(L.type), act10 = ACT10.has(L.type);
+  // (Act XI: the Reedbeds' dusk reads as daylight, the Bridge's night as night; both keep the code-made layers)
+  const act11 = ACT11.has(L.type), day7 = ACT7.has(L.type) || ACT8.has(L.type) || ACT10.has(L.type) || L.type === 'reeds', act10 = ACT10.has(L.type);
   // (a level that is not Act VII's: the code-made layers' GPU copies go, gfx/env.js)
-  if (!day7 && !ACT9.has(L.type)) freeCodeLayers();
+  if (!day7 && !ACT9.has(L.type) && !act11) freeCodeLayers();
   for (let i = 0; i < n; i++) {
     const vx = Math.round(pos.getX(i)), vz = Math.round(pos.getZ(i));
     let pv = 0, fl = 0, dd = 0, cnt = 0, rm = 0, hole = 0, cave = 0, ave = 0, dk = 0, sp = 0, iron = 0;
@@ -1477,7 +1494,9 @@ function buildGround(L, group) {
       }
       // (Act X: a dry stream bed in daylight is pale stones a little in shadow, not a pit; its banks take the B layer)
       if (hole) k *= act10 ? 0.84 : 0.42;
-      if (act10 && L.low) { let lw = 0; for (let dz = -2; dz <= 1; dz++) for (let dx = -2; dx <= 1; dx++) { const c = cellAt(vx + dx, vz + dz); if (c >= 0 && L.low[c]) lw++; } if (lw) wb = L.type === 'gully' ? Math.min(wb, 0.15) : Math.max(wb, clamp(lw / 16 * 3.2 + (nz - 0.5) * 0.9, 0, 1)); }
+      // (Act XI: under the flood the bed stays dark (the drawn water lies over it); by the water the Reedbeds take their mud
+      // and pebbles (B), the Bridge keeps its wet stones (A) on the banks, the bars and the fords)
+      if ((act10 || act11) && L.low) { let lw = 0; for (let dz = -2; dz <= 1; dz++) for (let dx = -2; dx <= 1; dx++) { const c = cellAt(vx + dx, vz + dz); if (c >= 0 && L.low[c]) lw++; } if (lw) wb = L.type === 'gully' || L.type === 'bridge' ? Math.min(wb, 0.15) : Math.max(wb, clamp(lw / 16 * 3.2 + (nz - 0.5) * 0.9, 0, 1)); }
     } else if (halls) {
       // dressed slabs in the halls, herringbone paving on the king's road, raw rock in the mines; lava sits in cut channels
       let walls = 0;
@@ -1551,7 +1570,7 @@ function buildGround(L, group) {
     for (let c = 0; c < w * h; c++) if (!(far && (L.ice[c] || L.sea?.[c] || pit(c) || sealedF(c)))) for (let k = 0; k < 6; k++) keep.push(ix[c * 6 + k]);
     geo.setIndex(keep);
   }
-  const cfg = GROUND[L.type] || (ACT7.has(L.type) ? ground7(L.type, L.mode) : ACT8.has(L.type) ? ground8(L.type) : ACT9.has(L.type) ? ground9(L.type) : ACT10.has(L.type) ? ground10(L.type) : act5 ? ground5(L.type) : act6 ? ground6(L.type) : act4 ? ground4(L.type) : GROUND.forest);
+  const cfg = GROUND[L.type] || (ACT7.has(L.type) ? ground7(L.type, L.mode) : ACT8.has(L.type) ? ground8(L.type) : ACT9.has(L.type) ? ground9(L.type) : ACT10.has(L.type) ? ground10(L.type) : act11 ? ground11(L.type) : act5 ? ground5(L.type) : act6 ? ground6(L.type) : act4 ? ground4(L.type) : GROUND.forest);
   if (act5) cfg.frozen = L.mode === 'frozen';
   // (Act V: the ice windows' centres, the corner each 2 x 2 window's cells share: the ground cuts the round hole, G_WIN)
   if (act5 && L.window) { const wins = []; for (let z = 0; z < h - 1; z++) for (let x = 0; x < w - 1; x++) if (L.window[z * w + x] && L.window[z * w + x + 1] && L.window[(z + 1) * w + x] && L.window[(z + 1) * w + x + 1] && !(x > 0 && L.window[z * w + x - 1]) && !(z > 0 && L.window[(z - 1) * w + x])) wins.push(x + 1, z + 1); cfg.wins = wins.slice(0, 16); }
@@ -3408,7 +3427,10 @@ export function buildLevel(L, quality) {
   // (FX.L5: an Act V or Act VI layout for fx.js's footprints, which lie only on its snow or its dry silt, and its stains'
   // beds under the water; the occluder's Act V form, a hole round her, for the keels and hulls too)
   const l5 = ACT5.has(L.type) || ACT6.has(L.type) ? L : null;
-  if (out.ground) out.ground.onBeforeRender = () => { WIND.uEdge.value.set(edge[0], edge[1]); LIGHTS.heart = heartAt; FX.L5 = l5; WIND.uOcc5.value = l5 ? 1 : 0; };
+  // (Act XI's Bridge takes the occluder's Act V form too: its piers, arches and deck stand over her, and the round hole lets
+  // what is behind her, the ramp she walks up to, stay whole)
+  const occ5 = !!l5 || L.type === 'bridge';
+  if (out.ground) out.ground.onBeforeRender = () => { WIND.uEdge.value.set(edge[0], edge[1]); LIGHTS.heart = heartAt; FX.L5 = l5; WIND.uOcc5.value = occ5 ? 1 : 0; };
   const inst = I.build(quality);
   B.build(quality);
   const cut = [];
