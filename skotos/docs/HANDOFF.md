@@ -489,12 +489,13 @@ and a phone waking in Whitecliff instead of in Act V. Changed: Act V is no longe
 
 ## Act XI: where it stands (14 December)
 
-**Built, tested, not committed, not published.** The owner asked for the next level and chose «Το Γεφύρι» / "The Bridge"
-out of three ideas. Built in one session on the owner's laptop, on the branch `act11-bridge` from `act10-live` (047cca0,
-v40); all of it is in the working tree, uncommitted, the release's numbers included: `SAVE_FMT` 8 (data.js; a v40 page
-refuses a hero this build has taken up, as 'newer') and co-op `VER` 13 (coop.js; v40 pages do not list this version's
-games). The commit (one, «Skotos v41: Act XI «Το Γεφύρι» (save format 8, co-op protocol 13)», author and committer
-Manolis, nothing else in it) and the publishing wait for his word.
+**Published as v41 on 14 December** on the owner's word («εντάξει, συνέχισε», to «commit and publish?»): the commit
+157b88e «Skotos v41: Act XI «Το Γεφύρι» (save format 8, co-op protocol 13)» on `act11-bridge` (from `act10-live`, 047cca0,
+v40), `main` fast-forwarded to it (the Pages deploy ran green; the live site's boot chunk carries the act), and the
+artifact «Σκότος» updated in place: version `1797265750-5469` (the page and 19 changed files sent, 19 stale removed, 145
+in all, capabilities kept; the server keeps its base style round the page, as before). Save format 8 (a v40 page refuses
+a hero this build has taken up, as 'newer'), co-op protocol 13 (v40 pages do not list this version's games). The owner
+chose «Το Γεφύρι» / "The Bridge" out of three ideas; built in one session on his laptop. Not yet played by him.
 
 **Act XI, «Το Γεφύρι»**: quests 72-79, spring at dusk. The river swollen by the water shared in Act X took the crossing;
 what the masons build by day falls by night, and the Master Mason has begun measuring passers-by's shadows with reeds to
@@ -526,8 +527,8 @@ blessing x1.25), two legendaries (the Master's Plumb-line, the Stoicheio's Scale
   `D:\opt\node22` here, so run the tools from drive D. A page loads in about a minute warm, three cold. Only one browser
   at a time: the laptop has about half a gigabyte free with the owner's Chrome open (two failures of a long run were the
   memory's, and passed alone).
-- **Ready to publish**: both builds made from this tree; the artifact under the strict CSP (desktop and touch phone, title,
-  Whitecliff, the Reedbeds, the Bridge): clean. Against v40: the page and 19 changed files to send, 19 stale to remove.
+- **Checked before publishing**: both builds from the release tree; the artifact under the strict CSP (desktop and touch
+  phone, title, Whitecliff, the Reedbeds, the Bridge): clean. The live pages themselves were not opened from the session.
 - **Not done, not checked**: a real phone (the strict CSP was checked in a touch-phone context only); the bot with co-op
   parties and on Ash and Skotos; the owner's play and his reading of the Greek. `act10 play10` fails at the Lady's
   kerchief on the graphics card, on the live version too (an old test's timing, not this act). The older acts' bugs the
