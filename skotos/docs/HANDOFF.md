@@ -534,11 +534,13 @@ blessing x1.25), two legendaries (the Master's Plumb-line, the Stoicheio's Scale
   kerchief on the graphics card, on the live version too (an old test's timing, not this act). The older acts' bugs the
   review met are listed at the end of `docs/act11-briefs/reports/stages-A-E.md`, left as they were.
 
-## The seven older-act fixes (14 December, after v41)
+## v42: the seven older-act fixes (15 December)
 
-Found in Act XI's review and kept out of it; done on the branch `older-acts-fixes` (from 85ed0bc), uncommitted until the
-owner's word. No save format or co-op protocol change (a v41 and a fixed page still play together; where they differ, the
-older page keeps the old behaviour on its own side).
+**Published as v42 on 15 December** on the owner's word («Ναι»): commit b5689b2 on `older-acts-fixes` (from 85ed0bc),
+`main` fast-forwarded to it (the Pages deploy green, the live boot chunk carries the fixes), and the artifact updated in
+place: version `1797319677-2016` (the page and 18 changed files sent, 18 stale removed, 145 in all, capabilities kept).
+Found in Act XI's review and kept out of it. No save format or co-op protocol change (a v41 and a v42 page still play
+together; where they differ, the older page keeps the old behaviour on its own side).
 
 - **Co-op, Act III**: a burrower that has burst out on the host (bit 2 clear) is up on a guest's page too, no longer
   `under`, its mound gone (coop.js puppetEntry, as ai.js `emerge`): before, a guest could never hit the Rootlings. New
