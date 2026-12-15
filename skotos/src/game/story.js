@@ -3602,6 +3602,7 @@ on('dance10', (D, z, n) => {
   if (n >= 3 && G.hero.quest === 66) setQuest(67);
 });
 on('dam10', (it, z, n) => {
+  if (n == null) return;
   emit('quest');
   if (!NOSTORY) later(3.4, () => narr7('d.dam.' + Math.min(3, n)));
   if (n >= 3 && G.hero.quest >= 68 && G.hero.quest < 70) setQuest(70);

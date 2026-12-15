@@ -36,8 +36,9 @@ const nightsBoon = (id) => !!G.hero?.flags?.gnAll && !!BOONS[8]?.some((b) => b.i
 // (Act IX's: every sieve of the Ridge hung, flags.sieves9All)
 const sievesBoon = (id) => !!G.hero?.flags?.sieves9All && !!BOONS[9]?.some((b) => b.id === id);
 // (Act XI's: the Nine Waters called by their names, flags.waters11, stats.js x1.25; docs/act11-contract.md §12)
+const bowlsBoon = (id) => !!G.hero?.flags?.bowls10 && !!BOONS[10]?.some((b) => b.id === id);
 const watersBoon = (id) => !!G.hero?.flags?.waters11 && !!BOONS[11]?.some((b) => b.id === id);
-const boonDesc = (id) => t('boon.' + id + (unboundBoon(id) || ((rememberedBoon(id) || lostBoon(id) || firesBoon(id) || nightsBoon(id) || sievesBoon(id) || watersBoon(id)) && has('boon.' + id + '.du')) ? '.du' : '.d'));
+const boonDesc = (id) => t('boon.' + id + (unboundBoon(id) || ((rememberedBoon(id) || lostBoon(id) || firesBoon(id) || nightsBoon(id) || sievesBoon(id) || bowlsBoon(id) || watersBoon(id)) && has('boon.' + id + '.du')) ? '.du' : '.d'));
 // a difficulty's colour as text: a dark one (Skotos's night blue) is lifted toward white so it reads on the panels
 function diffText(d) {
   const c = parseInt(d.color.slice(1), 16), r = c >> 16, g = (c >> 8) & 255, b = c & 255;

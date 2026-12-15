@@ -1016,7 +1016,7 @@ function guestTick(dt) {
 const WORLD = new Set(['flags', 'quest', 'diff', 'wps', 'act1', 'act2', 'act3', 'act4', 'act5', 'act6', 'act7', 'act8', 'act9', 'gateBest', 'seeds', 'act10', 'act11']);
 // (the flags that are the hero's own, not the story's: a later skill seen in the panel, the hint given once; read and
 // written in the guest's own record. Act XI's hints of the Shadow, the Measure, its reed and the River's Stones too)
-const OWN_FLAG = /^(seen_|tickHint$|(shadow|measure|snap|stones)Seen11$)/;
+const OWN_FLAG = /^(seen_|tickHint$|(shadow|measure|snap|stones)Seen11$|watersHint11$|(burn|mute|whirl|eye)Seen$|(gn|bowls)Hint$)/;
 function viewHero(real, W) {
   let wf = null, fv = null;
   const flags = () => {
@@ -1202,8 +1202,8 @@ function drinkTick(dt) {
 // (Act XI, §9: the Master Mason's own reed goes where he goes; on this page he is the host's puppet, not the zone's boss
 // world11 follows, so the reed is laid at the puppet's side here, where this guest's hand can reach it at his floor)
 function reed11Follow() {
-  const it = G.zone?.act11?.reed; if (!it) return;
-  for (const a of S.pup.values()) if (a.kind === 'mastoras' && !a.dead && !a.removed) { it.x = a.x; it.z = a.z; return; }
+  const it = G.zone?.act11?.reed ?? G.zone?.act10?.kerchief, boss = G.zone?.act11 ? 'mastoras' : 'kyra'; if (!it) return;
+  for (const a of S.pup.values()) if (a.kind === boss && !a.dead && !a.removed) { it.x = a.x; it.z = a.z; return; }
 }
 function worldState(w) {
   const z = G.zone, T = z?.tide;
@@ -1262,7 +1262,7 @@ function hurtOpts(oo) {
 // own claim, as a guest's is (bounded by the game's top): never a number past what a hero of that level meets
 const zoneTop = () => { const z = G.zone, H = S.peers.get(S.hostPeer), hl = clamp(H?.lk?.l | 0 || MAX_LEVEL, 1, MAX_LEVEL); return Math.min(MAX_ILVL, Math.max(z?.level | 0, hl + 2) + 3); };
 // each zone's boss (the story's, and its echo): the only boss a kill there is paid as (in a Shadow Gate, its guardian)
-const ZONE_BOSS = { forest: 'weaver', crypt: 'barrowLord', pass: 'stonewarden', halls: 'moltenKing', weep: 'silverhorn', heart: 'amaranthe', ashfield: 'ivar', forge: 'karthax', coast: 'tower', farlight: 'skotos' , drained: 'ketos', bottom: 'shade', thaw: 'kallisto', tarn: 'kelados', tinder: 'aithon', vigil: 'ragna', reeds: 'mastoras', bridge: 'stoicheio' };
+const ZONE_BOSS = { forest: 'weaver', crypt: 'barrowLord', pass: 'stonewarden', halls: 'moltenKing', weep: 'silverhorn', heart: 'amaranthe', ashfield: 'ivar', forge: 'karthax', coast: 'tower', farlight: 'skotos' , drained: 'ketos', bottom: 'shade', thaw: 'kallisto', tarn: 'kelados', tinder: 'aithon', vigil: 'ragna', ridge: 'mandra', hollow: 'chief', floors: 'kyra', gully: 'drakos', reeds: 'mastoras', bridge: 'stoicheio' };
 const GUARDS = new Set(['barrowLord', 'weaver', 'troll']);
 // a monster as the host's snapshots showed it (its kind, level and rank; where and when it was seen dead): what a kill of
 // it can be paid. One the host never showed, or never showed dead, is paid nothing
@@ -1449,6 +1449,8 @@ function puppetEntry(e) {
   if (a.def.ai === 'stoicheio') a.under = a.hidden;
   // (Act XI, bit 16: a Reed-man walking home into the water: drawn going, never a target here, actors.js foes)
   if (fl & 65536) a.under = true;
+  // (a burrower burst out on the host, bit 2 clear, is up here too: no longer under, its mound gone, as ai.js emerge)
+  else if (a.under && a.def.burst && !(fl & 2)) { a.under = false; if (a.mesh) { a.mesh.parent?.remove(a.mesh); a.mesh = null; } }
   // (Act VI: lit on the host; a Faded's look on this page, ai.js unseenTick in puppetsTick)
   if (a.def.unseen) a.hostLit = !!(fl & 32768);
   a.status.freeze = fl & 8 ? 0.2 : 0; a.status.stun = fl & 16 ? 0.2 : 0;
@@ -1633,7 +1635,7 @@ const GUEST_OK = new Set(['chest', 'shrine', 'stash', 'callFire']);
 const USE_U = new Set(['hearthStone', 'wreckLantern', 'shipBell', 'cairn', 'holeLamp', 'weir7', 'winch7', 'lever7', 'lookHearth', 'hearth8', 'bank8', 'flame8', 'kerchief10', 'stone10', 'dam10', 'bowl10', 'boast10', 'kerchiefK', 'great10', 'post11', 'pier11', 'spring11', 'ring11', 'bread11', 'reedK', 'lamp11', 'name11']);
 const USE10 = new Set(['kerchief10', 'stone10', 'dam10', 'bowl10', 'boast10', 'kerchiefK', 'great10']);
 // (Act XI, §13: done on the host by world11's own event, as Act X's; FOLLOW11 the one that goes with its boss)
-const USE11 = new Set(['post11', 'pier11', 'spring11', 'ring11', 'bread11', 'reedK', 'lamp11', 'name11']), FOLLOW11 = new Set(['reedK']);
+const USE11 = new Set(['post11', 'pier11', 'spring11', 'ring11', 'bread11', 'reedK', 'lamp11', 'name11']), FOLLOW11 = new Set(['reedK', 'kerchiefK']);
 // (Act VII's: the guest's touch done here by the thing's own use, which raises the story's event on the host)
 const USE7 = new Set(['weir7', 'winch7', 'lever7', 'lookHearth', 'hearth8']);
 NET.h.canUse = (it) => {

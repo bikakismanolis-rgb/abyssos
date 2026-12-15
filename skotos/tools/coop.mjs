@@ -1667,6 +1667,30 @@ const SC = {
   // Act VII, protocol 6 (docs/act7-contract.md, Co-op): the Race's level, a guest's weir and lookout touched through the
   // host, the clouds' clock, the host's chutes falling on the guest, a guest's loud skill asking for a kick, the hold's
   // rank on the guest's own record, the guest's Names in its look
+  async burst() {
+    // a burrower that bursts out of the ground on the host is up on a guest's page too (coop.js puppetEntry: no longer under,
+    // its mound gone, as ai.js emerge does on the host), so her blows can reach it: Act III's Rootlings in the Weeping Woods
+    const { host, guests: [g] } = await party('weep', 1, { lvl: 18, glvl: 18, hq: '&nopacks&nostory' });
+    await ev(host, () => { window.__immortal = true; }); await ev(g, () => { window.__immortal = true; });
+    await sleep(2500);
+    // a Rootling put under the ground on the host, a few metres from the guest's stand-in
+    const r = await ev(host, async () => {
+      const G = window.__G, N = await import('/src/net/state.js'), a = N.NET.remotes[0], z = G.zone; if (!a) return null;
+      const f = z.map.nearestFloor(a.x + 9, a.z, 5), m = window.__D.spawnMonster('rootling', f.x, f.z, { level: z.level }); G.actors.push(m);
+      return { id: m.id, under: !!m.under, x: +f.x.toFixed(1), z: +f.z.toFixed(1) };
+    });
+    ok(!!r && r.under, 'a Rootling under the ground on the host', r);
+    if (r) {
+      const seenUnder = await until(g, () => { const a = [...window.__NET.S.pup.values()].find((q) => q.kind === 'rootling' && !q.dead); return a && a.under ? true : null; }, null, 30000, 'rootling puppet under');
+      ok(!!seenUnder, 'on the guest\'s page it is under too, before it bursts');
+      // the guest walks up to it: on the host it bursts out at her stand-in
+      for (let k = 0; k < 4; k++) { await place(g, r.x - 1.5, r.z); await sleep(900); }
+      const burst = await until(host, (id) => { const m = window.__G.actors.find((q) => q.id === id); return m && !m.under ? true : null; }, r.id, 30000, 'rootling burst on host');
+      ok(!!burst, 'on the host it bursts out when she comes near');
+      const up = burst && await until(g, () => { const a = [...window.__NET.S.pup.values()].find((q) => q.kind === 'rootling' && !q.dead); return a && !a.under && !a.mesh ? true : null; }, null, 30000, 'rootling puppet up');
+      ok(!!up, 'on the guest\'s page it is up too, its mound gone: her blows can reach it', await ev(g, () => { const a = [...window.__NET.S.pup.values()].find((q) => q.kind === 'rootling'); return a ? { under: !!a.under, mesh: !!a.mesh, hidden: !!a.hidden } : null; }));
+    }
+  },
   async act10() {
     // Act X with a friend: a guest's hand on a wayside stone leaves the bowl of milk and honey on the host (bowl10_k), and
     // both pages show it; the host's dance is the guest's (o.c10: its turn, its stumble); a guest's hand on a dam's sluice

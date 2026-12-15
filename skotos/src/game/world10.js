@@ -461,6 +461,8 @@ export function echo10Set(z, k) {
 }
 export function echo10Clear(z, k) {
   if (!z?.act10) return;
+  // (the zone's own sky again: the echo's rise set the fight's, bossIntro, and an echo's end says no bossRest)
+  if (G.zone === z) setAtmosphere(k === 'kyra' ? ATMOS.floors : ATMOS.gully);
   if (k === 'kyra') { for (const it of z.act10.bowls) { it.used = true; it.ready = false; it.look?.setReady(false); it.look?.setGiven(true); } z.act10.kerchief.used = true; G.kerchiefBare = false; return; }
   for (const it of z.act10.boasts) { it.used = true; it.ready = false; it.look?.setUsed(true); }
   if (z.act10.great) { z.act10.great.used = true; z.lvl?.act10?.greatSluice?.setReady(false); } G.great10Bare = false;

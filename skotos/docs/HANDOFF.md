@@ -533,3 +533,28 @@ blessing x1.25), two legendaries (the Master's Plumb-line, the Stoicheio's Scale
   parties and on Ash and Skotos; the owner's play and his reading of the Greek. `act10 play10` fails at the Lady's
   kerchief on the graphics card, on the live version too (an old test's timing, not this act). The older acts' bugs the
   review met are listed at the end of `docs/act11-briefs/reports/stages-A-E.md`, left as they were.
+
+## The seven older-act fixes (14 December, after v41)
+
+Found in Act XI's review and kept out of it; done on the branch `older-acts-fixes` (from 85ed0bc), uncommitted until the
+owner's word. No save format or co-op protocol change (a v41 and a fixed page still play together; where they differ, the
+older page keeps the old behaviour on its own side).
+
+- **Co-op, Act III**: a burrower that has burst out on the host (bit 2 clear) is up on a guest's page too, no longer
+  `under`, its mound gone (coop.js puppetEntry, as ai.js `emerge`): before, a guest could never hit the Rootlings. New
+  test `tools/coop.mjs burst`.
+- **Act X, the dams**: story.js's `dam10` ignores the touch's own count-less call, so no raw «d.dam.NaN» toast.
+- **Act X, the blessing**: panels.js `bowlsBoon`, so its x1.25 line shows once the nine bowls are given.
+- **Co-op, Acts IX-X**: `ZONE_BOSS` has `ridge: 'mandra', hollow: 'chief', floors: 'kyra', gully: 'drakos'` (a guest is
+  paid them as bosses).
+- **Co-op, Act X**: the Lady's kerchief goes with her as the Master Mason's reed does (matched by kind on the host,
+  `FOLLOW11`; laid at her puppet on a guest's page, `reed11Follow`).
+- **Co-op, hints**: `OWN_FLAG` keeps the hints of Acts VIII-X (`burnSeen`, `gnHint`, `muteSeen`, `whirlSeen`, `bowlsHint`,
+  `eyeSeen`) and Act XI's `watersHint11` in the guest's own record.
+- **Act X, the echoes**: `echo10Clear` puts the zone's own sky back after an echo, as Acts IX and XI do.
+- **Checked**: coop burst, join, bosses, act10, act11; act10 dams, bowls, echo10, kyra, drakos; scenario panels, combat:
+  all pass (dams on its second run). Not checked in a browser: the kerchief's follow and the guest's own hints with two
+  real players, the blessing's line in the panel.
+- **Lesson**: a second dev server or build that shares `node_modules` (a worktree joined to it) rewrites vite's
+  `node_modules/.vite` cache, and a no-HMR page then hangs on «504 Outdated Optimize Dep»: stop the server, delete
+  `node_modules/.vite`, start it again.
