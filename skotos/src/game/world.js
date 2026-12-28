@@ -2680,6 +2680,8 @@ function vigilZone(z) {
   if (S.arena && !G.hero.flags.ragnaRest) z.bossSpot = { kind: 'ragna', ...(z.map.nearestFloor(S.arena.x, S.arena.z - 4.5, 3) || S.arena) };
 }
 // the House as the flags have it, on every entry: the fires, the doors (their cells shut on the map), the dark
+// a boss awake and still fighting as she comes in again: it keeps its life over her fall, and so what its fight had laid
+function fightOn8(z, kind) { const b = z.boss; return !!(b && b.kind === kind && b.awake && !b.dead && !b.removed); }
 function vigilEnter(z) {
   const F = G.hero.flags, P = z.lvl?.act8 || {}, S = z.L.spots;
   for (const it of z.act8.fires) vigilFire(z, it, !!F['bank' + it.k], true);
@@ -2688,6 +2690,9 @@ function vigilEnter(z) {
   for (const sh of P.shutters || []) sh.setOpen(rest, false);
   P.arenaDark?.setDark(rest ? 0 : 1);
   z.act8.shut = rest ? 8 : 0; z.act8.dark = 0; z.act8.flame.used = true;
+  // (she fell in Ragna's hall, or left it: the fight goes on where it was, so the shutters that were down are down, and at
+  // Ragna's floor the Flame is bare to the hand)
+  if (fightOn8(z, 'ragna')) { const n = z.boss.shut | 0; if (n) emit('ragnaShutter', n); z.act8.flame.used = !z.boss.floored; G.flame8Bare = !!z.boss.floored; }
   const c = S.camp; if (c) z.checkpoint = z.map.nearestFloor(c.x, c.z, 3);
   startFlues(z.L.flues);
   setAtmosphere(ATMOS.vigil);
@@ -2896,7 +2901,8 @@ function high9Look(z, it, st) {
   if (st) addLightPool(it.x, it.z, st === 2 ? 9 : 6, Infinity, 'high9', { lamp: true, color: 0xffb060, intensity: st === 2 ? 30 : 24 });
 }
 function ridgeEnter(z) {
-  const it = z.act9.high; z.act9.fight = false;
+  // (Mandrakoukos's fight goes on over her fall: the High Fire can be lit again: fightOn8)
+  const it = z.act9.high; z.act9.fight = fightOn8(z, 'mandra');
   if (it) { it.cool = 0; high9Look(z, it, G.hero.flags.mandraRest ? 2 : 0); }
   echoes9(z);
 }
@@ -2985,11 +2991,14 @@ function cover9(it, b) { it.covered = !!b; (it.h?.setCovered || it.h?.mesh?.user
 function hollowEnter(z) {
   const F = G.hero.flags, A = z.act9;
   for (const it of A.cracks) cover9(it, !!F['crack' + it.k]);
-  for (const it of A.pits) { cover9(it, !!F.chiefRest); it.used = true; }
-  if (A.great) { cover9(A.great, !!F.chiefRest); A.great.used = true; }
+  // (the Chief's fight goes on where it was when she fell or left: the pits as they were, open to the hand, and at his floor
+  // the great crack bare: fightOn8)
+  const on1 = fightOn8(z, 'chief');
+  if (!on1) for (const it of A.pits) { cover9(it, !!F.chiefRest); it.used = true; }
+  if (A.great) { cover9(A.great, !!F.chiefRest); A.great.used = !(on1 && z.boss.floored); G.great9Bare = !A.great.used; }
   if (A.cradle) A.cradle.used = !F.chiefRest || !!F.dark9;
   for (const s of A.small || []) small9(s, !!F.dark9);
-  A.fight = false; A.dark = -1; A.sleepT = 0; A.night = 0;
+  A.fight = on1; A.dark = -1; A.sleepT = 0; A.night = 0;
   echoes9(z);
   hollowAtmos(z, 0);
 }

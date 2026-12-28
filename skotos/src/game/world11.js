@@ -172,12 +172,13 @@ export function act11Enter(z) {
   // the shadows begin again: nothing pinned
   for (const a of z.actors) if (a.pin11 || a.pinT11 || a.pinAgain11) a.pin11 = a.pinT11 = a.pinAgain11 = 0;
   // (a boss still at its floor keeps its reed or its stone bare; else they wait for the fight)
-  const b = z.boss, floored = (k) => !!(b && b.kind === k && !b.dead && b.floored);
+  // (and one she fell to, or left, keeps its life: what it had made ready stays ready, what was given stays given)
+  const b = z.boss, floored = (k) => !!(b && b.kind === k && !b.dead && b.floored), fight = (k) => !!(b && b.kind === k && b.awake && !b.dead && !b.removed);
   if (z.id === 'reeds') {
     // (after the act: the river's name cut in the keystone, and the flood running slower in its bed, §12)
     P11.keystone?.userData?.setNamed?.(!!F.act11); P11.river?.setCalm?.(!!F.act11);
     for (const it of A.posts) postLook(z, it, !!F['post11_' + it.k]);
-    for (const it of [A.ring, A.bread]) if (it) { it.used = true; it.ready = false; it.look?.setReady?.(false); it.look?.setGiven?.(resting(F, 'mastoras')); }
+    if (!fight('mastoras')) for (const it of [A.ring, A.bread]) if (it) { it.used = true; it.ready = false; it.look?.setReady?.(false); it.look?.setGiven?.(resting(F, 'mastoras')); }
     if (A.reed) { A.reed.used = !floored('mastoras'); G.reedKBare = !A.reed.used; }
     G.name11Bare = false;
     const c = S.camp; if (c) z.checkpoint = z.map.nearestFloor(c.x, c.z, 3);
@@ -188,7 +189,7 @@ export function act11Enter(z) {
     for (const it of A.piers) pierLook(z, it, !!F['pier11_' + it.k]);
     P11.deck?.setWhole?.(!!F.act11);
     // (a lit lamp's pool of light: every entry lays it again, leaving a zone clears every light)
-    for (const it of A.lamps) { it.used = true; it.ready = false; it.look?.setReady?.(false); it.look?.setLit?.(done); it.src = done && it.look?.light ? addLight(it.look.light) : null; }
+    for (const it of A.lamps) { const lit = fight('stoicheio') ? !!it.src : done; if (!fight('stoicheio')) { it.used = true; it.ready = false; it.look?.setReady?.(false); } it.look?.setLit?.(lit); it.src = lit && it.look?.light ? addLight(it.look.light) : null; }
     if (A.name) { A.name.used = !floored('stoicheio'); A.name.look?.setReady?.(!A.name.used); A.name.look?.setCalled?.(done); G.name11Bare = !A.name.used; }
     G.reedKBare = false;
     A.calm = done; P11.pool?.setCalm?.(done);

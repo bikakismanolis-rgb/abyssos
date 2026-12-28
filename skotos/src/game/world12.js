@@ -136,26 +136,29 @@ export function act12Enter(z) {
   const F = G.hero.flags, S = z.L.spots, A = z.act12, fin = done12(F);
   if (fin && NET.mode !== 'guest') for (const m of z.actors) if (m.def?.mummer && !m.dead && !m.removed && !m.echo) { m.dead = true; m.hp = 0; m.remove(); }
   for (const a of A.anims) a.fn(1);
-  A.anims.length = 0; A.hush = null; A.sky = null; A.steps = null; A.met = false; A.was = { bear: resting(F, 'arkouda'), winter: resting(F, 'cheimonas') };
+  A.anims.length = 0; A.hush = null; A.sky = A.skyNow = null; A.steps = null; A.met = false; A.was = { bear: resting(F, 'arkouda'), winter: resting(F, 'cheimonas') };
   for (const a of z.actors) if (a.crackT12 || a.pinT12) a.crackT12 = a.ringT12 = a.ringAgain12 = 0;
   A.warm = []; if (S.fire) A.warm.push({ x: S.fire.x, z: S.fire.z, r: 5 });
-  const b = z.boss, floored = (k) => !!(b && b.kind === k && !b.dead && b.floored);
+  // (a fight she fell in, or left, goes on where it was: the boss keeps its life, so what it had made ready stays ready, a
+  // tree rung open stays open, and at its floor what ends it stays bare to the hand)
+  const b = z.boss, floored = (k) => !!(b && b.kind === k && !b.dead && b.floored), fight = (k) => !!(b && b.kind === k && b.awake && !b.dead && !b.removed);
   clearWake12(); setThaw(fin ? (z.id === 'almonds' ? 0.84 : 0.6) : 0, true);
   const c = S.camp; if (c) z.checkpoint = z.map.nearestFloor(c.x, c.z + 4, 3);
   if (z.id === 'almonds') {
     setAtmosphere(ATMOS[fin ? 'almondsDay' : 'almonds']); setAmbient(fin ? 'almondsDay' : 'almonds'); z.lvl?.act12?.setSpring?.(fin);
     for (const it of A.fields) fieldLook(z, it, !!F['field12_' + it.k]);
     for (const q of z.lvl?.act12?.trees || []) if (!q.ref?.field) q.setBloom(fin ? 1 : 0);
-    for (const it of [A.drum, A.mirror]) if (it) { it.used = true; it.ready = false; it.look?.setReady?.(false); }
+    if (!fight('arkouda')) for (const it of [A.drum, A.mirror]) if (it) { it.used = true; it.ready = false; it.look?.setReady?.(false); }
     if (A.mask) { A.mask.used = !floored('arkouda'); G.maskKBare = !A.mask.used; } G.branchKBare = false;
     for (const it of A.fields) if (it.done) z.checkpoint = wakeBy(z, it) || z.checkpoint;
   }
   if (z.id === 'winterfold') {
-    const rest = resting(F, 'cheimonas');
-    setAtmosphere(ATMOS[rest ? 'winterfoldDay' : 'winterfold']); setAmbient(rest ? 'winterfoldDay' : 'winterfold');
+    const rest = resting(F, 'cheimonas'), on1 = fight('cheimonas'), open = A.trees.filter((q) => q.open).length;
+    A.sky = on1 ? (open >= 2 ? 'winterfold2' : open ? 'winterfold1' : 'winterfoldFight') : rest ? 'winterfoldDay' : 'winterfold'; A.skyNow = ATMOS[A.sky];
+    setAtmosphere(A.skyNow); setAmbient(rest ? 'winterfoldDay' : 'winterfold');
     for (const it of A.heralds) heraldLook(it, !!F['wake12_' + it.k], false);
     for (const f of A.firs) { f.load = fin ? 0 : 1; f.t = 0; f.falling = false; z.lvl?.act12?.firs?.setLoad(f.i, f.load); }
-    for (const q of A.trees) { q.ready = false; q.n = rest ? BELLS12.yard : 0; q.open = rest; q.look?.setBloom(rest ? 1 : 0); if (rest) A.warm.push({ x: q.x, z: q.z, r: 4 }); }
+    for (const q of A.trees) { if (!on1) { q.ready = false; q.n = rest ? BELLS12.yard : 0; q.open = rest; } q.look?.setBloom(q.open ? 1 : q.n / BELLS12.yard); if (q.open) A.warm.push({ x: q.x, z: q.z, r: 4 }); }
     if (A.branch) { A.branch.used = !floored('cheimonas'); G.branchKBare = !A.branch.used; } G.maskKBare = false;
     z.lvl?.act12?.flock?.setAwake(rest);
     for (const it of A.heralds) if (it.used) z.checkpoint = wakeBy(z, it) || z.checkpoint;

@@ -122,13 +122,16 @@ export function act10Enter(z) {
   A.anims.length = 0;
   for (const r of A.rocks) hide(z, r.mesh);
   A.rocks.length = 0; A.eye.t = EYE10.first;
+  // (a fight she fell in, or left, goes on where it was: the boss keeps its life, so what it had made ready stays ready, and
+  // at its floor what ends it stays bare to the hand)
+  const b = z.boss, fight = (k) => !!(b && b.kind === k && b.awake && !b.dead && !b.removed);
   if (z.id === 'floors') {
     P10.bedWater?.setFlow(F.act10 ? 1 : 0); P10.poolWater?.setFull(!!F.act10);
     // a dance left half done begins again (its leader whole, its dancers in their ring); one stopped stays stopped
     for (const D of A.dances) { D.stumble = 0; D.it.used = true; if (D.leader && !D.leader.dead) { D.leader.hp = D.leader.hpMax; D.leader.stumble = 0; } if (F['dance' + D.k]) danceGone(z, D, true); }
     for (const it of A.stones) stoneLook(z, it);
-    for (const it of A.bowls) { it.used = true; it.ready = false; it.look?.setReady(false); it.look?.setGiven(!!F.kyraRest); }
-    A.kerchief.used = true;
+    if (!fight('kyra')) for (const it of A.bowls) { it.used = true; it.ready = false; it.look?.setReady(false); it.look?.setGiven(!!F.kyraRest); }
+    A.kerchief.used = !(fight('kyra') && b.floored); G.kerchiefBare = !A.kerchief.used; G.great10Bare = false;
     whirlsEnter(z);
     const c = S.camp; if (c) z.checkpoint = z.map.nearestFloor(c.x, c.z, 3);
     for (const D of A.dances) if (F['dance' + D.k]) z.checkpoint = z.map.nearestFloor(D.f.x + D.f.r + 1.5, D.f.z, 3) || z.checkpoint;
@@ -136,10 +139,10 @@ export function act10Enter(z) {
   if (z.id === 'gully') {
     const done = !!F.drakosRest;
     for (const it of A.dams) damLook(z, it, !!F['dam' + it.k]);
-    P10.greatDam?.open(done ? 1 : 0); P10.greatSluice?.setPulled(done); P10.greatSluice?.setReady(false); P10.spring?.setOpen(done);
+    P10.greatDam?.open(done ? 1 : 0); P10.greatSluice?.setPulled(done); P10.greatSluice?.setReady(fight('drakos') && !!b.floored); P10.spring?.setOpen(done);
     P10.runs?.find((r) => r.k === 3)?.setFlow(done ? 1 : 0);
-    for (const it of A.boasts) { it.used = true; it.ready = false; it.look?.setReady(false); if (done) it.look?.setUsed(true); }
-    if (A.great) A.great.used = true;
+    if (!fight('drakos')) for (const it of A.boasts) { it.used = true; it.ready = false; it.look?.setReady(false); if (done) it.look?.setUsed(true); }
+    if (A.great) A.great.used = !(fight('drakos') && b.floored); G.great10Bare = !!A.great && !A.great.used; G.kerchiefBare = false;
     const c = S.camp; if (c) z.checkpoint = z.map.nearestFloor(c.x, c.z, 3);
     for (const it of A.dams) if (F['dam' + it.k]) z.checkpoint = z.map.nearestFloor(it.x, it.z + 1.2, 3) || z.checkpoint;
   }

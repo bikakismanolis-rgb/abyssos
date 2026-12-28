@@ -24,6 +24,10 @@
 //              to him, the way up is open, his legendary falls
 //   winter     Old Winter: held back until the three sleepers are up; the yard's trees at 66% and 33%, three rings open one,
 //              each stops him; his moves; in his hush no bell rings; at his floor the branch (86b): given, he sees it
+//   fall       she falls in Old Winter's last phase and gets up: the fight is where she left it (a boss keeps its life, the
+//              game's rule): the tree she rang open is open, the second still ready; and fallen again at his floor, the branch is
+//              still hers to give; the same with the Bear's drum, mirror and mask (an outdir ending in W or B: one of the two)
+//   panels12   the act's places on the waypoint panel, its blessing's three cards, its two legendaries' words, at a phone's size
 //   play12     the whole act with its story on, from the hook to the act's panel, the blessing and Halda at home
 //   echo12     after the act: spring on the Terraces, no Bell-man in the packs, no drowsiness, no mask; the two echoes rise,
 //              fight, rest, and the fights' things are put back
@@ -391,6 +395,40 @@ const T = {
     await takeAt('cheimonas', 'branch', 'winterRest'); await gwait(1.5); await shot('winter-branch');
     const af = await ev(() => { const G = window.__G, a = G.actors.find((m) => m.kind === 'cheimonas'); return { rest: !!G.hero.flags.winterRest, there: !!a && !a.removed, twig: !!a?.avatar?.held?.twig12, look: !!a?.look12, sky: G.zone.act12.sky, leg: !!G.hero.flags.legFrom_cheimonas }; });
     beat('given: he does not fall, he holds it up and looks; the sun comes up', af.rest && af.there && af.twig && af.look && af.sky === 'winterfoldDay' && af.leg, af); await gwait(7); await shot('winter-sunrise');
+  },
+  async fall() {
+    await pg.setViewportSize({ width: 960, height: 540 });
+    const rung = (k) => (async () => { for (let i = 0; i < 9 && !(await ev((k) => window.__G.zone.act12.trees[k].open, k)); i++) await ev(async (k) => { const G = window.__G, t = G.zone.act12.trees[k], a = G.zone.boss; G.zone.act12.hush = null; if (a) { a.dazed = 1; a.move = null; } window.__at(t.x + 1.6, t.z - 0.6, 2); G.player.iframes = 3; await window.__dodge(); await window.__gwait(0.7); }, k); return ev((k) => window.__G.zone.act12.trees[k].open, k); })();
+    const stand = (at) => ev((at) => { window.__immortal = window.__tank = true; const A = window.__G.zone.L.spots.arena; window.__at(A.x, A.z + at, 3); }, at);
+    const one = async (zone, kind, q, flags, at) => {
+      await open('auto=' + zone + '&lvl=73&flags=' + flags + '&quest=' + q + '&q=0&nopacks&nostory'); await stand(at);
+      await until((k) => (window.__G.zone.boss?.kind === k && window.__G.zone.boss.awake ? true : null), kind, 40000); await ev(() => { const a = window.__G.zone.boss; a.hp = a.hpMax * 0.6; }); await gwait(1.5);
+      const used = kind === 'arkouda' ? await give('drum') : await rung(0);
+      await ev(() => { const a = window.__G.zone.boss; a.dazed = 0; a.hp = a.hpMax * 0.2; }); await gwait(1.5);
+      // (her keepers let go, one blow past her life; then up again where the zone puts her)
+      await ev(() => { const G = window.__G; window.__immortal = window.__tank = false; G.player.iframes = 0; G.player.hp = 1; window.__C.damage(G.zone.boss, G.player, 1e9, {}); });
+      const down = await until(() => (window.__G.player.dead ? true : null), null, 8000); await W(() => window.__G.panel === 'dead' && !!document.querySelector('[data-a="respawn"]'), null, 15000); await ev(() => document.querySelector('[data-a="respawn"]')?.click()); await W(() => window.__G.mode === 'play' && !window.__G.player.dead && !document.getElementById('fade')?.classList.contains('on'), null, 60000); await gwait(0.6);
+      const r = await ev(() => { const G = window.__G, z = G.zone, b = z.boss, A = z.act12; return { hp: +(b.hp / b.hpMax).toFixed(2), trees: A.trees.map((q) => [q.n, q.open, q.ready, +(q.look?.u ?? 0).toFixed(1)].join('/')).join(' '), drum: A.drum ? [A.drum.used, !!A.drum.ready].join('/') : null, mirror: A.mirror ? [A.mirror.used, !!A.mirror.ready].join('/') : null, sky: A.sky, there: Math.round(Math.hypot(G.player.x - z.L.spots.arena.x, G.player.z - z.L.spots.arena.z)) }; });
+      beat(kind + ': she falls and gets up outside; the fight is where she left it: what was used is used, what was ready is ready', used && down && r.hp < 0.3 && r.there > 14 && (kind === 'arkouda' ? r.drum === 'true/false' && r.mirror === 'false/true' : r.trees === '3/true/false/1 0/false/true/0' && r.sky === 'winterfold1'), { used, down, ...r });
+      await stand(at); const second = kind === 'arkouda' ? await give('mirror') : await rung(1), st = await ev((k) => window.__rec12.stop.filter((e) => e.ev === k).map((e) => e.k), kind === 'arkouda' ? 'arkoudaStop' : 'cheimonasTree');
+      beat(kind + ': and the second stops him as if she had never fallen', second && st.join() === '1,2', { second, st });
+      // (at his floor, and down again: what ends it is still bare to the hand)
+      await ev(() => { const a = window.__G.zone.boss; a.dazed = 0; a.hp = a.hpMax * 0.04; }); await until(() => (window.__G.zone.boss.floored ? true : null), null, 15000);
+      await ev(() => { const G = window.__G; window.__immortal = window.__tank = false; G.player.iframes = 0; G.player.hp = 1; window.__C.damage(G.zone.boss, G.player, 1e9, {}); }); await until(() => (window.__G.player.dead ? true : null), null, 8000); await W(() => window.__G.panel === 'dead' && !!document.querySelector('[data-a="respawn"]'), null, 15000); await ev(() => document.querySelector('[data-a="respawn"]')?.click()); await W(() => window.__G.mode === 'play' && !window.__G.player.dead && !document.getElementById('fade')?.classList.contains('on'), null, 60000); await gwait(0.6);
+      const key = kind === 'arkouda' ? 'mask' : 'branch', bare = await ev((key) => !window.__G.zone.act12[key].used, key); await stand(at); await takeAt(kind, key, kind === 'arkouda' ? 'bearRest' : 'winterRest', 40);
+      beat(kind + ': fallen at his floor, the ' + key + ' is still bare, and ends it', bare && (await ev((f) => !!window.__G.hero.flags[f], kind === 'arkouda' ? 'bearRest' : 'winterRest')), { bare });
+    };
+    if (out.endsWith('W')) await one('winterfold', 'cheimonas', 86, HR, -3); else if (out.endsWith('B')) await one('almonds', 'arkouda', 83, FD, -6); else { await one('winterfold', 'cheimonas', 86, HR, -3); await one('almonds', 'arkouda', 83, FD, -6); }
+  },
+  async panels12() {
+    await pg.setViewportSize({ width: 844, height: 390 });
+    await open('auto=almonds&lvl=70&flags=' + ALL + '&quest=87&q=0&nopacks'); await calm();
+    const wp = await ev(async () => { const G = window.__G, B = await import('/src/ui/bus.js'); for (const z of ['town', 'almonds', 'winterfold']) if (!G.hero.wps.includes(z)) G.hero.wps.push(z); B.emit('openPanel', 'waypoints'); await new Promise((r) => setTimeout(r, 700)); const el = document.querySelector('.panel, #panel') || document.body, t = el.innerText.toUpperCase(), I = window.__I; const up = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(), T = up(el.innerText); return { alm: T.includes(up(I.t('wp.almonds'))), win: T.includes(up(I.t('wp.winterfold'))), n: t.length }; }); await shot('panel-waypoints');
+    beat('the Terraces and Winterfold are on the waypoint panel', wp.alm && wp.win, wp);
+    await ev(() => document.querySelector('[data-a="close"]')?.click()); await pg.waitForTimeout(400);
+    const bn = await ev(async () => { const G = window.__G, B = await import('/src/ui/bus.js'); G.hero.boons = G.hero.boons || []; G.hero.boons[11] = null; B.emit('openPanel', 'boon', { act: 12 }); await new Promise((r) => setTimeout(r, 700)); return { cards: document.querySelectorAll('.pcard.boon').length, text: [...document.querySelectorAll('.pcard.boon')].map((c) => c.innerText.replace(/\s+/g, ' ').slice(0, 90)) }; }); await shot('panel-boon');
+    beat('the act\'s blessing: three cards, each with its words', bn.cards === 3 && bn.text.every((s) => s.length > 20 && !/boon\./.test(s)), bn);
+    const lg = await ev(() => ['bellBelt', 'winterCloak'].map((id) => [window.__I.t('leg.' + id), window.__I.t('leg.' + id + '.d')])); beat('the two legendaries have their names and words', lg.every(([a, b]) => a.length > 3 && b.length > 20 && !a.startsWith('leg.')), lg);
   },
   async play12() {
     // the whole act with its story on, from Whitecliff after Act XI to the act's panel, its blessing and Halda at home
