@@ -1,4 +1,5 @@
 // In-game HUD: bars, skill buttons, minimap, toasts, boss bar, dialog box.
+import { laterGoal } from './goals.js';
 import { G } from '../game/state.js';
 import { CLASSES, SKILLS, xpToNext, mxpToNext, MAX_LEVEL, DODGE, POTION, HAZ5 } from '../game/data.js';
 import { skillUnlocked } from '../game/stats.js';
@@ -397,6 +398,8 @@ export const drawBigMap = (cv) => drawMinimap(cv);
 function questGoal() {
   const z = G.zone, q = G.hero.quest, F = G.hero.flags, L = z.L;
   const g5 = goal5(z, q, F, L); if (g5 !== undefined) return g5;
+  // (from Act VI on: goals.js)
+  if (q >= 31) return laterGoal(z, q, F);
   if (z.id === 'town') { if (q >= 11 && q <= 14) return L.exits.find((e) => e.to === 'weep'); if (q >= 18 && q <= 21) return L.exits.find((e) => e.to === 'ashfield'); if (q === 0 || q === 4 || q >= 5) return L.spots.npcs.wayfarer; if (q >= 1 && q < 4) return L.exits[0]; }
   if (z.id === 'forest') { if (q <= 2 && !G.hero.flags.weaver) return L.boss; if (q >= 2 && q < 4) return L.barrowDoor; if (q >= 4) return L.exits.find((e) => e.to === 'town'); }
   if (z.id === 'crypt') { if (q < 4) return L.boss; }

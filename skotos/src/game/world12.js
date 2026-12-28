@@ -161,6 +161,7 @@ export function act12Enter(z) {
     for (const it of A.heralds) if (it.used) z.checkpoint = wakeBy(z, it) || z.checkpoint;
   }
   for (const it of A.naps) napLook(it, false);
+  Audio.mood({ spring: fin || (z.id === 'winterfold' && resting(F, 'cheimonas')) ? 1 : 0 });
   people(z); echoes12(z); sunEnter(z);
 }
 on('quest', () => { const z = G.zone; if (z?.act12) { for (const it of z.act12.naps) napLook(it, false); people(z); } });
@@ -350,7 +351,7 @@ function rested12(z, kind) {
   if (A.branch) A.branch.used = true; G.branchKBare = false; A.hush = null;
   sky12(z, 'winterfoldDay', 9); setAmbient('winterfoldDay'); for (const q of A.trees) if (!q.open) { bloom(z, q.look, q.n / BELLS12.yard, 1, 1.6); q.open = true; q.ready = false; A.warm.push({ x: q.x, z: q.z, r: 4 }); }
   later(5, () => { if (G.zone === z) { z.lvl?.act12?.flock?.setAwake(true); Audio.sfx('sheep12', { x: G.player?.x ?? 0, z: G.player?.z ?? 0, vol: 0.7 }); } }); anim(z, 14, (u) => setThaw(0.34 * u));
-  Audio.mood({ rest: 1 }); later(12, () => { Audio.mood({ rest: 0 }); if (G.zone?.id === 'winterfold') Audio.music('winterfold'); });
+  Audio.mood({ rest: 1 }); later(20, () => { Audio.mood({ rest: 0, spring: 1 }); if (G.zone?.id === 'winterfold') Audio.music('winterfold'); });
 }
 on('bossRest', (kind, a) => {
   const z = G.zone, A = z?.act12; if (!A || (kind !== 'arkouda' && kind !== 'cheimonas')) return; const F = G.hero.flags;

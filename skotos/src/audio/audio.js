@@ -2108,7 +2108,117 @@ const SFX = {
     for (const [m, dt, a] of [[81, 0.5, 0.05], [86, 0.8, 0.04]]) { INS.bell(v, t + dt, m + 12 * Math.log2(pp), { vel: a, dec: 3 }); tn(v, t + dt, { f: mf(m) * pp, a: 0.002, pk: a * 0.8, d: 2.2 }); }
     v.wet(0.5);
   },
+  // ---------- Act XII (contract §12) ----------
+  // the belt of bells on her, rung by a dodge: a ram's bell under, half a dozen goats' over it, all at once and none together
+  bells12(v, t, p) {
+    goatBell12(v, t, 310 * p, 0.5, 0.7);
+    for (let k = 0; k < 7; k++) goatBell12(v, t + (k < 3 ? k * 0.014 : rand(0.04, 0.3)), pick([520, 610, 705, 840, 985, 1190]) * p * rand(0.98, 1.02), k < 3 ? 0.42 : 0.24, rand(0.3, 0.55));
+    v.wet(0.3);
+  },
+  // an almond tree opening out of the snow: five clear notes climbing, the blossoms' own rustle, a warm breath under them
+  bloom12(v, t, p, pp) {
+    [79, 83, 86, 88, 91].forEach((m, k) => { const x = t + k * 0.085, f = mf(m) * pp; tn(v, x, { f, a: 0.003, pk: 0.2 - k * 0.015, d: 1.1 }); tn(v, x, { f: f * 2.005, a: 0.002, pk: 0.05, d: 0.5 }); });
+    nb(v, t, { k: 'w', ft: 'highpass', f: 5200, q: 0.7, a: 0.3, pk: 0.07, d: 0.6 });
+    INS.choir(v, t + 0.05, [67 + 12 * Math.log2(pp), 74 + 12 * Math.log2(pp)], 0.5, { vel: 0.07, att: 0.25, rel: 0.8, vowel: 'a' });
+    v.wet(0.55);
+  },
+  // the wooden mask down over her face: two knocks of wood, her own breath close inside it, one of its bells
+  maskOn12(v, t, p) {
+    for (const [dt, k] of [[0, 1], [0.07, 0.7]]) { tn(v, t + dt, { w: 'triangle', f: 460 * p, fe: 300 * p, sw: 0.05, a: 0.001, pk: 0.6 * k, d: 0.08 }); nb(v, t + dt, { k: 'p', ft: 'lowpass', f: 1100, q: 0.8, a: 0.001, pk: 0.45 * k, d: 0.05 }); }
+    nb(v, t + 0.12, { k: 'p', f: 620 * p, fp: 900 * p, fe: 480 * p, q: 1.6, a: 0.18, pk: 0.3, d: 0.3 });
+    goatBell12(v, t + 0.05, 1050 * p, 0.2, 0.35);
+    v.wet(0.2);
+  },
+  // off it: the breath let out into the cold, the knock of it on the brow, its bells
+  maskOff12(v, t, p) {
+    nb(v, t, { k: 'p', f: 1400 * p, fe: 520 * p, q: 1.1, a: 0.02, pk: 0.5, d: 0.32 });
+    tn(v, t + 0.05, { w: 'triangle', f: 380 * p, fe: 520 * p, sw: 0.05, a: 0.001, pk: 0.5, d: 0.08 });
+    goatBell12(v, t + 0.04, 1050 * p, 0.24, 0.4); goatBell12(v, t + 0.13, 820 * p, 0.18, 0.35);
+    v.wet(0.25);
+  },
+  // a Magpie crying what it has seen: a dry rattle, chak-chak-chak-chak, and again
+  magpie12(v, t, p) {
+    let x = t;
+    for (const n of [5, 4]) { for (let k = 0; k < n; k++) { nb(v, x, { k: 'w', f: 2700 * p * rand(0.94, 1.06), q: 2.2, a: 0.002, pk: 0.95, d: 0.04 }); tn(v, x, { w: 'sawtooth', f: 1650 * p, fe: 980 * p, sw: 0.035, a: 0.002, pk: 0.22, d: 0.045, lp: 4200 }); x += rand(0.075, 0.09); } x += 0.13; }
+    v.wet(0.45);
+  },
+  // a tree's load of snow let go: it slides, it lands with its whole soft weight, and the powder comes down after
+  snowLoad12(v, t, p) {
+    nb(v, t, { k: 'b', ft: 'lowpass', f: 260 * p, fp: 1000 * p, fe: 160, q: 0.7, a: 0.12, pk: 1, d: 0.6 });
+    tn(v, t + 0.11, { f: 78 * p, fe: 38, sw: 0.25, a: 0.012, pk: 0.7, d: 0.45 });
+    nb(v, t + 0.12, { k: 'p', ft: 'lowpass', f: 900, fe: 240, q: 0.8, a: 0.01, pk: 0.5, d: 0.3 });
+    nb(v, t + 0.1, { k: 'w', ft: 'highpass', f: 4600, q: 0.6, a: 0.12, pk: 0.09, d: 1 });
+    v.wet(0.3);
+  },
+  // a snowball (or a sack of flour) that has found someone: a soft slap and its crumbs
+  snowball12(v, t, p) {
+    nb(v, t, { k: 'p', ft: 'lowpass', f: 1700 * p, fe: 320, q: 0.8, a: 0.002, pk: 1, d: 0.13 });
+    nb(v, t, { k: 'w', f: 3600 * p, q: 1.1, a: 0.001, pk: 0.35, d: 0.045 });
+    tn(v, t, { f: 170 * p, fe: 82, sw: 0.07, a: 0.002, pk: 0.45, d: 0.1 });
+    const s = v.N('w', t + 0.04, t + 0.4), hp = v.F('highpass', 3800, 0.7), e = v.G(0);
+    spikes(e.gain, t + 0.05, 0.28, 12, 0.14, 0.008, 1.6); s.connect(hp); hp.connect(e); e.connect(v.out);
+    v.wet(0.2);
+  },
+  // Morfo's drum, the daouli: the club on the great skin
+  drum12(v, t) { daouli12(v, t, 1); v.wet(0.4); },
+  // a sheep or two, woken: a long shaking bleat, another answering it from farther off, a bell between
+  sheep12(v, t, p) {
+    vox(v, t, { f: 335 * p, d: 0.8, c: [[0, 0.92], [0.12, 1.05], [0.6, 1], [0.8, 0.86]], vow: 'e', to: 'a', mt: 0.5, growl: [rand(9, 11), 0.55], breath: 0.25, pk: 0.5, fg: 3, a: 0.05, hold: 0.7 });
+    vox(v, t + rand(0.75, 0.95), { f: 255 * p, d: 0.7, c: [[0, 0.94], [0.1, 1.04], [0.7, 0.88]], vow: 'e', growl: [rand(8, 10), 0.6], breath: 0.3, pk: 0.26, fg: 3, a: 0.05, hold: 0.7 });
+    goatBell12(v, t + 0.3, 640 * p, 0.12, 0.6); goatBell12(v, t + 1.1, 560 * p, 0.09, 0.6);
+    v.wet(0.45);
+  },
+  // Winter saying hush: a long breath between his teeth, all else sinking under it
+  hush12(v, t, p) {
+    const d = 1.5, s = v.N('w', t, t + d + 0.1), bp = v.F('bandpass', 3400 * p, 0.7), e = v.G(0);
+    bp.frequency.setValueAtTime(2600 * p, t); bp.frequency.linearRampToValueAtTime(4200 * p, t + 0.4); bp.frequency.exponentialRampToValueAtTime(1700 * p, t + d);
+    e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(0.75, t + 0.3); e.gain.setTargetAtTime(0, t + 0.75, 0.24);
+    s.connect(bp); bp.connect(e); e.connect(v.out);
+    tn(v, t + 0.05, { f: 118 * p, fe: 74 * p, sw: 1.2, a: 0.3, pk: 0.4, d: 1.1 });
+    nb(v, t, { k: 'p', ft: 'lowpass', f: 420, fe: 180, q: 0.7, a: 0.35, pk: 0.35, d: 1 });
+    v.wet(0.5);
+  },
+  // a shepherd's whistle for his flock: up, held, and down
+  whistle12(v, t, p) {
+    tn(v, t, { f: 1450 * p, fe: 2350 * p, sw: 0.16, a: 0.02, pk: 0.5, d: 0.2 });
+    tn(v, t + 0.24, { f: 2350 * p, fe: 2500 * p, sw: 0.18, a: 0.015, pk: 0.5, d: 0.2 });
+    tn(v, t + 0.44, { f: 2450 * p, fe: 1500 * p, sw: 0.26, a: 0.015, pk: 0.45, d: 0.3 });
+    nb(v, t, { k: 'w', f: 2400 * p, q: 3, a: 0.03, pk: 0.12, d: 0.65 });
+    v.wet(0.6);
+  },
+  // a yawn, whoever's it is
+  yawn12(v, t, p) {
+    vox(v, t, { f: 205 * p, d: 1.4, c: [[0, 0.88], [0.4, 1.24], [1, 0.9], [1.4, 0.62]], vow: 'a', to: 'o', mt: 1.1, vib: [5, 10], breath: 0.6, pk: 0.42, fg: 3, a: 0.25, hold: 0.55 });
+    v.wet(0.3);
+  },
+  // a Bell-man, his mask gone, off home at a run: his bells going with him, fainter and fainter
+  mummerHome12(v, t, p) {
+    let x = t; nb(v, t, { k: 'p', ft: 'lowpass', f: 900, fe: 300, q: 0.8, a: 0.002, pk: 0.5, d: 0.12 });
+    for (let k = 0; k < 11; k++) { goatBell12(v, x, (k % 2 ? 610 : 760) * p * rand(0.98, 1.02), 0.5 * (1 - k / 12), 0.28); x += rand(0.1, 0.125); }
+    v.wet(0.35);
+  },
+  // the flowering branch in his hand: a harp's run up in D major, voices opening on it, two notes left hanging in the light
+  branch12(v, t, p, pp) {
+    const k = 12 * Math.log2(pp);
+    [62, 69, 74, 78, 81, 86, 90].forEach((m, i) => INS.pluck(v, t + i * 0.075, m + k, { vel: 0.17, dec: 2.2, bright: 5, saw: 0.2 }));
+    INS.choir(v, t + 0.35, [62 + k, 69 + k, 74 + k, 78 + k], 1.8, { vel: 0.17, att: 0.6, rel: 1.6, vowel: 'a' });
+    for (const [m, dt] of [[93, 0.8], [98, 1.25]]) { INS.bell(v, t + dt, m + k, { vel: 0.05, dec: 4 }); tn(v, t + dt, { f: mf(m) * pp, a: 0.002, pk: 0.05, d: 2.4 }); }
+    v.wet(0.65);
+  },
 };
+// a goat's bell: a cup of beaten brass, a clonk and a short sour ring (f its own note); the daouli of the feasts, the club's
+// boom on the one skin or (hi) the switch's crack on the other
+function goatBell12(v, t, f, vel, d = 0.5) {
+  metal(v, t, f, [1, 1.51, 2.24, 2.96, 4.1], d, vel * 0.55);
+  tn(v, t, { w: 'triangle', f: f * 0.5, fe: f * 0.47, sw: 0.06, a: 0.001, pk: vel * 0.4, d: 0.07 });
+  nb(v, t, { k: 'w', ft: 'highpass', f: 4200, q: 0.7, a: 0.0005, pk: vel * 0.18, d: 0.012 });
+}
+function daouli12(v, t, vel, hi) {
+  if (hi) { nb(v, t, { k: 'w', ft: 'highpass', f: 1900, q: 0.7, a: 0.0005, pk: vel * 0.7, d: 0.045 }); tn(v, t, { w: 'triangle', f: jit(430, 0.03), fe: 330, sw: 0.04, a: 0.001, pk: vel * 0.55, d: 0.07 }); return; }
+  tn(v, t, { f: jit(98, 0.02), fe: 54, sw: 0.16, a: 0.002, pk: vel, d: 0.55 });
+  tn(v, t, { w: 'triangle', f: jit(196, 0.03), fe: 112, sw: 0.06, a: 0.001, pk: vel * 0.35, d: 0.12 });
+  nb(v, t, { k: 'p', ft: 'lowpass', f: 950, fe: 220, q: 0.8, a: 0.001, pk: vel * 0.5, d: 0.08 });
+}
 
 // name → [max calls, window seconds]; extras inside the window are dropped
 const LIMITS = {
@@ -2131,6 +2241,7 @@ const LIMITS = {
   choughCall: [2, 0.4], cubCry: [1, 0.8], tremor: [1, 0.5], sluiceGate: [1, 1], winchChain: [1, 1], lakeOut: [1, 4], hearthCatch: [1, 0.8], callHorn: [1, 2], callAnswer: [2, 0.4],
   softBell: [2, 0.3], lanternNote: [1, 0.5], lanternWake: [1, 1],
   shadowPin: [3, 0.12], reedPlant: [2, 0.3], measured: [2, 0.6], reedSnap: [3, 0.12], stoneRoll: [2, 0.8], riverHiss: [1, 1.2], nameCall: [1, 3], springRun: [1, 0.8],
+  bells12: [3, 0.12], bloom12: [3, 0.25], maskOn12: [1, 0.6], maskOff12: [2, 0.4], magpie12: [2, 0.7], snowLoad12: [3, 0.12], snowball12: [3, 0.1], drum12: [3, 0.1], sheep12: [2, 0.8], hush12: [2, 0.8], whistle12: [1, 0.8], yawn12: [2, 0.6], mummerHome12: [2, 0.35], branch12: [1, 2],
 };
 const DEF_LIMIT = [5, 0.06];
 
@@ -2151,6 +2262,7 @@ const TRIM = {
   skotosSlam: 0.8, skotosRoar: 0.85, skotosDrink: 1.5, handRise: 1.3, handLash: 1.2, towerBell: 1.1,
   weirWheel: 1.3, choughCall: 2.2, tremor: 0.8, snowThump: 0.8, winchChain: 1.8, hearthCatch: 1.2, callAnswer: 1.3, softBell: 1.2, lanternWake: 1.5,
   shadowPin: 0.55, reedPlant: 1, measured: 0.63, reedSnap: 1.15, stoneRoll: 1, riverHiss: 1.25, nameCall: 0.7, springRun: 2,
+  bells12: 0.8, bloom12: 1, maskOn12: 1.3, maskOff12: 1.15, magpie12: 2.3, snowLoad12: 0.75, snowball12: 1.4, drum12: 0.75, sheep12: 0.7, hush12: 0.75, whistle12: 0.75, yawn12: 0.65, mummerHome12: 1.1, branch12: 0.85,
 };
 const STING_TRIM = { rest: 1.4, victory: 0.8, death: 0.55, bossIntro: 0.5, quest: 1.3, memory: 0.9, lantern: 1.1, sealight: 1.2, naming: 0.95, relight: 0.9, memoryIce: 0.75, memory11: 0.85 };
 
@@ -2508,7 +2620,7 @@ function drumStep(S, P) {
 // Tower under the water (0/1); the Freeze closing over everything (0-1)
 const MOOD = { autumn: false, near: 0, phase: 0, heat: 0, night: 0, seen: false, breath: 0, roar: 0, keeper: 0, answer: 0,
   tide: 0, ice: 0, forget: 0, skotos: 0, under: 0, lit: false, sky: 0, gust: 0, sub: 0, freeze: 0, bloom: 0, sear: 0, hold: 0,
-  deep: 0, names: 0, blind: 0, form: 0, hearth: 0, race: 0, shade: 0, rest: 0, daze: 0, slide: 0 };
+  deep: 0, names: 0, blind: 0, form: 0, hearth: 0, race: 0, shade: 0, rest: 0, daze: 0, slide: 0, spring: 0 };
 // what the story may set, and how far (Act IV: the Forge's heat runs from -1, cold, to 3; a keeper 1-3; a far fire 1-4).
 // breath, roar, keeper and answer are moments: the theme playing takes them on its next step and clears them (Act V's:
 // bloom, a sea-light lit; sear, the beam on the Skotos; hold, the held chord when someone answers)
@@ -2518,7 +2630,8 @@ const MOOD = { autumn: false, near: 0, phase: 0, heat: 0, night: 0, seen: false,
 // her: a low-pass on the two zones' themes; rest, a boss sat down or given the word: everything stops but the rest motif;
 // daze, Kallisto dazed: her drums drop out; slide, a moment: a slide's warning, answered by one low drum. hearth, here: a
 // lookout lit, the hearth motif rising in major. sub, in Kelados's fight, a moment: a tremor's rumble. phase as ever)
-const MOOD_RANGE = { heat: [-1, 3], keeper: [0, 3], answer: [0, 4], breath: [0, 1], roar: [0, 1], tide: [0, 1], ice: [0, 1], forget: [0, 0.3], skotos: [0, 1], under: [0, 1], gust: [0, 1], sub: [0, 1], freeze: [0, 1], bloom: [0, 1], sear: [0, 1], hold: [0, 1], deep: [0, 1], names: [0, 1], blind: [0, 1], form: [0, 4], hearth: [0, 1], race: [0, 1], shade: [0, 1], rest: [0, 1], daze: [0, 1], slide: [0, 1] };
+// (Act XII's: spring, the act done, 1: birds and the flock's bells in the two zones' themes)
+const MOOD_RANGE = { heat: [-1, 3], keeper: [0, 3], answer: [0, 4], breath: [0, 1], roar: [0, 1], tide: [0, 1], ice: [0, 1], forget: [0, 0.3], skotos: [0, 1], under: [0, 1], gust: [0, 1], sub: [0, 1], freeze: [0, 1], bloom: [0, 1], sear: [0, 1], hold: [0, 1], deep: [0, 1], names: [0, 1], blind: [0, 1], form: [0, 4], hearth: [0, 1], race: [0, 1], shade: [0, 1], rest: [0, 1], daze: [0, 1], slide: [0, 1], spring: [0, 1] };
 const MOMENTS = ['breath', 'roar', 'keeper', 'answer', 'bloom', 'sear', 'hold', 'hearth', 'slide'];
 const SUN_THEMES = new Set(['thaw', 'thawGreen', 'tarn', 'tarnGreen']);
 const SEA_THEMES = new Set(['coast', 'farlight', 'tower', 'skotos', 'sealit', 'drained', 'ketos', 'bottom', 'shade', 'pherousa']);
@@ -2910,6 +3023,19 @@ function hammer11(v, t, vel) {
 // the masons' work song, its call (7/8 as 2 + 2 + 3, [midi, eighths]): E F E D | C♯ D B♭ A, and higher in his last phase
 const CALL11 = [[76, 2], [77, 1], [76, 1], [74, 3], [73, 2], [74, 2], [70, 1], [69, 2]];
 const CALL11B = [[81, 2], [82, 1], [81, 1], [79, 3], [77, 2], [76, 2], [74, 1], [73, 2]];
+
+// ── Act XII: the Bells (docs/act12-contract.md §12) ──
+// a music box under the snow: one steel tooth plucked, its glassy edge, a long soft tail
+function box12(v, t, m, vel) { const f = mf(m); tn(v, t, { f, a: 0.001, pk: vel, d: 1.4 }); tn(v, t, { f: f * 3.01, a: 0.001, pk: vel * 0.26, d: 0.4 }); tn(v, t, { f: f * 6.2, a: 0.001, pk: vel * 0.1, d: 0.1 }); v.wet(0.75); }
+// the Swallow Song, the children's of the first of March: eight bars of 5/8, A with its seventh flat, [midi, eighths]
+const SWALLOW12 = [[81, 3], [83, 2], [85, 3], [83, 2], [81, 2], [79, 1], [78, 2], [76, 5], [78, 3], [79, 2], [81, 2], [79, 1], [78, 2], [76, 2], [74, 1], [71, 2], [69, 5]];
+// the lullaby Winter sings the world: eight bars of 6/8, F major, [midi, eighths]; his own fight has it in the minor, great and slow
+const LULL12 = [[72, 2], [74, 1], [72, 3], [69, 2], [70, 1], [69, 3], [67, 2], [69, 1], [70, 2], [69, 1], [67, 6], [72, 2], [74, 1], [76, 2], [74, 1], [72, 3], [69, 3], [70, 2], [69, 1], [67, 2], [64, 1], [65, 6]];
+const dark12 = (m) => (m % 12 === 9 || m % 12 === 2 || m === 76 ? m - 1 : m);
+// the Bear's dance: four bars of 9/8 (2 + 2 + 2 + 3), E Hijaz
+const DANCE12 = [[76, 2], [77, 2], [80, 2], [81, 1], [80, 1], [77, 1], [76, 2], [77, 1], [76, 1], [74, 2], [76, 3], [80, 2], [81, 2], [83, 2], [84, 1], [83, 1], [81, 1], [80, 2], [77, 2], [76, 2], [76, 3]];
+// a tune of [midi, steps] played note by note on one instrument: play(voice, time, midi, seconds)
+function tune12(th, t, mel, sd, play) { let x = t; for (const [m, b] of mel) { play(nv(th), x, m, b * sd); x += b * sd; } return x; }
 
 const THEMES = {
   title: {
@@ -4105,6 +4231,108 @@ const THEMES = {
         if (i === 0 || st.wch !== S.ch) { st.wt = tones(S.ch, 55, 74); st.wch = S.ch; }
         for (let k = 0; k < 3; k++) INS.pluck(nv(th), t + (k * sd) / 3, st.wt[Math.min(WATER[(i * 3 + k) % 6], st.wt.length - 1)], { vel: 0.085 * (k ? 1 : 1.25), dec: 0.7, bright: 6, saw: 0.3, wet: 0.35 });
       }
+    },
+  },
+
+  // ---------- Act XII ----------
+  // the Almond Terraces: 5/8 (3 + 2) at a walk, A Mixolydian. First light on the snow: a santouri keeps the limp, a small
+  // goat's bell somewhere; the Swallow Song on a pipe every other round. In a fight the feast's drum and its bells come in
+  // under it. Spring come (MOOD.spring): birds, and the song every round.
+  almonds: {
+    bpm: 168, beats: 5, sub: 1, bpc: 1, gain: 1.7, order: [0], scale: [9, 11, 1, 2, 4, 6, 7],
+    progs: [['A', 'A', 'G', 'Em', 'D', 'A', 'G', 'A'], ['A', 'G', 'A', 'A', 'D', 'D', 'Em', 'A']],
+    bar(S) {
+      const { th, t, bd, ch, sd } = S, st = th.st;
+      if (S.bar % 2 === 0) { st.pv = voicing(ch, 52, 66, st.pv, 3); INS.strings(nv(th), t, st.pv, bd * 1.9, { vel: 0.085, att: 0.7, rel: 1.2, cut: 1700, wet: 0.45 }); }
+      if (th.ci === 0 && (MOOD.spring || th.cycle % 2 === 0)) { let x = t; const seq = []; for (const [m, b] of SWALLOW12) { seq.push([m, x, b * sd - 0.03]); x += b * sd; } INS.flute(nv(th), seq, { vel: 0.085, wet: 0.5 }); }
+      if (MOOD.spring && chance(0.45)) bird(nv(th), t + rand(0, bd));
+    },
+    step(S) {
+      const { th, i, t, lvl } = S, tt = tones(S.ch, 57, 78), r = bassNote(S.ch, 45);
+      if (i === 0 || i === 3) INS.pluck(nv(th), t, i ? r + 7 : r, { vel: i ? 0.1 : 0.15, dec: 1.2, bright: 3, saw: 0.25, wet: 0.35 });
+      INS.pluck(nv(th), t + rand(0, 0.008), tt[[1, 3, 4, 2, 5][(i + S.bar * 2) % 5] % tt.length], { vel: rand(0.06, 0.085) * (i === 0 || i === 3 ? 1.25 : 1), dec: 0.8, bright: 7, saw: 0.45, wet: 0.4 });
+      if ((i === 3 && chance(0.3)) || chance(0.03)) goatBell12(nv(th), t + rand(0, 0.03), pick([620, 740, 880]), rand(0.03, 0.05), 0.5);
+      if (lvl > 0.3) { if (i === 0) daouli12(nv(th), t, 0.34 * lvl); else if (i === 3) daouli12(nv(th), t, 0.24 * lvl); else if (i === 2 || i === 4) daouli12(nv(th), t, 0.15 * lvl, true); if (i === 0 || i === 3) goatBell12(nv(th), t, pick([430, 520, 610]), 0.1 * lvl, 0.35); }
+      if (lvl > 0.5 && (i === 0 || i === 3)) INS.ost(nv(th), t, bassNote(S.ch, 33), S.sd * (i ? 1.8 : 2.8), 0.09 * lvl, { br: 5 });
+    },
+  },
+  // Winterfold: 6/8 at 48, F major. The blue hour, and everyone asleep: Winter's lullaby on a music box over held strings and
+  // a low breath of voices, the wind in the firs. In a fight a heart beats under it and a low string. His Yard woken
+  // (MOOD.spring): the flock's bells, birds, the lullaby an octave of light above.
+  winterfold: {
+    bpm: 48, beats: 2, sub: 3, bpc: 1, gain: 2.9, order: [0], scale: [5, 7, 9, 10, 0, 2, 4],
+    progs: [['F', 'F', 'C', 'C', 'F', 'Dm', 'C', 'F'], ['Dm', 'Bb', 'F', 'C', 'Dm', 'Bb', 'C', 'F']],
+    bar(S) {
+      const { th, t, bd, ch, sd } = S, st = th.st;
+      if (S.bar % 2 === 0) { st.pv = voicing(ch, 48, 62, st.pv, 3); INS.strings(nv(th), t, st.pv, bd * 2, { vel: 0.075, att: 1.2, rel: 1.8, cut: 900, wet: 0.5 }); INS.choir(nv(th), t, [bassNote(ch, 48), bassNote(ch, 48) + 7], bd * 1.8, { vel: 0.03, att: 1.2, rel: 1.6, vowel: 'u', wet: 0.6 }); }
+      if (th.ci === 0) tune12(th, t, LULL12, sd, (v, x, m) => box12(v, x + rand(0, 0.02), m + (MOOD.spring ? 12 : 0), 0.085));
+      if (t >= (st.wind ??= t)) { const d = rand(6, 10); wind7(nv(th), t, d, MOOD.spring ? 0.04 : 0.09); st.wind = t + d * rand(0.6, 1.1); }
+      if (MOOD.spring) { if (chance(0.5)) bird(nv(th), t + rand(0, bd)); if (chance(0.4)) goatBell12(nv(th), t + rand(0, bd), pick([540, 640, 760]), rand(0.04, 0.06), 0.6); }
+    },
+    step(S) {
+      const { th, i, t, lvl } = S;
+      if (i === 0 || i === 3) box12(nv(th), t, bassNote(S.ch, i ? 57 : 53), 0.035);
+      if (lvl > 0.3) { if (i === 0) thump(nv(th), t, 0.5 * lvl); else if (i === 2) thump(nv(th), t, 0.28 * lvl); if (i === 3 && lvl > 0.5) thump(nv(th), t, 0.32 * lvl); }
+      if (lvl > 0.5) INS.ost(nv(th), t, bassNote(S.ch, 41), S.sd * 0.8, 0.055 * lvl, { br: 5 });
+    },
+  },
+  // the Bear: 9/8 (2 + 2 + 2 + 3) at 276 eighths, E Hijaz: the masks' dance. The feast's drum, bells on every beat of it, a
+  // shawm screaming the tune and the band's voices answering; from his second phase the drum fills its bars; in his last the
+  // tune a fourth up, brass on the root. While he stands stopped (MOOD.daze) only a bell or two. The mask off him
+  // (MOOD.rest): one drum, the bells settling, the rest motif.
+  arkouda: {
+    bpm: 276, beats: 9, sub: 1, gain: 1.35, int: 'always', order: [0], scale: [4, 5, 8, 9, 11, 0, 2],
+    progs: [['E', 'F', 'E', 'Dm'], ['E', 'Am', 'F', 'E'], ['Am', 'Dm', 'F', 'E']],
+    bar(S) {
+      const { th, t, ch, sd } = S, r = bassNote(ch, 40), ph = MOOD.phase;
+      if (MOOD.rest || MOOD.daze) return;
+      INS.pluck(nv(th), t, r, { vel: 0.2, dec: 0.9, bright: 3, saw: 0.45 }); INS.pluck(nv(th), t + sd * 6, r + 7, { vel: 0.15, dec: 0.8, bright: 3, saw: 0.45 });
+      if (S.bar % 8 === 0) line11(th, t, DANCE12, sd, reed11, { zurna: true, vel: 0.15, wet: 0.35, tr: ph >= 2 ? 5 : 0 });
+      if (S.bar % 8 === 4 || S.bar % 8 === 6) { const a = bassNote(ch, 45); INS.choir(nv(th), t, [a, a + 7, a + 12], sd * 5.4, { vel: 0.16, att: 0.05, rel: 0.3, vowel: 'a', wet: 0.4 }); INS.choir(nv(th), t + sd * 6, [a - 2 + (ch.pc === 4 ? 3 : 0), a + 7], sd * 2.6, { vel: 0.18, att: 0.04, rel: 0.4, vowel: 'e', wet: 0.4 }); }
+      if (ph >= 2) INS.brass(nv(th), t, [r + 12, r + 19], sd * 5.5, { vel: 0.17, att: 0.05, rel: 0.3, bright: 1400, wet: 0.35 });
+    },
+    step(S) {
+      const { th, i, t } = S, st = th.st, ph = MOOD.phase;
+      if (MOOD.rest) { if (!st.sat && i === 0) { st.sat = true; daouli12(nv(th), t, 0.35); for (let k = 0; k < 6; k++) goatBell12(nv(th), t + 0.15 + k * rand(0.12, 0.3), pick([430, 520, 610, 740]), 0.12 - k * 0.015, 0.6); restMotif(() => nv(th), t + S.sd * 6, S.sd * 6, { vel: 0.2 }); } return; }
+      st.sat = false;
+      if (MOOD.daze) { if (chance(0.09)) goatBell12(nv(th), t, pick([430, 520, 610]), 0.1, 0.6); return; }
+      if (i === 0 || i === 6) daouli12(nv(th), t, i ? 0.36 : 0.44); else if (i === 2 || i === 4 || i === 8) daouli12(nv(th), t, 0.22, true); else if (i === 7) daouli12(nv(th), t, 0.24);
+      if (i === 0 || i === 2 || i === 4 || i === 6) goatBell12(nv(th), t + rand(0, 0.01), pick([390, 460, 540, 640]), i ? 0.13 : 0.18, 0.35);
+      if (ph >= 1 && (i === 1 || i === 3 || i === 5)) daouli12(nv(th), t, 0.13, true);
+      if (ph >= 1 && i === 4) daouli12(nv(th), t, 0.26);
+      if (ph >= 2) INS.ost(nv(th), t, bassNote(S.ch, 40) + (i === 3 || i === 7 ? 7 : 0), S.sd * 0.9, 0.07, { br: 6 });
+    },
+  },
+  // Old Winter: his own lullaby in F minor, great and slow (6/8 at 56) on horns and a dark choir, the box still turning
+  // somewhere above it; snow falling in soft thumps on the two beats, the wind; from his second phase a low string in
+  // eighths, in his last the drum of the storm and the tune doubled high in the strings. While he stops to look at an almond
+  // tree in flower (MOOD.daze) the box alone, in the major. The branch in his hand (MOOD.rest): the rest motif, then the
+  // lullaby in the light.
+  cheimonas: {
+    bpm: 56, beats: 2, sub: 3, bpc: 1, gain: 1.45, int: 'always', order: [0], scale: [5, 7, 8, 10, 0, 1, 3],
+    progs: [['Fm', 'Fm', 'C', 'C', 'Fm', 'Db', 'C', 'Fm'], ['Fm', 'Db', 'Bbm', 'C', 'Fm', 'Db', 'C', 'Fm']],
+    bar(S) {
+      const { th, t, bd, ch, sd } = S, st = th.st, ph = MOOD.phase;
+      if (MOOD.rest) return;
+      if (t >= (st.wind ??= t)) { const d = rand(5, 8); wind7(nv(th), t, d, 0.12 + ph * 0.03); st.wind = t + d * 0.7; }
+      if (MOOD.daze) { if (!st.box) { st.box = true; tune12(th, t, LULL12.slice(0, 11), sd * 0.8, (v, x, m) => box12(v, x, m + 12, 0.11)); } return; }
+      st.box = false;
+      INS.drone(nv(th), t, bassNote(ch, 29), bd + 0.8, { vel: 0.06, att: 0.5, rel: 1.2, cut: 340 });
+      if (th.ci === 0) {
+        tune12(th, t, LULL12, sd, (v, x, m, d) => INS.brass(v, x, [dark12(m) - 12, dark12(m) - 24], d * 0.95, { vel: 0.2, att: 0.12, rel: 0.5, bright: 750, wet: 0.5 }));
+        if (ph >= 2) tune12(th, t, LULL12, sd, (v, x, m, d) => INS.strings(v, x, [dark12(m)], d * 0.95, { vel: 0.11, att: 0.1, rel: 0.4, cut: 1800, wet: 0.5 }));
+      }
+      INS.choir(nv(th), t, voicing(ch, 48, 62, null, 3), bd * 0.96, { vel: ph >= 1 ? 0.075 : 0.05, att: 0.5, rel: 0.9, vowel: ph >= 2 ? 'o' : 'u', wet: 0.6 });
+    },
+    step(S) {
+      const { th, i, t } = S, st = th.st, ph = MOOD.phase;
+      if (MOOD.rest) { if (!st.sat && i === 0) { st.sat = true; const x = restMotif(() => nv(th), t + S.sd * 2, S.sd * 2.4, { vel: 0.2 }); tune12(th, x + 0.4, LULL12, S.sd * 0.9, (v, y, m) => { box12(v, y, m + 12, 0.1); }); INS.strings(nv(th), x + 0.2, [53, 57, 60, 65], S.sd * 40, { vel: 0.13, att: 3, rel: 5, cut: 1800, wet: 0.6 }); } return; }
+      st.sat = false;
+      if (MOOD.daze) return;
+      if (i === 0 || i === 3) { thump(nv(th), t, i ? 0.4 : 0.55); nb(nv(th), t, { k: 'p', ft: 'lowpass', f: 700, fe: 220, q: 0.7, a: 0.01, pk: 0.1, d: 0.25 }); }
+      if (chance(0.16)) box12(nv(th), t + rand(0, 0.05), pick(tones(S.ch, 77, 96)), rand(0.025, 0.045));
+      if (ph >= 1) INS.ost(nv(th), t, bassNote(S.ch, 41), S.sd * 0.85, 0.075, { br: 5 });
+      if (ph >= 2 && i !== 1 && i !== 4) INS.taiko(nv(th), t, i === 0 ? 0.32 : 0.2, { f: 64, dec: 0.7 });
     },
   },
 
