@@ -202,13 +202,23 @@ checked). What differs from §1-14, as built:
   walked bare) and everything else that faces up (build.js `whiteTown12` patches each lit material once, after its own
   colours); `uSnow` does the trees and the waypoint; sky `ATMOS.townSnow`, ambient `townSnow`. Her first time home after the
   act (87, before `home12`) is a morning (`townMorning`) with petals.
-- **Her blow against sleep** (§8). Any blow that lands on her while she nods wakes her (combat.js -> drowse12 `napHit12`);
-  before, only one worth 4% of her life did.
+- **Asleep on her feet** (§8). While she nods no blow, no skill and no touch of hers is taken (player.js `asleep`); a dodge
+  wakes her, and so does any blow that lands (combat.js -> drowse12 `napHit12`), not only one worth 4% of her life.
+- **The mask's first blow** (§7) is her hand's or any skill's, a whirl or a rain of arrows too. What strikes by itself is
+  marked `mask0` and neither takes the mask off nor gets the x1.6: thorns, a Challenge's return, a pet's bite, a kill's burst.
+- **Morfo by the drum** (§9) keeps her talk shut while the Bear is up (world12 `up12`): no soup in the middle of a fight, and
+  the drum's prompt is the one seen there (`prio` on the drum, the mirror, the mask and the branch). Once he is free, in the
+  same visit, she has a line of her own (`d.morfo.freed`); Argyris kneels where the Bear fell.
+- **No blood**: the Bear, the Magpies and the Drowsemoths are struck as cloth.
 - **What a fight has laid stays laid** (§9-10). A boss keeps its life over her fall (the game's rule), so `act12Enter` no
   longer resets the drum, the mirror, the yard's trees, the sky or the last touch while `fight(kind)`; before, a fall at the
   floor left the mask or the branch shut and the fight without an end. The same fault, older, is mended in Act VIII (the
   Flame, the shutters), Act IX (the great crack, the pits, the High Fire), Act X (the kerchief, the Great Dam, the bowls and
-  boasts) and Act XI (the ring, the bread, the lamps).
+  boasts) and Act XI (the ring, the bread, the lamps). One rule for all: state.js `standing(z, kind)` (also an echo called and
+  not yet roused) and `fighting(z, kind)`. The echoes too: the Lame Chief's could not be ended after a fall (its crack was
+  covered by the story).
+- **A fight gone back into** has its bar, its music at the phase he is in and its sky again (world.js `enterZone` -> bus
+  `bossBack` -> hud.js `bossBar`, each act's own sky), every act's bosses: before, the rest of it was fought with none of them.
 - **A cut move takes all of its tells with it** (ai.js `cut12`): `tele2` is one shape or a list (the flock's lanes).
 - **The Bear unmasked** (§9). The two stay where they stood (`A.met`): Morfo runs to him in 6 s at most, and only then
   `bearUndone12` and the story's words.
@@ -224,8 +234,10 @@ checked). What differs from §1-14, as built:
   the zone's own place, or the next exit on the way.
 - **Co-op** (§13). `o.c12 = [clock tenths % 100000, drum 1 | mirror 2, the yard's trees (2 bits of rings each, 8 << k ready),
   the mask bare, the branch bare, the firs bare or letting go (bits), the young trees open (4 bits a field)]`. Events: `r12`
-  (a guest's ring, to the host), `w12` (the hush), `f12` (the flock), `y12` (the Magpie's cry). State bits 16 (her mask down)
-  and 32 (she has one). `nap` rides the hurt message, 40 at most. `ZONE_BOSS`, `USE12`, the mask and the branch follow their
-  boss (`reed11Follow`), the act's hints are the guest's own (`OWN_FLAG`).
+  (a guest's ring, to the host, within 14 m of her stand-in), `w12` (the hush), `f12` (the flock), `l12` (the flour's cloud),
+  `y12` (the Magpie's cry). State bits 16 (her mask down) and 32 (she has one). Monster bit 17: a boss's echo, so a guest's
+  page goes back to the zone's music, sky and things when it is laid down (story.js `echoOver`, Acts VIII to XII). `nap` rides
+  the hurt message, 40 at most. `ZONE_BOSS`, `USE12`; the mask and the branch follow their boss (`reed11Follow`). The act's
+  hints are the guest's own (`OWN_FLAG`), and so are the five x1.25 flags of Acts VIII to XII.
 - **Tests** (§14) beside the list: `band`, `panels12`, `fall` (an outdir ending in W or B: one of the two fights);
-  `coop.mjs act12a|act12b|act12c|act12d`.
+  `coop.mjs act12a|act12b|act12c|act12d|act12e`.

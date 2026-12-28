@@ -560,3 +560,41 @@ together; where they differ, the older page keeps the old behaviour on its own s
 - **Lesson**: a second dev server or build that shares `node_modules` (a worktree joined to it) rewrites vite's
   `node_modules/.vite` cache, and a no-HMR page then hangs on «504 Outdated Optimize Dep»: stop the server, delete
   `node_modules/.vite`, start it again.
+
+## Act XII: where it stands (28 December)
+
+**Built, tested and pushed, NOT published**: it waits for the owner's word. Branch `claude/hopeful-shannon-0w9oy8`, from `main`
+(eddc987, v42). Save format 9, co-op protocol 14 (a v42 page refuses a hero this build has taken up, as 'newer', and does not
+list its games). The owner asked to go on with the game; the Bells was the idea recommended out of the two left (the Gorgona
+stays kept). Built in one session in the cloud. Not yet played by him.
+
+**Act XII, «Τα Κουδούνια» / "The Bells"**: quests 80-87, the end of winter, daybreak. She taught the world to sleep (VII-IX);
+now somebody must wake it. Whitecliff at midday, under snow, asleep. Zones `almonds` (the Almond Terraces, level 70, first
+light) out of Whitecliff's east, and `winterfold` (level 73, the blue hour) above it. Bosses `arkouda` (the Bear: old Argyris
+under a mask he put on for one night thirty winters ago; the drum at 66%, the mirror at 33%, the mask taken off by hand) and
+`cheimonas` (Old Winter: two almond trees rung open, a flowering branch put in his hand as the sun comes up). Three
+mechanics: the Bells (every dodge rings them: trees open, packed snow cracks, laden firs let go, sleepers wake), the Mask (the
+mummers take her for one of theirs; her first blow from behind it x1.6), Drowsiness (full, she nods off). The Nine
+Sleepyheads (the act's blessing x1.25), two legendaries (Argyris's Bells, Winter's Cloak), two echoes. Nobody dies.
+
+- **Where the code is**: layouts `src/world/gen12.js` (`tools/check-act12.mjs`), props `src/world/build12.js`, `build.js`
+  `ACT12`/`ground12`/`whiteTown12`, `atmos.js`, the rules `src/game/world12.js`, the drowsiness `src/game/drowse12.js`, foes and
+  bosses in `ai.js` (`butt12`, `flour12`, `snowman12`, `ARKOUDA`, `CHEIMONAS`), rows in `data.js` (`HAZ12`, `BOSS12_DMG`), clothes and
+  masks in `models.js`, the story in `story.js`'s last block, strings `src/i18n/text12.js`, music and sounds in `audio.js`.
+- **Docs**: `docs/act12-design.md`, `docs/act12-contract.md` (§15: where the build differs), and
+  `docs/act12-briefs/reports/stages-A-F.md` (tests, balance, the review, what was not checked).
+- **Tests**: `BASE=http://localhost:<port>/ node tools/act12.mjs almonds|winterfold|path|bells|firs|mask|nap|band|fields|heralds|sleepy|
+  bear|winter|fall|panels12|play12|echo12|wake <outdir>`; `node tools/coop.mjs act12a|act12b|act12c|act12d|act12e`; `node
+  tools/audio12.mjs <base>`; `node tools/check-act12.mjs 60`; `node tools/check-keys12.mjs`; `node tools/check-scope.mjs`. Balance:
+  `tools/balance-act.mjs --boss arkouda|cheimonas`, `--zone almonds|winterfold`, `--plan act12|act12b`.
+- **For every act, mended here**: the quest star and arrow point at the goals of Acts VI to XII (`src/ui/goals.js`; from quest 31
+  on there was none); a fall in a boss's fight, or a zone left in the middle of one, no longer loses what the fight had made
+  ready, nor the last touch at its floor (state.js `standing`/`fighting`, each act's enter), nor its bar, music and sky (bus
+  `bossBack`); echoes likewise (the Lame Chief's could not be ended after a fall); hoods and cowls the right way out (models.js
+  `cloth`); names over the world dark-edged, the goal's line on a dark strip over snow (`body.white`).
+- **To publish, on his word** (as v41 and v42): `main` fast-forwarded to the branch (the Pages deploy), and the artifact «Σκότος»
+  updated in place, never a new one: `npm run build:artifact`, the strict-CSP check (above), then every file of
+  `skotos/artifact/` to slug `311871d1-e3ea-4d73-b2e6-1a259cc66436` over its live version (`1797319677-2016` when this was
+  written), the stale ones removed, capabilities kept.
+- **Not done, not checked**: a real phone and a real graphics card; the music by ear; two real players; the bot in parties and on
+  Skotos; the owner's play and his reading of the Greek.

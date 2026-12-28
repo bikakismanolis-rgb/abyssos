@@ -32,15 +32,28 @@ The dev server with no hot reload on port 5321, Playwright, the software rendere
 
 - `tools/act12.mjs`: almonds, winterfold, path, bells, firs, mask, nap, band, fields, heralds, sleepy, bear, winter, fall,
   panels12, play12 (the whole act with its story), echo12, wake: all pass.
-- `tools/coop.mjs act12a, act12b, act12c, act12d` (two pages), join, world, act10, act11: pass.
+- `tools/coop.mjs act12a, act12b, act12c, act12d, act12e` (two pages), join, world, bosses, act10, act11: pass.
 - `tools/audio12.mjs`, `tools/audio11.mjs`: pass (loudness, peaks, no clipping, each sound within its limits).
 - `tools/check-act12.mjs 60`: no fault in 60 layouts. `check-keys12`, `check-scope`: nothing missing.
 - **Older acts again**: `act8` ragna, play8, echo8; `act9` hollow, mandra, story, leave, echo9; `act10` kyra, drakos, play10, echo10;
   `act11` mastoras, stoicheio, shadow, measure, bridge, play11, echo11, wake; `scenario` save15, save16, title, panels, combat, shop,
-  hook5, hook6, hook7, ending7, kallisto: pass. `act9 hollow` failed once in a loaded run (nobody in the cavern was asleep yet
-  when it looked) and passed three times after, as it does on v42: the test's timing.
+  hook5, hook6, hook7, ending7, kallisto, kelados, echo, echo4, echo6, echo7, ivar, tower, ketos, weaver, mage: pass. `act9
+  hollow` failed twice in loaded runs (nobody in the cavern was asleep yet when it looked) and passed every other time, eight
+  on each version side by side: the test's luck with who chased her out of the cave.
 - **A fall in a fight**, before and after, at the boss's floor: Ragna, the Chief, the Lady, the Drakos: the last touch shut
-  before, open now; the Master Mason, the Stoicheio, the Bear, Old Winter: open.
+  before, open now; the Master Mason, the Stoicheio, the Bear, Old Winter: open. The same fall in each of the nine echoes of
+  Acts VIII to XII: every one can be ended (the Chief's could not on v42).
+
+## The review (one read-only agent on the whole diff, with fresh eyes)
+
+Fifteen findings, fourteen confirmed in the code and one by its arithmetic; all fixed the same day. The serious: the Lame
+Chief's echo had no end after a fall (older than this act); Morfo's soup healed without limit in the Bear's ring, and her
+prompt hid the drum's; a nod did not hold her (an attack button woke her). The rest: a field asleep again on the host stood
+open for a guest; no bar, music or fight's sky after a fall (every act); a guest's page never left an echo's fight; the mask's
+first blow was spent by a pet and not by a whirl; a guest mage's bells refused over a slow line; Winter's echo lost its trees
+if left before it woke; `Object.hasOwn` missing on older browsers; Argyris did not kneel; Morfo's words were out of date once
+he was free; the flour's cloud did not reach guests; a guest's x1.25 followed the host's; a late guest saw bare trees in the
+morning yard.
 
 ## Balance (the playing bot)
 
