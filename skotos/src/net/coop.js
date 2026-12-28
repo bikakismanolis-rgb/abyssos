@@ -63,7 +63,7 @@ import { actHaz } from '../game/data.js';
 // guest it lands on, 'm11')
 // (14: Act XII's fields, `o.c12`, `act12` in the world message, a guest's bells rung to the host ('r12'), her mask in her
 // state's bits, the drowsiness a blow carries, the guests' touches on its fields, heralds, sleepyheads, drum, mirror, mask
-// and branch, Winter's hush and his flock ('w12', 'f12'), a Magpie's cry ('y12'))
+// and branch, Winter's hush and his flock ('w12', 'f12'), the flour's cloud ('l12'), a Magpie's cry ('y12'))
 export const VER = 14;
 const SNAP_HZ = 10, SNAP_MAX = 3900, REL_MAX = 1700, REL_Q = 200, FX_MAX = 900, FX_MIN = 500, FX_RATE = 600, NEAR = 40, NEAREST = 10, OVERDUE = 1000, CHUNK = 3300, HOST_LOST = 25000, HOST_GONE = 10000, STALL = 6000, DOWNED = 30, REVIVE = 2.5, LAG = 130, WAIT_MAX = 300000, NO_WORLD = 15000;
 const CODE_CH = 'abcdefghjkmnpqrstuvwxyz23456789';
@@ -774,7 +774,7 @@ function actorEntry(a, t) {
   const sp = a.netSentT == null ? 0 : Math.hypot(a.x - a.netLx, a.z - a.netLz) / Math.max(0.03, (t - a.netSentT) / 1000);
   // (Act XI: a Reed-man sent home, ai.js reedHome11, is under and no target but seen walking into the water: bit 16, not 2)
   let fl = (a.dead ? 1 : 0) | (a.hidden || (a.under && !a.home11) || (a.avatar && !a.avatar.group.visible && !a.dead) ? 2 : 0) | (a.aggro ? 4 : 0) | (a.status.freeze > 0 ? 8 : 0) | (a.status.stun > 0 ? 16 : 0)
-    | (a.elite === 'champion' ? 32 : 0) | (a.elite === 'rare' ? 64 : 0) | (a.minion ? 128 : 0) | (a.flash > 0.5 ? 256 : 0) | (a.dormant ? 512 : 0) | (a.airborne ? 1024 : 0) | (a.statue && !a.awake ? 2048 : 0) | (a.team === 'hero' ? 4096 : 0) | (a.boss ? 8192 : 0) | (a.drowned ? 16384 : 0) | (a.home11 ? 65536 : 0);
+    | (a.elite === 'champion' ? 32 : 0) | (a.elite === 'rare' ? 64 : 0) | (a.minion ? 128 : 0) | (a.flash > 0.5 ? 256 : 0) | (a.dormant ? 512 : 0) | (a.airborne ? 1024 : 0) | (a.statue && !a.awake ? 2048 : 0) | (a.team === 'hero' ? 4096 : 0) | (a.boss ? 8192 : 0) | (a.drowned ? 16384 : 0) | (a.home11 ? 65536 : 0) | (a.boss && a.echo ? 131072 : 0);
   // (Act VI: lit on the host, bit 15: a guest draws an unseen Faded solid when this says so)
   if (lightKind() === 'under' && a.def?.unseen && lightAt(a.x, a.z, { pad: a.radius * 0.5 })) fl |= 32768;
   return [a.id, KIDX.get(a.kind), q(a.x, 10), q(a.z, 10), q(((a.rot % 6.2832) + 6.2832) % 6.2832, 20), hpF, fl, clipIdx(av?.netClip), (av?.netSeq || 0) & 1023, q(Math.min(sp, 30), 10), q(a.y || 0, 10), a.level | 0, Math.round((av?.netSpd || 1) * 100), Math.round(a.hpMax)];
@@ -868,7 +868,8 @@ function guestEvent(P, e) {
     // here, about where her stand-in is, no oftener than a dodge comes. Its look goes to the others, not back to her)
     const x = e[2] / 10, z = e[3] / 10; if (!nums([x, z], 2)) return reject('bad');
     if (!G.zone?.act12 || !me || me.dead || !(G.hero.flags.bells12 || G.hero.flags.act12)) return reject('use');
-    if (Math.hypot(me.x - x, me.z - z) > 9) return reject('far'); if (over(P, 'r12', 3)) return reject('rate');
+    // (a mage's blink is 7 m, and her stand-in here is as far behind as her line is slow)
+    if (Math.hypot(me.x - x, me.z - z) > 14) return reject('far'); if (over(P, 'r12', 3)) return reject('rate');
     ringFrom12(x, z, me, (look) => { const tok = {}, was = MIRROR.look; S.landing = P.peer; S.landingA = MIRROR.look = tok; try { look(); } finally { S.landing = S.landingA = null; MIRROR.look = was; } });
   } else if (type === 'pu') {
     // a pull (the Maelstrom, a Seismic Leap, a Challenge, the Void Rift): by the host's own rules for what may be moved
@@ -985,6 +986,7 @@ on('pinned11', (a, h) => { if (S.role === 'host' && h?.remote && h.peer) hint11(
 on('ringGuest12', (x, z) => { if (S.role === 'guest' && S.zoneKey && S.zoneKey === myKey() && fin(x) && fin(z)) pushEv(['r12', q(x, 10), q(z, 10)]); });
 on('hush12', (x, z, r, sec) => { if (S.role === 'host' && S.roster.length && G.zone?.act12) relTo('', ['w12', q(x, 10), q(z, 10), q(r, 10), q(sec, 10)]); });
 on('flock12', (lanes) => { if (S.role === 'host' && S.roster.length && G.zone?.act12 && Array.isArray(lanes)) relTo('', ['f12', ...lanes.slice(0, 3).flatMap((l) => [q(l[0], 10), q(l[1], 10), q(l[2], 100), q(l[3], 10)])]); });
+on('flour12', (x, z, r, sec) => { if (S.role === 'host' && S.roster.length && G.zone?.act12) relTo('', ['l12', q(x, 10), q(z, 10), q(r, 10), q(sec, 10)]); });
 on('cry12', (a) => { if (S.role !== 'host' || !G.zone?.act12 || !a) return; for (const pr of S.roster) { const h = S.peers.get(pr)?.actor; if (h && !h.dead && Math.hypot(h.x - a.x, h.z - a.z) < MASK12.cry) relTo(pr, ['y12']); } });
 // rewards: each guest here gets its own share of a kill, rolled on the host for its class and its magic find
 // (Act VI, the host: a Lampbearer's Drink on a guest, t s of it, 0 ends it)
@@ -1067,7 +1069,8 @@ function onWorld(w) {
   const a = Array.isArray(w.a) ? w.a : [];
   const real = S.real || G.hero, own = real.flags || {};
   // (the blessings' multipliers stay the guest's own: Unbound, Remembered)
-  const flags = Object.assign({}, w.flags, { unbound: own.unbound, remembered: own.remembered, lostAll: own.lostAll });
+  // (and Acts VIII to XII's: the Good Nights, the sieves, the bowls, the waters, the sleepyheads of her own story)
+  const flags = Object.assign({}, w.flags, { unbound: own.unbound, remembered: own.remembered, lostAll: own.lostAll, gnAll: own.gnAll, sieves9All: own.sieves9All, bowls10: own.bowls10, waters11: own.waters11, naps12: own.naps12 });
   const act = (v) => num(v, -1, DIFFS.length - 1, -1) | 0;
   const W = { flags, quest: num(w.quest, 0, 99), diff: clamp(w.diff | 0, 0, DIFFS.length - 1), wps: Array.isArray(w.wps) ? w.wps.filter((z) => typeof z === 'string' && z.length < 24).slice(0, 40) : ['town'], act1: act(a[0]), act2: act(a[1]), act3: act(a[2]), act4: act(a[3]), act5: act(a[4]), act6: act(a[5]), act7: act(a[6]), act8: act(a[7]), act9: act(a[8]), act10: act(a[9]), act11: act(a[10]), act12: act(a[11]), gateBest: num(w.gb, 0, 999) | 0, seeds: {} };
   const key = JSON.stringify(W);
@@ -1409,6 +1412,7 @@ function relEvent(e) {
   // (Act XII: Winter's hush as the host has it; his flock's lanes, seen running here; a Magpie that saw through her mask)
   if (type === 'w12') { if (G.zone?.act12 && S.zoneKey === myKey() && nums(e.slice(1), 4)) emit('hush12', e[1] / 10, e[2] / 10, clamp(e[3], 0, 200) / 10, clamp(e[4], 0, 100) / 10); return; }
   if (type === 'f12') { if (G.zone?.act12 && S.zoneKey === myKey()) { const L = []; for (let i = 1; i + 3 < Math.min(e.length, 13); i += 4) if (nums(e.slice(i), 4)) L.push([e[i] / 10, e[i + 1] / 10, e[i + 2] / 100, clamp(e[i + 3], 0, 600) / 10]); emit('flockGuest12', L); } return; }
+  if (type === 'l12') { if (G.zone?.act12 && S.zoneKey === myKey() && nums(e.slice(1), 4)) emit('flourGuest12', e[1] / 10, e[2] / 10, clamp(e[3], 0, 60) / 10, clamp(e[4], 0, 120) / 10); return; }
   if (type === 'y12') { if (G.zone?.act12 && S.zoneKey === myKey()) emit('cryGuest12'); return; }
   if (type === 'rv') { if (pl?.dead) revived(); return; }
   if (type === 'wp') { if (pl?.dead) respawnSelf(); return; }
@@ -1480,6 +1484,8 @@ function puppetEntry(e) {
   if (fl & 256) { a.flash = 1; a.hpShow = 3; }
   a.netFl = fl;
   a.aggro = !!(fl & 4);
+  // (bit 17: a boss fought again after its act: no word of the story's here, and at its end the zone's own music and sky)
+  if (fl & 131072) a.echo = true;
   a.hidden = !!(fl & 2) && !(fl & 1); a.airborne = !!(fl & 1024);
   // (Act XI: the Stoicheio is under the pool, or in a Dive, while the host hides it; up when the host shows it)
   if (a.def.ai === 'stoicheio') a.under = a.hidden;
@@ -1819,7 +1825,7 @@ function replayOne(name, a, from) {
     const real = foe && fromHost;
     const src = real ? (S.pup.get(sid) || { team: 'foe', id: 0, level: clamp(G.zone.level, 1, zoneTop()), x, z, def: {}, affixes: [], dead: false }) : { team: 'vis', x, z };
     const oo = Object.assign(shotOpts(a[6], real), { team: real ? 'foe' : 'vis', net: true });
-    oo.look = typeof a[6]?.look === 'string' && Object.hasOwn(LOOKS, a[6].look) ? LOOKS[a[6].look] : undefined;
+    oo.look = typeof a[6]?.look === 'string' && Object.prototype.hasOwnProperty.call(LOOKS, a[6].look) ? LOOKS[a[6].look] : undefined;
     if (!real) oo.dmg = 0;
     fire(kind, src, px(x), pz(z), clamp(dir, -1e3, 1e3), oo);
     return;
@@ -1830,7 +1836,7 @@ function replayOne(name, a, from) {
     if (count(G.areas, (q) => q.net) >= NET_AREAS || (kind === 'frostOrb' && FX.FX.rings.length > 96)) return;
     // another hero's effect: drawn here by its look only (skillsx.js VIS), going about with that hero's actor here
     if (kind === 'custom') {
-      if (!Array.isArray(vis) || typeof vis[0] !== 'string' || !Object.hasOwn(VIS, vis[0])) return;
+      if (!Array.isArray(vis) || typeof vis[0] !== 'string' || !Object.prototype.hasOwnProperty.call(VIS, vis[0])) return;
       const who = VIS_FOLLOW.has(vis[0]) ? S.peers.get(from)?.actor : null; if (VIS_FOLLOW.has(vis[0]) && !who) return;
       const ar = { x: px(x), z: pz(z), r: clamp(r, 0.1, 30), dur: clamp(dur, 0, 30), t: 0 }, V = VIS[vis[0]](ar, vis.slice(1), who);
       const made = area('custom', ar.x, ar.z, ar.r, ar.dur, { team: 'vis', onTick: V.tick, dispose: V.dispose, light: V.light });
@@ -1844,7 +1850,7 @@ function replayOne(name, a, from) {
     const by = fromHost ? null : S.peers.get(from)?.actor;
     if (!fromHost && (!by || Math.hypot(px(x) - by.x, pz(z) - by.z) > 30)) return;
     const real = foe && fromHost, vm = fromHost ? 20 : kind === 'tornado' ? 3 : 0, rm = fromHost ? 30 : kind === 'fire' ? 4.5 : 8;
-    const ar = area(kind, px(x), pz(z), clamp(r, 0.1, rm), clamp(dur, 0, fromHost ? 20 : 10), { team: real ? 'foe' : 'vis', src: real ? S.pup.get(sid) || { team: 'foe', level: clamp(G.zone.level, 1, zoneTop()), x, z, def: {} } : null, dmg: real ? num(dmg, 0, 1e8) : 0, tick: fin(tick) ? clamp(tick, 0.1, 5) : undefined, opts: real ? hurtOpts(opts) : {}, vx: num(vx, -vm, vm), vz: num(vz, -vm, vm), floats: !!(floats & 1), dim: !!(floats & 2), nowarm: !!(floats & 4), net: true, look: typeof lk === 'string' && Object.hasOwn(LOOKS, lk) ? LOOKS[lk] : undefined });
+    const ar = area(kind, px(x), pz(z), clamp(r, 0.1, rm), clamp(dur, 0, fromHost ? 20 : 10), { team: real ? 'foe' : 'vis', src: real ? S.pup.get(sid) || { team: 'foe', level: clamp(G.zone.level, 1, zoneTop()), x, z, def: {} } : null, dmg: real ? num(dmg, 0, 1e8) : 0, tick: fin(tick) ? clamp(tick, 0.1, 5) : undefined, opts: real ? hurtOpts(opts) : {}, vx: num(vx, -vm, vm), vz: num(vz, -vm, vm), floats: !!(floats & 1), dim: !!(floats & 2), nowarm: !!(floats & 4), net: true, look: typeof lk === 'string' && Object.prototype.hasOwnProperty.call(LOOKS, lk) ? LOOKS[lk] : undefined });
     if (ar) ar.net = true;
     return;
   }

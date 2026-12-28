@@ -54,8 +54,11 @@ export function updatePlayer(dt) {
   // input
   // (the Vault and the Charge carry her like a leap: nothing cuts them short)
   const busyHard = pl.act && (pl.act.name === 'leap' || pl.act.name === 'vault' || pl.act.name === 'charge' || pl.act.name === 'roll' || pl.act.name === 'blink');
+  // (nodded off, Act XII: no blow, no skill, no touch until she wakes; a dodge wakes her, so does a blow: drowse12.js)
+  const asleep = pl.act?.name === 'nod12';
   for (const ev of takeEvents()) {
     if (G.panel) continue;
+    if (asleep && (ev.t === 'skill' || ev.t === 'tapAttack' || ev.t === 'interact')) continue;
     if (ev.t === 'skill') {
       if (busyHard) continue;
       if (ev.i === 0) { if (!pl.act || pl.act.name !== 'basic') basicAttack(ev); }

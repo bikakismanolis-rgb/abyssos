@@ -19,6 +19,11 @@ export const G = {
 };
 export const uid = () => G.nextId++;
 export function later(sec, fn) { G.timers.push({ t: sec, fn }); }
+// a zone's own boss of that kind standing in it, not yet laid to rest: `fighting`, one awake (it keeps its life over her fall,
+// and over her leaving: what its fight has laid stays as it was); `standing`, also an echo called and not yet roused, whose
+// things wait as its rise laid them (the acts' entries, world.js and world10-12)
+export const standing = (z, kind) => { const b = z?.boss; return !!(b && b.kind === kind && !b.dead && !b.removed); };
+export const fighting = (z, kind) => standing(z, kind) && !!z.boss.awake;
 export function vibrate(ms) { if (G.settings.vibrate && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { /* ignored */ } }
 
 export function newHero(cls, diff) {

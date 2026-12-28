@@ -98,8 +98,9 @@ export function damage(src, target, amount, o = {}) {
     if (!o.dot && G.player.buffs.kerch > 0) amount *= 1.2;
     // the Master's Plumb-line (Act XI): a blow on a foe held by its shadow +20% (world11 pins: a.pin11, a boss's a.pinT11)
     if (!o.dot && s.legs.has('plumbLine') && (target.pin11 > 0 || target.pinT11 > 0)) amount *= 1.2;
-    // Act XII: her first blow from behind the mask lands x1.6, and the mask is off (world12 MASK12; o.mask0: not her striking)
-    if (!o.dot && !o.quiet && !o.mask0 && !o.pure && G.zone?.act12) amount *= strike12(G.player);
+    // Act XII: her first blow from behind the mask lands x1.6, and the mask is off (world12 MASK12). Her hand's or a skill's;
+    // o.mask0: what strikes by itself (thorns, a Challenge's return, a pet's bite, a burst off a kill) is not her striking
+    if (!o.dot && !o.mask0 && !o.pure && G.zone?.act12) amount *= strike12(G.player);
     // Einar's Lantern: the Skotos's creatures it strikes stand in the light for 2 s (Revealed: nothing more on what is worse off)
     if (s.legs.has('einarLantern') && !o.dot && target.def.unlit) addVuln(target, 'revealed', 2, { quiet: true });
     // the Names: all seven that change a blow, in one product (the foe is known here, not in heroHit)
@@ -215,7 +216,7 @@ function hurtHero(src, amount, o) {
   if (p.buffs.cry > 0) amount *= 0.77;
   if (p.buffs.shrineShield > 0) amount *= 0.6;
   // a Challenge (skillsx.js): a third less, and what is turned aside goes back at the one who struck
-  if (p.buffs.challenge > 0) { amount *= 0.65; if (src && src.team === 'foe' && src.status && !src.dead && !o.dot) damage(p, src, amount * 0.9 + s.thorns, { noFx: true, quiet: true, noLoh: true, noRes: true, crit: false }); }
+  if (p.buffs.challenge > 0) { amount *= 0.65; if (src && src.team === 'foe' && src.status && !src.dead && !o.dot) damage(p, src, amount * 0.9 + s.thorns, { noFx: true, quiet: true, noLoh: true, noRes: true, crit: false, mask0: true }); }
   if (s.legs.has('stoneborn') && p.hp < p.hpMax * 0.5) amount *= 0.8;
   // Blacksoles: fire on the ground (a blow that carries a burn) a third less, nearly
   if (o.burn > 0 && s.legs.has('blacksoles')) amount *= 0.7;
@@ -244,7 +245,7 @@ function hurtHero(src, amount, o) {
     // blows that reached her life, counted (a touch that takes a moment is broken by a blow, not by a burn or a chip: world.js)
     if (amount >= p.hpMax * 0.04) p.blows = (p.blows || 0) + 1;
     if (amount > p.hpMax * 0.08) { shake(0.25); vibrate(40); Audio.sfx('playerHurt', { vol: 0.8 }); }
-    if (src && s.thorns && !src.dead && src.team === 'foe') damage(p, src, s.thorns, { noFx: true, quiet: true, noLoh: true, noRes: true });
+    if (src && s.thorns && !src.dead && src.team === 'foe') damage(p, src, s.thorns, { noFx: true, quiet: true, noLoh: true, noRes: true, mask0: true });
     if (src?.affixes?.includes('vampiric')) { src.hp = Math.min(src.hpMax, src.hp + amount * 2); }
     if (o.slow) { p.status.slow = Math.max(p.status.slow, o.slow.t); p.status.slowK = Math.max(p.status.slowK, o.slow.k); }
     if (o.freeze) p.status.freeze = Math.max(p.status.freeze, o.freeze * 0.5);
@@ -651,7 +652,7 @@ export function kill(a, src, o = {}) {
   if (s.legs.has('beaconAmulet')) healHero(G.player.hpMax * 0.05, true);
   if (s.legs.has('winterOrb') && a.status.freeze > 0) {
     explosion(a.x, a.z, 2.6, 0x9ad8ff, { smoke: 0x8ab0d0, shake: 0.1 });
-    for (const f of foes(a.x, a.z, 3)) damage(G.player, f, G.stats.wmax * G.stats.dmgMult * 1.5, { freeze: 1, quiet: true });
+    for (const f of foes(a.x, a.z, 3)) damage(G.player, f, G.stats.wmax * G.stats.dmgMult * 1.5, { freeze: 1, quiet: true, mask0: true });
   }
   if (s.legs.has('barrowCrown') && !a.boss && Math.random() < 0.12) emit('raiseAlly', a);
   killed(a, def);

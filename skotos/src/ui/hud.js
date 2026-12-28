@@ -507,7 +507,8 @@ on('flueWarn', (k) => { S.flue = Math.max(S.flue, 0.25 + 0.55 * k); if (G.zone?.
 on('hint7', (k) => hint(k));
 on('holdTick', (n) => { S.holdN = n; });
 on('holdHeld', () => { S.holdN = null; }); on('holdLost', () => { S.holdN = null; });
-on('bossIntro', (a) => {
+// his name on the bar and his music, at the phase he is in
+function bossBar(a) {
   G.bossActor = a;
   const bb = $('bossbar');
   bb.querySelector('.nm').textContent = a.name || t('mon.' + a.kind);
@@ -516,7 +517,13 @@ on('bossIntro', (a) => {
   // Tower and the Skotos
   // (Act VI: the Ketos's own; the Shade's, whichever form it wakes in, its form in the mood)
   const own = a.def?.legKey === 'shade' ? 'shade' : a.kind;
-  if (OWN_THEME.has(own)) { Audio.mood({ phase: 0, lit: false, sub: 0, under: 0, blind: 0, form: a.def?.form || 0 }); Audio.music(own); } else Audio.music('boss');
+  if (OWN_THEME.has(own)) { Audio.mood({ phase: a.phase || 0, lit: false, sub: 0, under: 0, blind: a.kind === 'ketos' && a.phase >= 2 ? 1 : 0, form: a.def?.form || 0 }); Audio.music(own); } else Audio.music('boss');
+}
+// (a fight she fell in, or left, gone back into, world.js enterZone: he has kept his life and is up already, so no name is
+// called and no sting: the rest of it used to be fought with no bar and to the zone's own music)
+on('bossBack', bossBar);
+on('bossIntro', (a) => {
+  bossBar(a);
   if (a.kind === 'ketos') Audio.sfx('ketosCall', { x: a.x, z: a.z });
   Audio.sting('bossIntro');
   // (Greek in capitals takes no accents: ΤΟ ΣΚΟΤΟΣ, not ΤΟ ΣΚΌΤΟΣ)

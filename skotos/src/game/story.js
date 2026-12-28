@@ -7,7 +7,7 @@ import { R, addLight, shake, setAtmosphere } from '../gfx/gfx.js';
 import { glowBurst, ring, P, setEmitters, explosion, fireStream, puff, sparks, splash, teleCircle } from '../gfx/fx.js';
 import { echo10Set, echo10Clear, dances10, dams10 } from './world10.js';
 import { echo11Set, echo11Clear, posts11, piers11, bossAt11 } from './world11.js';
-import { echo12Set, echo12Clear, fields12, heralds12, bossAt12, winterGoes12 } from './world12.js';
+import { echo12Set, echo12Clear, fields12, heralds12, bossAt12, winterGoes12, up12 } from './world12.js';
 import { dropShard } from './pickups.js';
 import { writeSave } from './save.js';
 import Audio from '../audio/audio.js';
@@ -347,6 +347,11 @@ on('lightBeacon', () => { if (G.mode === 'play' && G.hero.quest === 22 && !G.her
 // Ivar's fight: he comes up to the gate as the quest
 on('bossIntro', (a) => { if (a.kind === 'ivar' && !a.echo && G.hero.quest < 19) setQuest(19, true); });
 
+// an echo of Acts VIII to XII fought to its end: its zone's things and its sky go back to what the story left there
+const ECHO_BACK = { aithon: echo8Clear, ragna: echo8Clear, mandra: echo9Clear, chief: echo9Clear, kyra: echo10Clear, drakos: echo10Clear, mastoras: echo11Clear, stoicheio: echo11Clear, arkouda: echo12Clear, cheimonas: echo12Clear };
+function echoOver(a) { const fn = ECHO_BACK[a.kind], z = G.zone, k = a.kind; if (fn) later(2.4, () => { if (G.zone === z) fn(z, k); }); }
+// (co-op, a guest: the host's echo has gone down, and only its mark says so, net/coop.js: her page goes back too)
+on('bossDown', (a) => { if (a?.puppet && a.echo) echoOver(a); });
 on('kill', (a) => {
   // an echo fades back into the amber it came from: the fight is real, the story is not touched
   if (a.echo) {
@@ -357,11 +362,7 @@ on('kill', (a) => {
     const ash = a.kind === 'ivar' || a.kind === 'karthax', ice = a.kind === 'tower' || a.kind === 'skotos', deep = a.kind === 'ketos' || a.def?.legKey === 'shade', melt = a.kind === 'kallisto' || a.kind === 'kelados', ember = a.kind === 'aithon' || a.kind === 'ragna', night = a.kind === 'mandra' || a.kind === 'chief', noon10 = a.kind === 'kyra' || a.kind === 'drakos', bridge11 = a.kind === 'mastoras' || a.kind === 'stoicheio', dawn12 = a.kind === 'arkouda' || a.kind === 'cheimonas', c = ash ? 0xd8d0c0 : ice ? 0xd8ecff : deep ? 0xd0d8e8 : ember ? 0xfff0d8 : night ? 0xd8dcf0 : bridge11 ? 0xd8e4f0 : dawn12 ? 0xffe0d8 : 0xffc060;
     if (ash) dismiss(G.zone, a);
     if (deep) { const z = G.zone; dismiss5(z, a); later(2.4, () => { if (G.zone === z) echo6Clear(z); }); }
-    if (ember) { const z = G.zone, k = a.kind; later(2.4, () => { if (G.zone === z) echo8Clear(z, k); }); }
-    if (night) { const z = G.zone, k = a.kind; later(2.4, () => { if (G.zone === z) echo9Clear(z, k); }); }
-    if (noon10) { const z = G.zone, k = a.kind; later(2.4, () => { if (G.zone === z) echo10Clear(z, k); }); }
-    if (bridge11) { const z = G.zone, k = a.kind; later(2.4, () => { if (G.zone === z) echo11Clear(z, k); }); }
-    if (dawn12) { const z = G.zone, k = a.kind; later(2.4, () => { if (G.zone === z) echo12Clear(z, k); }); }
+    echoOver(a);
     later(1.2, () => { if (G.zone?.actors.includes(a)) { glowBurst(a.x, 1.2, a.z, c, 40, 3, 0.3, 1); ring(a.x, a.z, 3, c, 0.7); } });
     later(2.2, () => emit('toast', t(ash ? 'echo.done4' : ice ? 'echo.done5' : deep ? 'echo.done6' : melt ? 'echo.done7' : ember ? 'echo.done8' : night ? 'echo.done9' : noon10 ? 'echo.done10' : bridge11 ? 'echo.done11' : dawn12 ? 'echo.done12' : 'echo.done'), 'quest'));
     // (Act VII: Ivar's echo fought to its end with the Names open gives his: ivarEcho7, names7.js)
@@ -3813,9 +3814,13 @@ function talk12(kind, actor) {
   const h = G.hero, F = h.flags, zid = G.zone?.id, on12 = h.quest >= 80 && !F.act12;
   // Morfo by her fire: soup (her life and flask), her man, the mask; by the drum while he dances; at Winterfold, the shirt
   if (kind === 'morfo') {
+    // (never while the Bear is up: by the drum she has eyes for him alone, world12)
+    if (up12(G.zone)) return true;
     heal();
     if (F.act12) { emit('dialog', { who: 'morfo', lines: ['d.morfo.end'] }); return true; }
     if (zid === 'winterfold') { emit('dialog', { who: 'morfo', lines: ['d.morfo.shirt'] }); return true; }
+    // (his mask off, this same visit: she sits by him, and has nothing more to ask of anyone)
+    if (bRest12(F)) { emit('dialog', { who: 'morfo', lines: ['d.morfo.freed'], end: () => { F.morfo12 = true; giveMask12(); writeSave(); } }); return true; }
     const first = !F.morfo12, rim = fields12(F) >= 3 && !bRest12(F);
     emit('dialog', { who: 'morfo', lines: first ? ['d.morfo.1', 'd.morfo.2', 'd.morfo.3', 'd.morfo.4', ...(rim ? ['d.morfo.rim'] : [])] : rim ? ['d.morfo.rim'] : ['d.morfo.again'], end: () => { F.morfo12 = true; if (rim) F.rim12 = true; giveMask12(); writeSave(); } });
     return true;

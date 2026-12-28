@@ -274,12 +274,14 @@ const T = {
       n.v = 50; const f = G.zone.L.spots.fire; window.__at(f.x + 2, f.z + 1.5); const t1 = G.time, v1 = n.v; await window.__gwait(1.2); out.warm = +((v1 - n.v) / (G.time - t1)).toFixed(1);
       window.__at(p.x, p.z); n.v = 99; N.napAdd12(5); await window.__gwait(0.15); out.nod = n.nod > 0 && pl.act?.name === 'nod12'; out.lids = getComputedStyle(document.getElementById('lids') || document.body).opacity; const x0 = pl.x, z0 = pl.z; let far = 0, seen = 0; window.__D.IN.keys.add('d'); await window.__gwhen(() => { if (!(n.nod > 0)) return true; seen++; far = Math.max(far, Math.hypot(pl.x - x0, pl.z - z0)); return false; }, 3); window.__D.IN.keys.delete('d'); out.still = seen > 0 && far < 0.15; out.far = +far.toFixed(2); out.word = window.__toast('nap12.first').shown; out.up = +n.v.toFixed(0);
       n.v = 99; N.napAdd12(5); await window.__gwait(0.2); const k = window.__foe('chionolykos', p.x + 1, p.z); k.status.stun = 99; pl.iframes = 0; window.__C.damage(k, pl, 5, {}); await window.__gwait(0.12); out.blow = !(n.nod > 0); window.__C.kill(k, pl, { noLoot: true });
-      n.v = 99; N.napAdd12(5); await window.__gwait(0.2); out.nod2 = n.nod > 0; await window.__dodge(); await window.__gwait(0.1); out.dodge = !(n.nod > 0) && n.v <= K.after; return out;
+      n.v = 99; N.napAdd12(5); await window.__gwait(0.2); out.nod2 = n.nod > 0; await window.__dodge(); await window.__gwait(0.1); out.dodge = !(n.nod > 0) && n.v <= K.after;
+      n.v = 99; N.napAdd12(5); await window.__gwait(0.1); const Q = window.__D.IN; for (const e of [{ t: 'skill', i: 0 }, { t: 'skill', i: 1 }, { t: 'tapAttack' }, { t: 'interact' }]) Q.events.push(e); await window.__gwait(0.35); out.held = n.nod > 0 && pl.act?.name === 'nod12'; return out;
     });
     beat('Winterfold itself brings it slowly; a Drowsemoth\'s touch at once', r.drift > r.K.drift * 0.6 && r.moth >= r.K.moth * 0.8, r);
     beat('by a fire it melts away', r.warm >= r.K.warm * 0.6, { warm: r.warm });
     beat('full, she nods off: no step, the lids close; then she is up again, and a word the first time', r.nod && r.still && +r.lids > 0.3 && r.up <= 45 && r.word, { nod: r.nod, still: r.still, lids: r.lids, up: r.up, word: r.word });
     beat('a blow wakes her at once, and so does a dodge', r.blow && r.nod2 && r.dodge, { blow: r.blow, dodge: r.dodge });
+    beat('asleep on her feet she strikes no blow, does no skill, touches nothing', r.held, { held: r.held });
   },
   async band() {
     await open('auto=almonds&lvl=70&flags=' + AL + '&quest=82&q=0&nopacks&nostory');
@@ -351,6 +353,9 @@ const T = {
     beat('a ring of the bells close to him puts him out of step and opens him to blows a while; not twice running', rung.dazed > 0.4 && rung.t > 1 && !rung.twice && rung.x1 > rung.x0 * 1.05, rung);
     await ev(() => { const a = window.__G.zone.boss; a.hp = a.hpMax * 0.6; });
     const r1 = await until(() => (window.__G.zone.act12.drum?.ready ? window.__toast('drum12.ready') : null), null, 12000); beat('at 66% Morfo\'s drum is ready, and she is told', r1?.shown, r1); await shot('bear-drum');
+    // (Morfo stands a step from it: she keeps no talk while he is up, and the drum's prompt is the one she sees)
+    const near = await ev(async () => { const G = window.__G, A = G.zone.act12, m = A.npcs.morfo, d = A.drum, W = await import('/src/game/world.js'); window.__at((m.it.x + d.x) / 2, (m.it.z + d.z) / 2); await window.__gwait(0.1); return { gap: +Math.hypot(m.it.x - d.x, m.it.z - d.z).toFixed(1), morfo: !!m.it.used, prompt: W.nearestInteract()?.kind }; });
+    beat('Morfo by the drum watches him: the prompt there is the drum\'s', near.morfo && near.prompt === 'drum12', near);
     const g1 = await give('drum'), s1 = await ev(() => window.__rec12.stop.find((e) => e.ev === 'arkoudaStop' && e.k === 1) || null); beat('beaten: he stops, open to blows', g1 && s1 && Math.max(s1.dazed, (s1.dazed2 ?? 0) + 0.2) >= 4.5, s1);
     await ev(() => { const a = window.__G.zone.boss; a.dazed = 0; }); await ev(() => window.__gwhen(() => { const L = window.__act12.AI_LOG; return (L['arkouda:masks'] || 0) >= 1 && (L['arkouda:called'] || 0) >= 1; }, 60)); await shot('bear-masks');
     await ev(() => { const a = window.__G.zone.boss; a.dazed = 0; a.hp = a.hpMax * 0.3; });
@@ -408,8 +413,8 @@ const T = {
       // (her keepers let go, one blow past her life; then up again where the zone puts her)
       await ev(() => { const G = window.__G; window.__immortal = window.__tank = false; G.player.iframes = 0; G.player.hp = 1; window.__C.damage(G.zone.boss, G.player, 1e9, {}); });
       const down = await until(() => (window.__G.player.dead ? true : null), null, 8000); await W(() => window.__G.panel === 'dead' && !!document.querySelector('[data-a="respawn"]'), null, 15000); await ev(() => document.querySelector('[data-a="respawn"]')?.click()); await W(() => window.__G.mode === 'play' && !window.__G.player.dead && !document.getElementById('fade')?.classList.contains('on'), null, 60000); await gwait(0.6);
-      const r = await ev(() => { const G = window.__G, z = G.zone, b = z.boss, A = z.act12; return { hp: +(b.hp / b.hpMax).toFixed(2), trees: A.trees.map((q) => [q.n, q.open, q.ready, +(q.look?.u ?? 0).toFixed(1)].join('/')).join(' '), drum: A.drum ? [A.drum.used, !!A.drum.ready].join('/') : null, mirror: A.mirror ? [A.mirror.used, !!A.mirror.ready].join('/') : null, sky: A.sky, there: Math.round(Math.hypot(G.player.x - z.L.spots.arena.x, G.player.z - z.L.spots.arena.z)) }; });
-      beat(kind + ': she falls and gets up outside; the fight is where she left it: what was used is used, what was ready is ready', used && down && r.hp < 0.3 && r.there > 14 && (kind === 'arkouda' ? r.drum === 'true/false' && r.mirror === 'false/true' : r.trees === '3/true/false/1 0/false/true/0' && r.sky === 'winterfold1'), { used, down, ...r });
+      const r = await ev(() => { const G = window.__G, z = G.zone, b = z.boss, A = z.act12; return { hp: +(b.hp / b.hpMax).toFixed(2), trees: A.trees.map((q) => [q.n, q.open, q.ready, +(q.look?.u ?? 0).toFixed(1)].join('/')).join(' '), drum: A.drum ? [A.drum.used, !!A.drum.ready].join('/') : null, mirror: A.mirror ? [A.mirror.used, !!A.mirror.ready].join('/') : null, sky: A.sky, bar: G.bossActor === b && !document.getElementById('bossbar').hidden, there: Math.round(Math.hypot(G.player.x - z.L.spots.arena.x, G.player.z - z.L.spots.arena.z)) }; });
+      beat(kind + ': she falls and gets up outside; the fight is where she left it: what was used is used, what was ready is ready', used && down && r.hp < 0.3 && r.there > 14 && r.bar && (kind === 'arkouda' ? r.drum === 'true/false' && r.mirror === 'false/true' : r.trees === '3/true/false/1 0/false/true/0' && r.sky === 'winterfold1'), { used, down, ...r });
       await stand(at); const second = kind === 'arkouda' ? await give('mirror') : await rung(1), st = await ev((k) => window.__rec12.stop.filter((e) => e.ev === k).map((e) => e.k), kind === 'arkouda' ? 'arkoudaStop' : 'cheimonasTree');
       beat(kind + ': and the second stops him as if she had never fallen', second && st.join() === '1,2', { second, st });
       // (at his floor, and down again: what ends it is still bare to the hand)

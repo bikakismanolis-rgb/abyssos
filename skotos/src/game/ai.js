@@ -627,7 +627,7 @@ const AI = {
     if (a.cd <= 0 && los && d < 11 && !pl.dead) {
       a.state = 'flour12'; a.atkT = 0; a.cd = a.def.atkTime * rand.range(1.2, 1.6); a.avatar?.play('throw', 1, { hitIn: 0.45 });
       const x = pl.x, z = pl.z, tl = teleCircle(x, z, Fl.r, Fl.t, TELE12), z0 = G.zone;
-      fall12(mesh12A('sack', () => [{ geo: RG.ico(0.2, 1), color: 0xe8dcc0, o: { sy: 1.2 } }, { geo: RG.cyl(0.05, 0.09, 0.1, 6), color: 0xb8a47c, o: { y: 0.24 } }]), { x: a.x, y: 1.9, z: a.z }, { x, y: 0.2, z }, Fl.t - 0.45, { wait: 0.45, arc: 2.4, spin: 8, fn() { killTele(tl); if (G.zone !== z0) return; Audio.sfx('snowball12', { x, z, vol: 0.7 }); puff(x, 0.6, z, 16, 0xf6f1e6, 1.8, 1.8, 1.2); CLOUD12.push({ x, z, r: Fl.r, t: Fl.sec, zone: z0 }); if (!a.dead) for (const p of heroes()) if (!p.dead && Math.hypot(p.x - x, p.z - z) < Fl.r + (p.radius || 0.5) * 0.4) hitHero(a, p, Fl.k, { target: p }); } });
+      fall12(mesh12A('sack', () => [{ geo: RG.ico(0.2, 1), color: 0xe8dcc0, o: { sy: 1.2 } }, { geo: RG.cyl(0.05, 0.09, 0.1, 6), color: 0xb8a47c, o: { y: 0.24 } }]), { x: a.x, y: 1.9, z: a.z }, { x, y: 0.2, z }, Fl.t - 0.45, { wait: 0.45, arc: 2.4, spin: 8, fn() { killTele(tl); if (G.zone !== z0) return; Audio.sfx('snowball12', { x, z, vol: 0.7 }); puff(x, 0.6, z, 16, 0xf6f1e6, 1.8, 1.8, 1.2); CLOUD12.push({ x, z, r: Fl.r, t: Fl.sec, zone: z0 }); emit('flour12', x, z, Fl.r, Fl.sec); if (!a.dead) for (const p of heroes()) if (!p.dead && Math.hypot(p.x - x, p.z - z) < Fl.r + (p.radius || 0.5) * 0.4) hitHero(a, p, Fl.k, { target: p }); } });
       tally(a, 'flour'); return 0;
     }
     if (d < 5.5 && los) { const ang = angleTo(pl.x, pl.z, a.x, a.z), nx = a.x + Math.sin(ang) * 3, nz = a.z + Math.cos(ang) * 3; if (map.walkable(nx, nz)) return seek(a, nx, nz, a.speed, dt); }
@@ -2329,7 +2329,7 @@ function petAI(a, dt) {
   for (const f of foes(pl.x, pl.z, 10)) { if (f.prop || f.disguised || f.keeper) continue; const dd = (f.x - a.x) ** 2 + (f.z - a.z) ** 2; if (dd < bd) { bd = dd; tg = f; } }
   if (a.state === 'attack') {
     if (tg) face(a, tg, dt, 10);
-    if (attackTick(a, dt) && tg && Math.hypot(tg.x - a.x, tg.z - a.z) < a.def.reach + tg.radius + 0.4) damage(pl, tg, heroHit((a.dmgMult || 1) * 0.55), { knock: 1, quiet: false, noLoh: true, noRes: true, crit: false });
+    if (attackTick(a, dt) && tg && Math.hypot(tg.x - a.x, tg.z - a.z) < a.def.reach + tg.radius + 0.4) damage(pl, tg, heroHit((a.dmgMult || 1) * 0.55), { knock: 1, quiet: false, noLoh: true, noRes: true, crit: false, mask0: true });
     return 0;
   }
   if (tg) {
@@ -3481,6 +3481,8 @@ let MAT12A = null;
 const snowball12 = () => mesh12A('ball', () => [{ geo: RG.ico(0.24, 1), color: 0xf6f9ff }]);
 const flatSnow12 = () => mesh12A('blanket', () => [{ geo: RG.cyl(1, 1.06, 0.1, 18), color: 0xf4f8ff }, ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ geo: RG.ico(0.3, 1), color: i % 2 ? 0xe6eefa : 0xffffff, o: { x: Math.sin(i * 0.785) * 0.8, z: Math.cos(i * 0.785) * 0.8, y: 0.04, sy: 0.5 } }))]);
 const CLOUD12 = [], RUN12 = [];
+// (co-op, a guest: a sack of the host's Flour-throwers has burst, net/coop.js 'l12': its cloud hangs, and slows her, on her own page)
+on('flourGuest12', (x, z, r, t) => { if (G.zone?.act12 && r > 0) CLOUD12.push({ x, z, r, t, zone: G.zone }); });
 function act12Tick(dt) {
   const zn = G.zone;
   for (let i = FALL12.length - 1; i >= 0; i--) {

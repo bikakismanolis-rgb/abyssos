@@ -739,7 +739,7 @@ export function spawnNpc(kind, x, z, rot, o = {}) {
     : kind === 'shorefolk' ? { style: 'none', animSet: 'npc', idle: o.idle || ['hammer', 'Idle_Rail_Call', 'lantern'][vi] }
     : NPC5[kind] ? { style: 'none', animSet: 'npc', idle: o.idle || NPC5[kind] }
     : NPC6[kind] ? { style: 'none', animSet: 'npc', idle: o.idle || NPC6[kind] }
-    : { style: 'none', animSet: 'npc', idle: ['fold', 'talk', 'Idle_Loop'][vi] };
+    : { style: 'none', animSet: 'npc', idle: o.idle || ['fold', 'talk', 'Idle_Loop'][vi] };
   if (o.idle && !opt.idle) opt.idle = o.idle;
   const av = makeAvatar(model, opt);
   const a = new Actor({ x, z, team: 'npc', kind, radius: 0.5, speed: 0, hp: 1e9, avatar: av, rot });

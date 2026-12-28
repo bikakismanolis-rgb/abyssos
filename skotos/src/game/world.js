@@ -1,6 +1,6 @@
 // Zones: building, entering and leaving, monster packs, interactables, shadow gates.
 import * as THREE from 'three';
-import { G, later } from './state.js';
+import { G, later, standing, fighting } from './state.js';
 import { R, setAtmosphere, addLight, clearLights, updateCamera, removeLight, shake, heavyZone, zoneShadows } from '../gfx/gfx.js';
 import { diagHeavy, heavyOff } from '../gfx/diag.js';
 import { genForest, genCrypt, genTown } from '../world/gen.js';
@@ -481,6 +481,8 @@ export function enterZone(id, o = {}) {
   if (!G.hero.wps.includes(id) && id !== 'gate' && z.L.spots.waypoint && id === 'town') G.hero.wps.push(id);
   // (the Icebound Ship's waypoint is found on arrival; the Landing's with its hearth, story.js)
   emit('zoneEnter', id, z);
+  // (a boss she left in the middle of its fight is up still, with the life it had: its bar, its music and its sky are back)
+  { const b = z.boss; if (b?.awake && !b.dead && !b.removed && !b.holdWake && G.zone === z && NET.mode !== 'guest') emit('bossBack', b); }
   return z;
 }
 // a zone dropped for good (built again, or its difficulty changed): its actors, the geometry of its level (Act V's water
@@ -2683,19 +2685,18 @@ function vigilZone(z) {
   if (S.arena && !G.hero.flags.ragnaRest) z.bossSpot = { kind: 'ragna', ...(z.map.nearestFloor(S.arena.x, S.arena.z - 4.5, 3) || S.arena) };
 }
 // the House as the flags have it, on every entry: the fires, the doors (their cells shut on the map), the dark
-// a boss awake and still fighting as she comes in again: it keeps its life over her fall, and so what its fight had laid
-function fightOn8(z, kind) { const b = z.boss; return !!(b && b.kind === kind && b.awake && !b.dead && !b.removed); }
 function vigilEnter(z) {
   const F = G.hero.flags, P = z.lvl?.act8 || {}, S = z.L.spots;
   for (const it of z.act8.fires) vigilFire(z, it, !!F['bank' + it.k], true);
-  const rest = !!F.ragnaRest;
+  // (never while her echo stands: its fight has the hall dark and the Flame burning, echo8Set)
+  const rest = !!F.ragnaRest && !standing(z, 'ragna');
   const fm = P.flame?.mesh; if (fm) { fm.userData.setRank?.(rest ? 0 : 5); fm.userData.setLit?.(!rest); const lid = fm.userData.lid; if (lid) { lid.position.set(rest ? 0 : 1.25, rest ? 0 : -0.6, rest ? 0 : 0.3); lid.rotation.z = rest ? 0 : 0.5; } }
   for (const sh of P.shutters || []) sh.setOpen(rest, false);
   P.arenaDark?.setDark(rest ? 0 : 1);
   z.act8.shut = rest ? 8 : 0; z.act8.dark = 0; z.act8.flame.used = true;
   // (she fell in Ragna's hall, or left it: the fight goes on where it was, so the shutters that were down are down, and at
   // Ragna's floor the Flame is bare to the hand)
-  if (fightOn8(z, 'ragna')) { const n = z.boss.shut | 0; if (n) emit('ragnaShutter', n); z.act8.flame.used = !z.boss.floored; G.flame8Bare = !!z.boss.floored; }
+  if (fighting(z, 'ragna')) { const n = z.boss.shut | 0; if (n) emit('ragnaShutter', n); z.act8.flame.used = !z.boss.floored; G.flame8Bare = !!z.boss.floored; }
   const c = S.camp; if (c) z.checkpoint = z.map.nearestFloor(c.x, c.z, 3);
   startFlues(z.L.flues);
   setAtmosphere(ATMOS.vigil);
@@ -2904,9 +2905,9 @@ function high9Look(z, it, st) {
   if (st) addLightPool(it.x, it.z, st === 2 ? 9 : 6, Infinity, 'high9', { lamp: true, color: 0xffb060, intensity: st === 2 ? 30 : 24 });
 }
 function ridgeEnter(z) {
-  // (Mandrakoukos's fight goes on over her fall: the High Fire can be lit again: fightOn8)
-  const it = z.act9.high; z.act9.fight = fightOn8(z, 'mandra');
-  if (it) { it.cool = 0; high9Look(z, it, G.hero.flags.mandraRest ? 2 : 0); }
+  // (Mandrakoukos's fight goes on over her fall, his echo's too: the High Fire can be lit again)
+  const it = z.act9.high; z.act9.fight = fighting(z, 'mandra');
+  if (it) { it.cool = 0; high9Look(z, it, G.hero.flags.mandraRest && !standing(z, 'mandra') ? 2 : 0); }
   echoes9(z);
 }
 // the two echoes after the act (once a day each, story.js 'echo'): Mandrakoukos by the High Fire, the Lame Chief by the
@@ -2994,11 +2995,11 @@ function cover9(it, b) { it.covered = !!b; (it.h?.setCovered || it.h?.mesh?.user
 function hollowEnter(z) {
   const F = G.hero.flags, A = z.act9;
   for (const it of A.cracks) cover9(it, !!F['crack' + it.k]);
-  // (the Chief's fight goes on where it was when she fell or left: the pits as they were, open to the hand, and at his floor
-  // the great crack bare: fightOn8)
-  const on1 = fightOn8(z, 'chief');
-  if (!on1) for (const it of A.pits) { cover9(it, !!F.chiefRest); it.used = true; }
-  if (A.great) { cover9(A.great, !!F.chiefRest); A.great.used = !(on1 && z.boss.floored); G.great9Bare = !A.great.used; }
+  // (the Chief's fight goes on where it was when she fell or left, his echo's too: the pits as they were, open to the hand,
+  // and at his floor the great crack bare; covered by the story, it would leave the echo no end)
+  const on1 = fighting(z, 'chief'), done = !!F.chiefRest && !standing(z, 'chief');
+  if (!on1) for (const it of A.pits) { cover9(it, done); it.used = true; }
+  if (A.great) { cover9(A.great, done); A.great.used = !(on1 && z.boss.floored); G.great9Bare = !A.great.used; }
   if (A.cradle) A.cradle.used = !F.chiefRest || !!F.dark9;
   for (const s of A.small || []) small9(s, !!F.dark9);
   A.fight = on1; A.dark = -1; A.sleepT = 0; A.night = 0;
@@ -3121,7 +3122,7 @@ function dress7(z) {
 }
 // (the two fights draw the camera back a little, the zone's fight row, and give it back when they rest: the shade's ease
 // goes on from the row in force, sun7.js sunAtmos)
-on('bossIntro', (a) => { const z = G.zone; if (z?.act7 && (a?.kind === 'kallisto' || a?.kind === 'kelados')) sunAtmos(z, z.id + 'Fight'); });
+{ const f = (a) => { const z = G.zone; if (z?.act7 && (a?.kind === 'kallisto' || a?.kind === 'kelados')) sunAtmos(z, z.id + 'Fight'); }; on('bossIntro', f); on('bossBack', f); }
 on('bossRest', () => { if (G.zone?.act7) sunAtmos(G.zone, null); });
 on('weir7', (it) => { it.mesh?.userData.setOpen?.(true, true); });
 on('winch7', (it) => { it.mesh?.userData.setIce?.(0); it.mesh?.userData.setTurn?.(1); });

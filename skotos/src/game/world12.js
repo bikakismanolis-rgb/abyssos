@@ -4,7 +4,7 @@
 // fights (ai.js ARKOUDA, CHEIMONAS drive them by the bus), the echoes. Drowsiness is drowse12.js's.
 // world.js calls act12Zone (once, when the zone is built), act12Enter (every entry), act12Tick (every frame in the zone) and
 // almondPath (Whitecliff, built and entered); this file imports world.js's helpers and uses them only at run time.
-import { G, later } from './state.js';
+import { G, later, standing, fighting } from './state.js';
 import { R, setAtmosphere, shake } from '../gfx/gfx.js';
 import { ATMOS, mixAtmos } from '../world/atmos.js';
 import { ring, glowBurst, puff, P, teleCircle, killTele, setAmbient } from '../gfx/fx.js';
@@ -110,9 +110,9 @@ export function act12Zone(z) {
     }
     // the Dancing Ground (§9): Morfo's drum and the mirror, readied one a phase; his mask goes where he goes
     const D = S.drum, M = S.mirror;
-    if (D) { const it = A.drum = { kind: 'drum12', k: 1, x: D.x, z: D.z, r: 2.6, prompt: 'drum12.beat', used: true, ready: false, look: P12.drum }; it.use = () => { if (it.used || !it.ready) return; touch(1.5, it, 0.9, () => emit('drum12', it, z), { take: false }); }; z.interact.push(it); }
-    if (M) { const it = A.mirror = { kind: 'mirror12', k: 2, x: M.x, z: M.z, r: 2.6, prompt: 'mirror12.show', used: true, ready: false, look: P12.mirror }; it.use = () => { if (it.used || !it.ready) return; touch(1.5, it, 1.6, () => emit('mirror12', it, z), { take: false }); }; z.interact.push(it); }
-    { const it = A.mask = { kind: 'maskK', x: S.arena?.x ?? 0, z: S.arena?.z ?? 0, r: 3.4, prompt: 'maskK.take', used: true }; it.use = () => { if (it.used) return; touch(2.0, it, 1.5, () => emit('maskK', it, z), { take: true, tough: true }); }; z.interact.push(it); }
+    if (D) { const it = A.drum = { kind: 'drum12', k: 1, x: D.x, z: D.z, r: 2.6, prio: 1, prompt: 'drum12.beat', used: true, ready: false, look: P12.drum }; it.use = () => { if (it.used || !it.ready) return; touch(1.5, it, 0.9, () => emit('drum12', it, z), { take: false }); }; z.interact.push(it); }
+    if (M) { const it = A.mirror = { kind: 'mirror12', k: 2, x: M.x, z: M.z, r: 2.6, prio: 1, prompt: 'mirror12.show', used: true, ready: false, look: P12.mirror }; it.use = () => { if (it.used || !it.ready) return; touch(1.5, it, 1.6, () => emit('mirror12', it, z), { take: false }); }; z.interact.push(it); }
+    { const it = A.mask = { kind: 'maskK', x: S.arena?.x ?? 0, z: S.arena?.z ?? 0, r: 3.4, prio: 1, prompt: 'maskK.take', used: true }; it.use = () => { if (it.used) return; touch(2.0, it, 1.5, () => emit('maskK', it, z), { take: true, tough: true }); }; z.interact.push(it); }
     if (S.upPath && !z.L.exits.some((e) => e.to === 'winterfold')) {
       const p = z.map.nearestFloor(S.upPath.x, S.upPath.z - 1, 3) || S.upPath, e = { x: p.x, z: p.z, to: 'winterfold', label: 'exit.winterfold', locked: 'bearRest', act12: true };
       z.L.exits.push(e); z.interact.push({ kind: 'exit', to: e.to, x: e.x, z: e.z, r: 2.6, prompt: e.label, locked: e.locked, use: () => takeExit(z, e) });
@@ -128,7 +128,7 @@ export function act12Zone(z) {
     A.firs = (S.firs || []).map((f, i) => ({ i, k: f.k, x: f.x, z: f.z, load: 1, t: 0, falling: false }));
     // Winter's Yard (§10): the two almond trees the fight readies (three rings of the bells open one), and the branch
     for (const q of S.yardTrees || []) A.trees.push({ k: q.k, x: q.x, z: q.z, n: 0, ready: false, open: false, look: P12.yardTrees?.[q.k - 1] });
-    { const it = A.branch = { kind: 'branchK', x: S.arena?.x ?? 0, z: S.arena?.z ?? 0, r: 3.2, prompt: 'branchK.give', used: true }; it.use = () => { if (it.used) return; touch(2.0, it, 1.9, () => emit('branchK', it, z), { take: false, tough: true }); }; z.interact.push(it); }
+    { const it = A.branch = { kind: 'branchK', x: S.arena?.x ?? 0, z: S.arena?.z ?? 0, r: 3.2, prio: 1, prompt: 'branchK.give', used: true }; it.use = () => { if (it.used) return; touch(2.0, it, 1.9, () => emit('branchK', it, z), { take: false, tough: true }); }; z.interact.push(it); }
     if (S.arena && !resting(F, 'cheimonas')) { const p = bossAt12(z, 'cheimonas'); z.bossSpot = { kind: 'cheimonas', x: p.x, z: p.z }; }
   }
   // the Nine Sleepyheads (§8): five on the Terraces (k 1-5), four in Winterfold (k 6-9); shut until she wears the bells
@@ -149,7 +149,7 @@ export function act12Enter(z) {
   A.warm = []; if (S.fire) A.warm.push({ x: S.fire.x, z: S.fire.z, r: 5 });
   // (a fight she fell in, or left, goes on where it was: the boss keeps its life, so what it had made ready stays ready, a
   // tree rung open stays open, and at its floor what ends it stays bare to the hand)
-  const b = z.boss, floored = (k) => !!(b && b.kind === k && !b.dead && b.floored), fight = (k) => !!(b && b.kind === k && b.awake && !b.dead && !b.removed);
+  const b = z.boss, floored = (k) => !!(b && b.kind === k && !b.dead && b.floored), fight = (k) => fighting(z, k);
   clearWake12(); setThaw(fin ? (z.id === 'almonds' ? 0.84 : 0.6) : 0, true);
   const c = S.camp; if (c) z.checkpoint = z.map.nearestFloor(c.x, c.z + 4, 3);
   if (z.id === 'almonds') {
@@ -166,7 +166,9 @@ export function act12Enter(z) {
     setAtmosphere(A.skyNow); setAmbient(rest ? 'winterfoldDay' : 'winterfold');
     for (const it of A.heralds) heraldLook(it, !!F['wake12_' + it.k], false);
     for (const f of A.firs) { f.load = fin ? 0 : 1; f.t = 0; f.falling = false; z.lvl?.act12?.firs?.setLoad(f.i, f.load); }
-    for (const q of A.trees) { if (!on1) { q.ready = false; q.n = rest ? BELLS12.yard : 0; q.open = rest; } q.look?.setBloom(q.open ? 1 : q.n / BELLS12.yard); if (q.open) A.warm.push({ x: q.x, z: q.z, r: 4 }); }
+    // (an echo called and not yet roused: his two trees are bare again, echo12Set; open, the fight would have no stops)
+    const bare = standing(z, 'cheimonas') || !rest;
+    for (const q of A.trees) { if (!on1) { q.ready = false; q.n = bare ? 0 : BELLS12.yard; q.open = !bare; } q.look?.setBloom(q.open ? 1 : q.n / BELLS12.yard); if (q.open) A.warm.push({ x: q.x, z: q.z, r: 4 }); }
     if (A.branch) { A.branch.used = !floored('cheimonas'); G.branchKBare = !A.branch.used; } G.maskKBare = false;
     z.lvl?.act12?.flock?.setAwake(rest);
     for (const it of A.heralds) if (it.used) z.checkpoint = wakeBy(z, it) || z.checkpoint;
@@ -192,6 +194,8 @@ export function act12Tick(z, dt) {
   if (A.hush && (A.hush.t -= dt) <= 0) A.hush = null;
   const w = pl && A.warm.some((q) => Math.hypot(q.x - pl.x, q.z - pl.z) < q.r);
   napTick12(dt, { warm: w, hush: !!(A.hush && !w && inHush(pl)), drift: z.id === 'winterfold' && !resting(F, 'cheimonas') });
+  // (Morfo by the drum watches him dance: no word of hers, and no prompt of hers over the drum's, while the fight is on)
+  if (z.id === 'almonds' && A.npcs.morfo) A.npcs.morfo.it.used = up12(z);
   // the thing she takes from a boss at its floor stays at its side
   const b = z.boss, follow = z.id === 'almonds' ? A.mask : A.branch; if (follow && b && !b.dead && !b.removed && (b.kind === 'arkouda' || b.kind === 'cheimonas')) { follow.x = b.x; follow.z = b.z; }
   // Winter walking away: a crocus in each footprint
@@ -279,14 +283,15 @@ on('cry12', (a) => {
   for (const h of NET.remotes) if (live(h) && Math.hypot(h.x - a.x, h.z - a.z) < MASK12.cry) h.mask12 = false;
   for (const b of z.actors) if (b.team === 'foe' && !b.dead && !b.dormant && !b.boss && Math.hypot(b.x - a.x, b.z - a.z) < MASK12.cry) b.aggro = true;
 });
+// a boss of the act up and fighting, on the host's page or a guest's
+export const up12 = (z) => !!z && z.actors.some((a) => a.boss && a.team === 'foe' && !a.dead && !a.removed && (a.awake || (a.puppet && a.aggro)));
 function maskTick(z, dt) {
   const pl = G.player, F = G.hero.flags; if (!pl) return;
   const has = !!(F.mask12 && !done12(F)); heroMask12(pl, has ? !!pl.mask12 : null);
   if (pl.mask12T > 0) pl.mask12T -= dt;
   if (!has || pl.dead) { pl.mask12 = false; return; }
   pl.quiet12 = (pl.quiet12 || 0) + dt;
-  const fight = z.actors.some((a) => a.boss && a.team === 'foe' && !a.dead && !a.removed && (a.awake || (a.puppet && a.aggro)));
-  if (fight) { unmask(pl, 'boss'); return; }
+  if (up12(z)) { unmask(pl, 'boss'); return; }
   if (!pl.mask12 && pl.quiet12 >= MASK12.quiet && G.mode === 'play' && !z.actors.some((a) => a.team === 'foe' && a.aggro && !a.dead && !a.removed && !a.dormant && Math.hypot(a.x - pl.x, a.z - pl.z) < MASK12.far)) { pl.mask12 = true; heroMask12(pl, true); Audio.sfx('maskOn12', { vol: 0.5 }); emit('mask12', true); tellOnce('maskSeen12', 'mask12.first', 0.2); }
 }
 // (co-op, a guest: a Magpie of the host's has seen through her mask, net/coop.js 'y12')
@@ -350,7 +355,10 @@ on('cheimonasFloor', (a) => { const it = G.zone?.act12?.branch; if (!it) return;
 on('branchK', (it, z) => { if (!z?.act12 || it !== z.act12.branch) return; it.used = true; G.branchKBare = false; Audio.sfx('branch12', { x: it.x, z: it.z, vol: 1 }); petals12(it.x, 3, it.z, 40, 1.4); glowBurst(it.x, 2.4, it.z, 0xffe0e8, 26, 3, 0.35, 1.1); const F = G.hero.flags; if (!F.winterRest) { F.winterRest = true; writeSave(); } emit('quest'); });
 // the sky eased from where it stands to a row, over sec seconds
 export function sky12(z, row, sec = 3) { const A = z?.act12, to = ATMOS[row]; if (!A || !to) return; const from = A.skyNow || ATMOS[z.id]; A.skyNow = to; A.sky = row; anim(z, sec, (u) => { if (G.zone === z && A.skyNow === to) setAtmosphere(u >= 1 ? to : mixAtmos(from, to, u * u * (3 - 2 * u))); }); }
-on('bossIntro', (a) => { const z = G.zone, A = z?.act12; if (!A) return; if (a?.kind === 'arkouda') { setAtmosphere(ATMOS.almondsFight); A.skyNow = ATMOS.almondsFight; } if (a?.kind === 'cheimonas') { setAtmosphere(ATMOS.winterfoldFight); A.skyNow = ATMOS.winterfoldFight; } });
+// (his fight gone back into, 'bossBack': the Bear's sky; Winter's is laid by his trees, act12Enter)
+const bearSky = (a) => { const A = G.zone?.act12; if (A && a?.kind === 'arkouda') { setAtmosphere(ATMOS.almondsFight); A.skyNow = ATMOS.almondsFight; } };
+on('bossBack', bearSky);
+on('bossIntro', (a) => { const z = G.zone, A = z?.act12; if (!A) return; bearSky(a); if (a?.kind === 'cheimonas') { setAtmosphere(ATMOS.winterfoldFight); A.skyNow = ATMOS.winterfoldFight; } });
 // a boss of the act laid to rest (never an echo): the zone's side of it, on the host's page (bossRest) and on a guest's
 // (act12Presence, when the host's flags say so)
 function rested12(z, kind) {
@@ -360,7 +368,7 @@ function rested12(z, kind) {
     Audio.mood({ rest: 1 }); later(9, () => { Audio.mood({ rest: 0 }); if (G.zone?.id === 'almonds') Audio.music('almonds'); }); return;
   }
   if (A.branch) A.branch.used = true; G.branchKBare = false; A.hush = null;
-  sky12(z, 'winterfoldDay', 9); setAmbient('winterfoldDay'); for (const q of A.trees) if (!q.open) { bloom(z, q.look, q.n / BELLS12.yard, 1, 1.6); q.open = true; q.ready = false; A.warm.push({ x: q.x, z: q.z, r: 4 }); }
+  sky12(z, 'winterfoldDay', 9); setAmbient('winterfoldDay'); for (const q of A.trees) if (!q.open) { bloom(z, q.look, q.n / BELLS12.yard, 1, 1.6); q.n = BELLS12.yard; q.open = true; q.ready = false; A.warm.push({ x: q.x, z: q.z, r: 4 }); }
   later(5, () => { if (G.zone === z) { z.lvl?.act12?.flock?.setAwake(true); Audio.sfx('sheep12', { x: G.player?.x ?? 0, z: G.player?.z ?? 0, vol: 0.7 }); } }); anim(z, 14, (u) => setThaw(0.34 * u));
   Audio.mood({ rest: 1 }); later(20, () => { Audio.mood({ rest: 0, spring: 1 }); if (G.zone?.id === 'winterfold') Audio.music('winterfold'); });
 }
@@ -414,10 +422,11 @@ export function guest12(z, c) {
   const A = z?.act12; if (!A || !Array.isArray(c)) return; const [clk, dm, tr, mk, br, fr, yg] = c;
   if (Math.abs(A.clock - clk / 10) > 0.6) A.clock = clk / 10;
   const lay = (it, on2) => { if (!it || on2 === !!it.ready) return; it.ready = on2; it.used = !on2; it.look?.setReady?.(on2); if (!on2) it.look?.setDone?.(true); }; lay(A.drum, !!(dm & 1)); lay(A.mirror, !!(dm & 2));
-  for (const q of A.trees) { const n = (tr >> ((q.k - 1) * 2)) & 3, rd = !!(tr & (8 << q.k)); if (n !== q.n) { const u0 = q.n / BELLS12.yard; q.n = n; if (n > u0 * BELLS12.yard) bloom(z, q.look, u0, n / BELLS12.yard, 0.8); else q.look?.setBloom(n / BELLS12.yard); q.open = n >= BELLS12.yard; if (q.open) { A.warm.push({ x: q.x, z: q.z, r: 4 }); sky12(z, q.k >= 2 ? 'winterfold2' : 'winterfold1', 4); } } q.ready = rd; }
+  for (const q of A.trees) { const n = (tr >> ((q.k - 1) * 2)) & 3, rd = !!(tr & (8 << q.k)); if (n !== q.n) { const u0 = q.n / BELLS12.yard; q.n = n; if (n > u0 * BELLS12.yard) bloom(z, q.look, u0, n / BELLS12.yard, 0.8); else q.look?.setBloom(n / BELLS12.yard); q.open = n >= BELLS12.yard; A.warm = A.warm.filter((w) => w.x !== q.x || w.z !== q.z); if (q.open) { A.warm.push({ x: q.x, z: q.z, r: 4 }); if (up12(z)) sky12(z, q.k >= 2 ? 'winterfold2' : 'winterfold1', 4); } } q.ready = rd; }
   if (A.mask) { A.mask.used = !mk; G.maskKBare = !!mk; } if (A.branch) { A.branch.used = !br; G.branchKBare = !!br; }
   for (const f of A.firs) { const bare = !!(fr & (1 << f.i)); if (bare && f.load >= 0.95 && !f.falling) shakeFir(z, f, null); }
-  for (const it of A.fields) if (!it.done) for (const q of it.young) { const on2 = !!(yg & (1 << ((it.k - 1) * 4 + q.i - 1))); if (on2 && !q.on) { q.on = true; bloom(z, it.look?.young?.[q.i - 1], 0, 1, 1.1); if (it.young.every((v) => v.on)) it.used = false; } }
+  // (a field left half woken sleeps again when the host comes back into it: closed here too)
+  for (const it of A.fields) if (!it.done) { for (const q of it.young) { const on2 = !!(yg & (1 << ((it.k - 1) * 4 + q.i - 1))), T = it.look?.young?.[q.i - 1]; if (on2 === !!q.on) continue; q.on = on2; if (on2) bloom(z, T, 0, 1, 1.1); else T?.setBloom(0); } it.used = !it.young.every((v) => v.on); }
 }
 export function act12Presence(z) {
   const A = z?.act12; if (!A) return; const F = G.hero.flags;

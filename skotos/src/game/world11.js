@@ -4,7 +4,7 @@
 // and the Nine Waters.
 // world.js calls act11Zone (once, when the zone is built), act11Enter (every entry), act11Tick (every frame in the zone) and
 // riverRoad (Whitecliff, built and entered); this file imports world.js's helpers and uses them only at run time.
-import { G, later } from './state.js';
+import { G, later, standing, fighting } from './state.js';
 import { R, setAtmosphere, shake, addLight, removeLight } from '../gfx/gfx.js';
 import { ATMOS } from '../world/atmos.js';
 import { ring, glowBurst, puff, P, teleCircle, teleLine, killTele, splash } from '../gfx/fx.js';
@@ -173,19 +173,20 @@ export function act11Enter(z) {
   for (const a of z.actors) if (a.pin11 || a.pinT11 || a.pinAgain11) a.pin11 = a.pinT11 = a.pinAgain11 = 0;
   // (a boss still at its floor keeps its reed or its stone bare; else they wait for the fight)
   // (and one she fell to, or left, keeps its life: what it had made ready stays ready, what was given stays given)
-  const b = z.boss, floored = (k) => !!(b && b.kind === k && !b.dead && b.floored), fight = (k) => !!(b && b.kind === k && b.awake && !b.dead && !b.removed);
+  const b = z.boss, floored = (k) => !!(b && b.kind === k && !b.dead && b.floored), fight = (k) => fighting(z, k);
   if (z.id === 'reeds') {
     // (after the act: the river's name cut in the keystone, and the flood running slower in its bed, §12)
     P11.keystone?.userData?.setNamed?.(!!F.act11); P11.river?.setCalm?.(!!F.act11);
     for (const it of A.posts) postLook(z, it, !!F['post11_' + it.k]);
-    if (!fight('mastoras')) for (const it of [A.ring, A.bread]) if (it) { it.used = true; it.ready = false; it.look?.setReady?.(false); it.look?.setGiven?.(resting(F, 'mastoras')); }
+    if (!fight('mastoras')) for (const it of [A.ring, A.bread]) if (it) { it.used = true; it.ready = false; it.look?.setReady?.(false); it.look?.setGiven?.(resting(F, 'mastoras') && !standing(z, 'mastoras')); }
     if (A.reed) { A.reed.used = !floored('mastoras'); G.reedKBare = !A.reed.used; }
     G.name11Bare = false;
     const c = S.camp; if (c) z.checkpoint = z.map.nearestFloor(c.x, c.z, 3);
     for (const it of A.posts) if (F['post11_' + it.k]) z.checkpoint = wakeBy(z, it) || z.checkpoint;
   }
   if (z.id === 'bridge') {
-    const done = resting(F, 'stoicheio');
+    // (while its echo stands the river is up again, its lamps dark and its name uncalled: echo11Set)
+    const done = resting(F, 'stoicheio') && !standing(z, 'stoicheio');
     for (const it of A.piers) pierLook(z, it, !!F['pier11_' + it.k]);
     P11.deck?.setWhole?.(!!F.act11);
     // (a lit lamp's pool of light: every entry lays it again, leaving a zone clears every light)
@@ -600,7 +601,8 @@ function riverCalm(z, quiet) {
   const pool = z.lvl?.act11?.pool; if (!pool) return;
   if (quiet) pool.setCalm?.(true); else later(0.8, () => { if (z.act11?.calm) pool.setCalm?.(true); });
 }
-on('bossIntro', (a) => { const z = G.zone; if (!z?.act11) return; if (a?.kind === 'mastoras') setAtmosphere(atmos('reedsFight')); if (a?.kind === 'stoicheio') setAtmosphere(atmos('bridgeFight')); });
+const sky11 = (a) => { const z = G.zone; if (!z?.act11) return; if (a?.kind === 'mastoras') setAtmosphere(atmos('reedsFight')); if (a?.kind === 'stoicheio') setAtmosphere(atmos('bridgeFight')); };
+on('bossIntro', sky11); on('bossBack', sky11);
 // the boss rests: the Master Mason sits on the keystone; the Stoicheio goes down into its pool (their Reed-men and
 // Water-weeds sent back by ai.js's 'reedK' and 'name11', before the kill)
 on('bossRest', (kind, a) => {

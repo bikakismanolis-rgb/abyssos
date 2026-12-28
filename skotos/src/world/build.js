@@ -1246,7 +1246,7 @@ const TOWN12 = new WeakSet();
 export function whiteTown12(group) {
   group?.traverse((o) => { if (!o.isMesh || o.isSkinnedMesh) return; for (const m of [].concat(o.material || [])) {
     if (!m || TOWN12.has(m) || !(m.isMeshLambertMaterial || m.isMeshStandardMaterial)) continue; TOWN12.add(m);
-    const prev = m.onBeforeCompile, own = Object.hasOwn(m, 'customProgramCacheKey') ? m.customProgramCacheKey : null;
+    const prev = m.onBeforeCompile, own = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? m.customProgramCacheKey : null;
     m.onBeforeCompile = function (sh, r) {
       prev?.call(this, sh, r); if (sh.uniforms.uSnow || sh.uniforms.uTown || !sh.fragmentShader.includes('#include <alphahash_fragment>') || !sh.vertexShader.includes('#include <project_vertex>')) return;
       sh.uniforms.uTown = WIND.uTown;
