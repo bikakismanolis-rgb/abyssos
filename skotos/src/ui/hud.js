@@ -17,6 +17,7 @@ import Audio from '../audio/audio.js';
 import { mapTone, tideDial } from '../game/tide.js';
 import { stageAt } from '../game/ice.js';
 import { COLD } from '../game/cold.js';
+import { nap12, napZone12 } from '../game/drowse12.js';
 import { fireOn, FIRE } from '../game/light.js';
 
 const $ = (id) => document.getElementById(id);
@@ -47,13 +48,15 @@ export function buildHud() {
   if (built) return; built = true;
   const app = $('app');
   app.appendChild(el(`<div id="vignette"></div>`));
+  app.appendChild(el(`<div id="lids" hidden></div>`));
   const hud = el(`<div id="hud" hidden>
     <div id="hurt"></div><div id="flue"></div>
     <div id="hud-tl"><div id="portrait"><span id="pic"></span><div id="lvl">1</div><div id="mlvl" hidden></div></div>
       <div id="bars"><div class="bar hp"><i class="lag"></i><i class="fill"></i><i class="shield"></i><span></span></div><div class="bar res"><i class="fill"></i></div><div id="xpbar"><i></i></div><div id="buffs"></div>
         <div id="amber" hidden><span class="ic">${TEAR}</span><div class="ab"><i></i></div><b></b></div>
         <div id="cling" hidden><span class="ic">${TICK}</span><b></b></div>
-        <div id="cold" hidden><span class="fl" hidden>${ICON.flame}</span><span class="ic">${SNOW}</span><div class="cb"><i></i><u></u></div><b></b></div></div></div>
+        <div id="cold" hidden><span class="fl" hidden>${ICON.flame}</span><span class="ic">${SNOW}</span><div class="cb"><i></i><u></u></div><b></b></div>
+        <div id="nap" hidden><span class="ic">${ICON.moon12}</span><div class="cb"><i></i></div><b></b></div></div></div>
     <div id="hud-tr"><div id="mmw"><canvas id="minimap" width="264" height="264"></canvas><div id="tide" hidden>${DIAL}</div></div>
       <div id="hud-btns"><button class="hbtn" id="h-bag" aria-label="bag">${ICON.bag}</button><button class="hbtn" id="h-skills" aria-label="skills">${ICON.book}</button><button class="hbtn" id="h-menu" aria-label="menu">${ICON.menu}</button></div>
       <div id="quest"></div></div>
@@ -169,9 +172,11 @@ export function updateHud(dt) {
   const bf = [];
   // (Act V: Warmed, a beam's warmth, is a flame)
   // (Act XI: Measured, a measuring reed with its line hud.measured, world11; the Stoicheio's Scale after a dodge, a scale)
-  for (const k in pl.buffs) if (pl.buffs[k] > 0 && k !== 'evergreen') bf.push(`<div class="bf${k === 'memory' ? ' mem' : k === 'seen' ? ' seen' : k === 'warmed' ? ' warm' : k === 'measured' ? ' measured' : ''}"${k === 'seen' || k === 'warmed' || k === 'mute' || k === 'measured' ? ` title="${t('hud.' + k)}"` : ''}>${k === 'memory' ? TEAR : k === 'seen' ? EYE : k === 'mute' ? HUSH : k === 'measured' ? ICON.reed : ICON[{ cry: 'horn', shrineFury: 'flame', shrineSpeed: 'roll', shrineFortune: 'coin', shrineShield: 'shield', warmed: 'flame', challenge: 'horn', bulwark: 'bulwark', alpha: 'wolf', call: 'horn', kerch: 'flame', scale11: 'scale' }[k] || 'star']}<b>${Math.ceil(pl.buffs[k])}</b></div>`);
+  for (const k in pl.buffs) if (pl.buffs[k] > 0 && k !== 'evergreen') bf.push(`<div class="bf${k === 'memory' ? ' mem' : k === 'seen' ? ' seen' : k === 'warmed' ? ' warm' : k === 'measured' ? ' measured' : ''}"${k === 'seen' || k === 'warmed' || k === 'mute' || k === 'measured' ? ` title="${t('hud.' + k)}"` : ''}>${k === 'memory' ? TEAR : k === 'seen' ? EYE : k === 'mute' ? HUSH : k === 'measured' ? ICON.reed : ICON[{ cry: 'horn', shrineFury: 'flame', shrineSpeed: 'roll', shrineFortune: 'coin', shrineShield: 'shield', warmed: 'flame', challenge: 'horn', bulwark: 'bulwark', alpha: 'wolf', call: 'horn', kerch: 'flame', scale11: 'scale', cloak12: 'scale' }[k] || 'star']}<b>${Math.ceil(pl.buffs[k])}</b></div>`);
   // (Act VII: Rested, the kills left at double Mastery experience: game/rested7.js)
   { const rs = (h.__real || h).rest | 0; if (rs > 0) bf.push(`<div class="bf" title="${t(h.cls === 'ranger' ? 'hud.rested.r' : 'hud.rested')}">${ICON.star}<b>${rs}</b></div>`); }
+  // (Act XII: the mask on her face, no clock: it stays until she strikes or is struck)
+  if (pl.mask12 && G.zone?.act12) bf.push(`<div class="bf masked" title="${t('hud.masked12')}">${ICON.mask12}</div>`);
   const bh = bf.join('');
   if (bh !== S.bh) { $('buffs').innerHTML = bh; S.bh = bh; }
   // amber sap: the build-up toward an amber-lock, then the lock itself (a dodge breaks it)
@@ -186,6 +191,7 @@ export function updateHud(dt) {
     if (S.amb !== lb) { am.querySelector('b').textContent = lb; S.amb = lb; }
   }
   coldHud(pl, cz);
+  napHud(pl);
   tideHud();
   // Act V: the first time she stands on webbed thin ice, what it means
   if (cz && (S.iceT = (S.iceT || 0) - dt) <= 0) { S.iceT = 0.25; if (stageAt(pl.x, pl.z) >= 2) hint('ice'); const zb = G.zone.boss; if (zb?.holdWake && zb.kind === 'tower' && Math.hypot(zb.x - pl.x, zb.z - pl.z) < 16) hint('skerry'); }
@@ -249,6 +255,18 @@ function coldHud(pl, on) {
   if (S.cs !== cls) { el.className = cls; S.cs = cls; }
   const lb = t(st === 'none' ? 'hud.cold' : 'hud.' + st);
   if (S.cb !== lb) { el.querySelector('b').textContent = lb; S.cb = lb; }
+}
+// Act XII: Drowsiness in the Cold's place, a drowsy moon and a violet bar; and her eyelids (#lids), which begin to droop at 60
+// and close when she nods off
+function napHud(pl) {
+  const el = $('nap'), v = nap12.v, show = napZone12() && !pl.dead && (v >= 1 || nap12.nod > 0);
+  if (el.hidden === show) el.hidden = !show;
+  const k = show ? (nap12.nod > 0 ? 1 : Math.max(0, (v - 60) / 40) * 0.42) : 0, ks = k.toFixed(2), lid = $('lids');
+  if (S.nk !== ks) { S.nk = ks; lid.style.setProperty('--k', ks); lid.hidden = k <= 0; }
+  if (!show) return;
+  const w = (v / 100).toFixed(3); if (S.nw !== w) { el.querySelector('i').style.transform = `scaleX(${w})`; S.nw = w; }
+  const cls = nap12.state + (nap12.dir > 0 ? ' up' : nap12.dir < 0 ? ' down' : ''); if (S.ns !== cls) { el.className = cls; S.ns = cls; }
+  const lb = t(nap12.nod > 0 ? 'hud.nod12' : 'hud.nap12'); if (S.nb !== lb) { el.querySelector('b').textContent = lb; S.nb = lb; }
 }
 // the tide's dial by the minimap (the Frozen Coast): the ring counts down to the next turn (gold while the bell rings); the
 // water in the middle stands at the level; the arrow says rising or falling (a bar at slack water). When the sea is
@@ -523,7 +541,7 @@ on('beamTurn', (b) => { if (G.zone?.act5 && b) Audio.sfx('beamBell', { x: b.x, z
 on('lampSnuffed', (it) => { if (G.zone?.water && it) Audio.sfx('lampSnuff', { x: it.x, z: it.z }); });
 on('louseCurl', () => hint('louse'));
 // the bosses with a theme of their own (the rest share 'boss')
-const OWN_THEME = new Set(['amaranthe', 'ivar', 'karthax', 'tower', 'skotos', 'ketos', 'shade', 'kallisto', 'kelados', 'aithon', 'ragna', 'mandra', 'chief', 'kyra', 'drakos', 'mastoras', 'stoicheio']);
+const OWN_THEME = new Set(['amaranthe', 'ivar', 'karthax', 'tower', 'skotos', 'ketos', 'shade', 'kallisto', 'kelados', 'aithon', 'ragna', 'mandra', 'chief', 'kyra', 'drakos', 'mastoras', 'stoicheio', 'arkouda', 'cheimonas']);
 // ---------- Act VI: what the deep says (the vault's groan before the black water moves, the Cradle, the bells, the names) ----------
 on('tideBell', () => { if (G.zone?.act6) Audio.sfx('iceGroan', { vol: 0.9 }); else if (G.zone?.act7) Audio.sfx('brookRoar', { vol: 0.9 }); });
 on('tideTurn', (ph) => { if (G.zone?.act6) Audio.mood({ deep: ph === 'high' ? 1 : ph === 'flood' ? 0.6 : ph === 'ebb' ? 0.4 : 0 }); });
@@ -552,7 +570,7 @@ on('dialog', (d) => {
 // tells (the First Autumn's wind, the fire leaving the beacon, the Unmaking) is told without quotes
 // (Act V: the fourth fire going out, the coal, the coast and the rite, the Freeze, the ice, the naming, the carving, home)
 // (Act XI: the Stoicheio has no words of its own, its lines are the scene's, told: d.stoicheio*)
-const NARR = /^d\.(leave|k|u|field|forge|answer\.0|ivar\.lamp|altar\.(took|refused)|out|coal|kindle|coast|landing|rite|wake|freeze|far|lit|rise|relight|naming|carve|home|answer5|stone|seal|stoicheio)\b/;
+const NARR = /^d\.(leave|k|u|field|forge|answer\.0|ivar\.lamp|altar\.(took|refused)|out|coal|kindle|coast|landing|rite|wake|freeze|far|lit|rise|relight|naming|carve|home|answer5|stone|seal|stoicheio|arkouda)\b/;
 function sayClass(k) {
   // (Isarn's shout in the cages phase is his, not the Ash King's, whatever its key)
   if (k === 'd.karthax.hint') return 'quest';

@@ -1232,6 +1232,22 @@ function ground11(type) {
   return { A: meadow, B: gravel, P: lay4('trail', 'mud', 'leaves'), W: W || undefined, s: [2.6, 2.3, 2.6], r: [0.95, 0.9, 0.9], ns: 1.0, tint: own ? 0xcfc6b8 : 0xb4aea0, dual: [1, 0], ws: 5.2,
     hueA: own ? [1.24, 0.98, 0.6] : [1.12, 0.94, 0.44], hueB: [0.86, 0.76, 0.64], hueP: [2.1, 1.82, 1.5], hueW: [1.02, 0.92, 0.84], sat: 0.86 };
 }
+// Act XII (docs/act12-contract.md §4): daybreak on the snow. Both zones on the Hanging Lake's own ground (the rime pack's
+// snow and trodden snow, the thaw's slot for the spring meadow that comes up under it: uThaw, the whole zone's), with the
+// code-made gravel at the foot of the rock and the crag, lifted for daylight, on its faces. `rings`: the fields the hero has
+// woken, WAKE12, four circles (x, z, radius, how awake 0-1) in the shader: inside one the meadow stands instead of the snow
+export const ACT12 = new Set(['almonds', 'winterfold']);
+export const WAKE12 = { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0)) };
+export function setWake12(i, x, z, r, k) { const v = WAKE12.value[i]; if (v) v.set(x, z, r, k); }
+export function clearWake12() { for (const v of WAKE12.value) v.set(0, 0, 0, 0); }
+function ground12(type) {
+  const A = lay4('rime/snow', 'snow', 'leaves'), own = A === 'rime/snow', snowy = own || A === 'snow', co = { mobile: R.mobile };
+  const trod = lay4('rime/snowTrod', 'snow', 'trail'), W = codeLayer('crag', co) || lay4('rime/seaCliff', 'cliff', 'wall');
+  const grass = codeLayer('meadow', co) || lay4('leaves'), high = type === 'winterfold';
+  return { A, B: lay4('rime/shore', 'snow', 'mud'), P: trod, W: W || undefined, s: [3.2, 5.0, trod === 'rime/snowTrod' ? 2.6 : 4.6], r: [0.6, 0.8, 0.85], ns: 1.6, tint: own ? (high ? 0xd0d8e6 : 0xd8dae2) : 0xbcc4d0, dual: [1, 0], ws: 5.4, sat: own ? 0.95 : snowy ? 0.75 : 0.35,
+    hueB: [0.9, 0.92, 0.98], hueW: high ? [0.84, 0.88, 0.98] : [0.98, 0.92, 0.9],
+    fake: !snowy, glint: true, dry: true, dryLayer: grass, dryTint: grass === 'melt/meadow' ? 0xf0f6e4 : 0x9ed070, dryU: 'uThaw', rings: true };
+}
 function ground9(type) {
   if (type === 'ridge') {
     const A = lay4('rime/snow', 'snow', 'leaves'), own = A === 'rime/snow', snowy = own || A === 'snow';
@@ -1389,7 +1405,7 @@ function buildGround(L, group) {
     }
   }
   // (Act XI: the Reedbeds' dusk reads as daylight, the Bridge's night as night; both keep the code-made layers)
-  const act11 = ACT11.has(L.type), day7 = ACT7.has(L.type) || ACT8.has(L.type) || ACT10.has(L.type) || L.type === 'reeds', act10 = ACT10.has(L.type);
+  const act11 = ACT11.has(L.type), act12 = ACT12.has(L.type), day7 = ACT7.has(L.type) || ACT8.has(L.type) || ACT10.has(L.type) || L.type === 'reeds' || act12, act10 = ACT10.has(L.type);
   // (a level that is not Act VII's: the code-made layers' GPU copies go, gfx/env.js)
   if (!day7 && !ACT9.has(L.type) && !act11) freeCodeLayers();
   for (let i = 0; i < n; i++) {
@@ -1570,7 +1586,7 @@ function buildGround(L, group) {
     for (let c = 0; c < w * h; c++) if (!(far && (L.ice[c] || L.sea?.[c] || pit(c) || sealedF(c)))) for (let k = 0; k < 6; k++) keep.push(ix[c * 6 + k]);
     geo.setIndex(keep);
   }
-  const cfg = GROUND[L.type] || (ACT7.has(L.type) ? ground7(L.type, L.mode) : ACT8.has(L.type) ? ground8(L.type) : ACT9.has(L.type) ? ground9(L.type) : ACT10.has(L.type) ? ground10(L.type) : act11 ? ground11(L.type) : act5 ? ground5(L.type) : act6 ? ground6(L.type) : act4 ? ground4(L.type) : GROUND.forest);
+  const cfg = GROUND[L.type] || (ACT7.has(L.type) ? ground7(L.type, L.mode) : ACT8.has(L.type) ? ground8(L.type) : ACT9.has(L.type) ? ground9(L.type) : ACT10.has(L.type) ? ground10(L.type) : act11 ? ground11(L.type) : act12 ? ground12(L.type) : act5 ? ground5(L.type) : act6 ? ground6(L.type) : act4 ? ground4(L.type) : GROUND.forest);
   if (act5) cfg.frozen = L.mode === 'frozen';
   // (Act V: the ice windows' centres, the corner each 2 x 2 window's cells share: the ground cuts the round hole, G_WIN)
   if (act5 && L.window) { const wins = []; for (let z = 0; z < h - 1; z++) for (let x = 0; x < w - 1; x++) if (L.window[z * w + x] && L.window[z * w + x + 1] && L.window[(z + 1) * w + x] && L.window[(z + 1) * w + x + 1] && !(x > 0 && L.window[z * w + x - 1]) && !(z > 0 && L.window[(z - 1) * w + x])) wins.push(x + 1, z + 1); cfg.wins = wins.slice(0, 16); }
@@ -1634,6 +1650,9 @@ function groundMat(cfg, type) {
   if (X.dry && DL) { const Dr = cfg.dryLayer === 'A' ? A : ENV.layers[cfg.dryLayer] || A; Object.assign(uni, { tD: { value: Dr.d }, uDryTint: { value: new THREE.Color(cfg.dryTint ?? 0xffffff).multiplyScalar(cfg.dryK ?? 1) }, uAut: WIND[cfg.dryU || 'uThaw'] }); }
   else if (X.dry) { const Dr = ENV.layers.dryleaf; Object.assign(uni, { tD: { value: (Dr || A).d }, uDryTint: { value: new THREE.Color(Dr ? 0xffffff : 0xc89a70).multiplyScalar(cfg.dryK ?? 1) }, uAut: WIND.uAutumn }); }
   if (X.dry && DL && (cfg.dryU || 'uThaw') === 'uThaw') m.onBeforeRender = thawTick;
+  // (Act XII: the fields woken, WAKE12)
+  const RG = X.dry && DL && !!cfg.rings;
+  if (RG) uni.uWk = WAKE12;
   if (X.wall) { const W = lay(cfg.W); Object.assign(uni, { tW: { value: W.d }, tWn: { value: W.n }, uWS: { value: 1 / (cfg.ws || 2.4) } }); }
   // Act V (sea.js): the snow's glints (not on low quality), the wet sand behind the ebb, the aurora's light on the ground
   // Act VI (the X6 set, ground6): the coast's ground with only its wet rims (on quality 1 and up; quality 0 draws the dry
@@ -1673,7 +1692,7 @@ function groundMat(cfg, type) {
 uniform sampler2D tA; uniform sampler2D tB; uniform sampler2D tP; uniform sampler2D tAn; uniform sampler2D tBn; uniform sampler2D tPn;
 uniform vec3 uS; uniform vec3 uR; uniform float uNS;
 varying vec4 vLay; varying vec2 vGP; varying vec3 vGN;
-float gH(vec3 c) { return sqrt(dot(c, vec3(0.3, 0.55, 0.15))); }` + (X.sap ? '\nvarying float vSap;' : '') + (X.sat ? '\nuniform float uSat;' : '') + (cfg.hueA ? '\nuniform vec3 uHueA;' : '') + (X.dry ? '\nuniform sampler2D tD; uniform vec3 uDryTint; uniform float uAut;' : '') + (X.wall ? '\nuniform sampler2D tW; uniform sampler2D tWn; uniform float uWS; varying float vGY;' : '')
+float gH(vec3 c) { return sqrt(dot(c, vec3(0.3, 0.55, 0.15))); }` + (X.sap ? '\nvarying float vSap;' : '') + (X.sat ? '\nuniform float uSat;' : '') + (cfg.hueA ? '\nuniform vec3 uHueA;' : '') + (X.dry ? '\nuniform sampler2D tD; uniform vec3 uDryTint; uniform float uAut;' : '') + (RG ? '\nuniform vec4 uWk[4];' : '') + (X.wall ? '\nuniform sampler2D tW; uniform sampler2D tWn; uniform float uWS; varying float vGY;' : '')
       + (X5.hueB ? '\nuniform vec3 uHueB;' : '') + (cfg.hueP ? '\nuniform vec3 uHueP;' : '') + (cfg.hueW ? '\nuniform vec3 uHueW;' : '') + (X5.win ? '\nuniform vec2 uWin[8];' : '') + (X5.wet ? '\nvarying float vBed; varying float vBay; varying float vBedW; uniform float uWetLevel; uniform float uLevel; uniform float uBayLevel; uniform float uFzG;' : '') + (X5.edge ? '\nvarying float vWat;' : '')
       + (X5.any ? SEA_GLSL() + '\nvarying vec3 vGW; uniform vec3 uMoonD; uniform vec3 uMoonC; uniform vec3 uHeroP; uniform vec3 uHeroC;\nvec3 gEm = vec3(0.0);' : '') + (X5.aur ? '\nvarying vec3 vGAur; varying float vGAurK;' : ''))
       .replace('#include <map_fragment>', (X5.win ? `
@@ -1741,8 +1760,12 @@ float gH(vec3 c) { return sqrt(dot(c, vec3(0.3, 0.55, 0.15))); }` + (X.sap ? '\n
   float wP = smoothstep(-0.15, 0.15, vLay.y * 2.0 - 1.3 + (hP - gh) * 1.2` + (V56 ? ' + gWob * 0.22' : '') + `);
   gc = mix(gc, cP, wP); gh = mix(gh, hP, wP);` + (X.sat ? `
   gc = mix(vec3(dot(gc, vec3(0.3, 0.59, 0.11))), gc, uSat);` : '') + (X.dry ? `
-  // the First Autumn: dry leaves drift over everything but the trodden paths (none before it: a uniform branch)
-  if (uAut > 0.001) {
+  // the First Autumn: dry leaves drift over everything but the trodden paths (none before it: a uniform branch)` + (RG ? `
+  // (Act XII: a field woken by the bells: the meadow up inside its ring, the ring's edge ragged by the slow field)
+  float wK = 0.0;
+  for (int i = 0; i < 4; i++) { float dK = distance(vGP, uWk[i].xy) + (vLay.z - 0.5) * 7.0; wK = max(wK, (1.0 - smoothstep(uWk[i].z - 1.8, uWk[i].z + 0.4, dK)) * uWk[i].w); }
+  if (uAut > 0.001 || wK > 0.001) {` : `
+  if (uAut > 0.001) {`) + `
     vec3 cD = texture2D(tD, vGP * uS.x * 0.93 + vec2(0.37, 0.11)).rgb * uDryTint;` + (DL ? `
     // (Act VII: the thaw's layer lies in patches whose share of the ground is uAut itself: the layout's own slow field,
     // vLay.z, cut near 1 - uAut, its edge ragged by the layer's relief; so the snow draws back to its hollows as the weirs
@@ -1752,8 +1775,12 @@ float gH(vec3 c) { return sqrt(dot(c, vec3(0.3, 0.55, 0.15))); }` + (X.sap ? '\n
     cD = mix(cD, vec3(0.92, 0.95, 1.0) * (0.82 + 0.3 * hD), 0.94);` : '') + `
     // (the field stretched about its middle, where a slow noise keeps most of its values; past 0.85 the cut drops away, so
     // 1 covers all but the trodden paths)
-    float tD = 1.0 - uAut - smoothstep(0.85, 1.0, uAut) * 0.9;
-    float wD = smoothstep(tD - 0.1, tD + 0.1, (vLay.z - 0.5) * 2.2 + 0.5 + (hD - 0.6) * 0.3 - wP * 0.4) * smoothstep(0.001, 0.04, uAut);` : `
+    float tD = 1.0 - uAut - smoothstep(0.85, 1.0, uAut) * 0.9;` + (RG ? `
+    // (Act XII: once the snow is all but gone the paths thaw too, and the grass on them is worn)
+    float wPk = wP * (1.0 - smoothstep(0.5, 0.8, uAut)); cD *= mix(vec3(1.0), vec3(1.02, 0.8, 0.62), wP * 0.8);
+    float wD = smoothstep(tD - 0.1, tD + 0.1, (vLay.z - 0.5) * 2.2 + 0.5 + (hD - 0.6) * 0.3 - wPk * 0.4) * smoothstep(0.001, 0.04, uAut);
+    wD = max(wD, wK * (1.0 - wPk * 0.5));` : `
+    float wD = smoothstep(tD - 0.1, tD + 0.1, (vLay.z - 0.5) * 2.2 + 0.5 + (hD - 0.6) * 0.3 - wP * 0.4) * smoothstep(0.001, 0.04, uAut);`) : `
     float wD = uAut * smoothstep(0.32, 0.6, vLay.z * 0.8 + gH(cD) * 0.7 - wP * 0.4 - 0.01);`) + `
     gc = mix(gc, cD, wD); gh = mix(gh, gH(cD), wD);
   }` : '') + (X.sap ? `
@@ -1921,7 +1948,7 @@ float gH(vec3 c) { return sqrt(dot(c, vec3(0.3, 0.55, 0.15))); }` + (X.sap ? '\n
     diffuseColor.rgb *= clamp(1.0 + (dot(nR, Lr) - dot(gN, Lr)) * rk, 0.72, 1.28); }` : '') + `
 #endif`);
   };
-  m.customProgramCacheKey = () => 'groundPBR|' + type + (nrm ? '|n' : '') + '|q' + R.quality + (cfg.fake ? '|f' : '') + (cfg.hueB ? '|b' : '') + (cfg.edge ? '|e' : '') + (X5.win ? '|w' : '') + (cfg.hueA ? '|a' : '') + (cfg.hueP ? '|p' : '') + (cfg.hueW ? '|hw' : '') + (PA ? '|pa' : '') + (DL ? '|dl' + (cfg.dryFake ? 'f' : '') : '') + (cfg.rims ? '|rim' : '');
+  m.customProgramCacheKey = () => 'groundPBR|' + type + (nrm ? '|n' : '') + '|q' + R.quality + (cfg.fake ? '|f' : '') + (RG ? '|rg' : '') + (cfg.hueB ? '|b' : '') + (cfg.edge ? '|e' : '') + (X5.win ? '|w' : '') + (cfg.hueA ? '|a' : '') + (cfg.hueP ? '|p' : '') + (cfg.hueW ? '|hw' : '') + (PA ? '|pa' : '') + (DL ? '|dl' + (cfg.dryFake ? 'f' : '') : '') + (cfg.rims ? '|rim' : '');
   return m;
 }
 

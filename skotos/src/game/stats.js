@@ -35,10 +35,13 @@ export function computeStats(hero, equip = hero.equip) {
   // skills.js)
   if (s.legs.has('plumbLine')) s.armorPct += 10;
   if (s.legs.has('riverScale')) s.lifePct += 12;
+  // Act XII's two: Argyris's Bells, +8% damage; Winter's Cloak, +12% life (their own rules: skills.js, combat.js)
+  if (s.legs.has('bellBelt')) s.dmgPct += 8;
+  if (s.legs.has('winterCloak')) s.lifePct += 12;
   // the beacons' blessings; the fire lit by hand is worth half again to a hero the crown never held (Unbound), the lights of
   // the sea a quarter again to one who lit the four Name-stones (Remembered)
   const F = hero.flags || {};
-  for (const id of Array.isArray(hero.boons) ? hero.boons : []) { const b = typeof id === 'string' && Object.prototype.hasOwnProperty.call(BOON, id) && BOON[id]; if (!b) continue; const m = F.unbound && BOONS[4].includes(b) ? UNBOUND : F.remembered && BOONS[5].includes(b) ? REMEMBERED : F.lostAll && BOONS[6]?.includes(b) ? REMEMBERED : BOONS[7]?.includes(b) && Array.isArray((hero.__real || hero).fires) && [0, 1, 2, 3, 4, 5].every((i) => (hero.__real || hero).fires[i] > 0) ? REMEMBERED : F.gnAll && BOONS[8]?.includes(b) ? REMEMBERED : F.sieves9All && BOONS[9]?.includes(b) ? REMEMBERED : F.bowls10 && BOONS[10]?.includes(b) ? REMEMBERED : F.waters11 && BOONS[11]?.includes(b) ? REMEMBERED : 1; for (const k in b.stats) s[k] += Math.floor(b.stats[k] * m); }
+  for (const id of Array.isArray(hero.boons) ? hero.boons : []) { const b = typeof id === 'string' && Object.prototype.hasOwnProperty.call(BOON, id) && BOON[id]; if (!b) continue; const m = F.unbound && BOONS[4].includes(b) ? UNBOUND : F.remembered && BOONS[5].includes(b) ? REMEMBERED : F.lostAll && BOONS[6]?.includes(b) ? REMEMBERED : BOONS[7]?.includes(b) && Array.isArray((hero.__real || hero).fires) && [0, 1, 2, 3, 4, 5].every((i) => (hero.__real || hero).fires[i] > 0) ? REMEMBERED : F.gnAll && BOONS[8]?.includes(b) ? REMEMBERED : F.sieves9All && BOONS[9]?.includes(b) ? REMEMBERED : F.bowls10 && BOONS[10]?.includes(b) ? REMEMBERED : F.waters11 && BOONS[11]?.includes(b) ? REMEMBERED : F.naps12 && BOONS[12]?.includes(b) ? REMEMBERED : 1; for (const k in b.stats) s[k] += Math.floor(b.stats[k] * m); }
   // the Crown's Offers: a gift and its cage, held until Karthax takes them back (never in a Shadow Gate); a co-op guest's
   // own, never the host's world's (net/coop.js: hero.__real is the guest's record)
   const own = hero.__real || hero, OF = own.flags || {};

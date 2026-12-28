@@ -26,6 +26,9 @@ import { N7mods, N7ctx, N7onHit, N7dodged, N7rt, N7lastFoe, N7says, N7_BY } from
 import { restKill } from './rested7.js';
 // (Act XI's numbers, read at run time only: world11.js imports this file)
 import { SHADOW11, MEASURE11 } from './world11.js';
+// (Act XII's the same: the bells' numbers and the mask's blow, world12.js; Drowsiness, drowse12.js)
+import { BELLS12, strike12 } from './world12.js';
+import { napHit12 } from './drowse12.js';
 // Act VII: the Names she says (names7.js). Nothing is read for a hero who says none
 const n7on = () => !!G.hero?.names?.said?.some(Boolean) || G.player?.buffs?.call > 0;
 const n7rt = (p) => (p.n7 ||= N7rt());
@@ -95,6 +98,8 @@ export function damage(src, target, amount, o = {}) {
     if (!o.dot && G.player.buffs.kerch > 0) amount *= 1.2;
     // the Master's Plumb-line (Act XI): a blow on a foe held by its shadow +20% (world11 pins: a.pin11, a boss's a.pinT11)
     if (!o.dot && s.legs.has('plumbLine') && (target.pin11 > 0 || target.pinT11 > 0)) amount *= 1.2;
+    // Act XII: her first blow from behind the mask lands x1.6, and the mask is off (world12 MASK12; o.mask0: not her striking)
+    if (!o.dot && !o.quiet && !o.mask0 && !o.pure && G.zone?.act12) amount *= strike12(G.player);
     // Einar's Lantern: the Skotos's creatures it strikes stand in the light for 2 s (Revealed: nothing more on what is worse off)
     if (s.legs.has('einarLantern') && !o.dot && target.def.unlit) addVuln(target, 'revealed', 2, { quiet: true });
     // the Names: all seven that change a blow, in one product (the foe is known here, not in heroHit)
@@ -121,6 +126,10 @@ export function damage(src, target, amount, o = {}) {
     if (target.def?.shadow11) { amount *= target.pin11 > 0 ? SHADOW11.shadePinned : SHADOW11.shade; if (!(target.pin11 > 0) && own && !o.dot) emit('shade11Hit', target); }
     else if (target.pin11 > 0) amount *= SHADOW11.take;
     else if (target.pinT11 > 0) amount *= SHADOW11.boss.take;
+    // Act XII, the Bells (world12 BELLS12): a Snowman's packed snow x0.35 until a ring cracks it, then x1.4 (never a fir's
+    // snow, a share of its life: o.pure); a boss that lost its step to a ring x1.2 for 3 s
+    if (target.def?.packed12 && !o.pure) { amount *= target.crackT12 > 0 ? BELLS12.crack.take : BELLS12.packed; if (!(target.crackT12 > 0) && own && !o.dot) emit('packed12Hit', target); }
+    else if (target.ringT12 > 0) amount *= BELLS12.boss.take;
     blocked = actHit(src, target, o, fromHero);
     amount *= blocked;
     // rooted in bark, a resistance: some states take less (more is the vulnerability rule's, actHit)
@@ -187,6 +196,8 @@ function hurtHero(src, amount, o) {
   const s = G.stats;
   // Act V: the Cold the blow carries (a wash-out, a plunge, a Skua's bite, a wail...: cold.js)
   if (o.cold) coldAdd(o.cold);
+  // Act XII: the drowsiness a blow carries (a blanket of snow, a breath: o.nap; a Drowsemoth's touch: its def.nap)
+  if (!o.dot || o.nap) napHit12(o.nap ?? src?.def?.nap ?? 0);
   // the Skerry's Shell: the sea takes no life from her (a plunge, a wash-out)
   // the Mountain's Heart: snow and water take no life from her (a slide, a wash-out; she is still moved)
   if ((o.slide || o.wash) && s.legs.has('mountainHeart')) { number(p.x, 2.3, p.z, tx('leg.mountainHeart', 'Η Καρδιά του Βουνού', 'The Mountain\'s Heart'), 'text', '#cfe8ff'); if (o.push) { const l = Math.hypot(o.kx || 0, o.kz || 0) || 1; p.kx += ((o.kx || 0) / l) * o.push; p.kz += ((o.kz || 0) / l) * o.push; } return 0; }
@@ -216,6 +227,8 @@ function hurtHero(src, amount, o) {
   // (skills.js sets buffs.scale11): 15% less
   if (p.buffs.measured > 0) amount *= MEASURE11.take;
   if (p.buffs.scale11 > 0) amount *= 0.85;
+  // Winter's Cloak (Act XII): 35% less for 3 s from the blow that would take her under 30%, once each 30 s
+  if (s.legs.has('winterCloak') && !o.dot) { if (!(p.buffs.cloak12 > 0) && !((p.cloakT12 || 0) > G.time) && p.hp - amount < p.hpMax * 0.3) { p.cloakT12 = G.time + 30; p.buffs.cloak12 = 3; ring(p.x, p.z, 2.4, 0xdcecff, 0.6); Audio.sfx('snowLoad12', { vol: 0.5 }); } if (p.buffs.cloak12 > 0) amount *= 0.65; }
   // Act VI: no boss blow takes more than 11% of her life at once (the act's rule, no blow over 12% of max life: the
   // Shade's borrowed 1.5-1.6x blows took 14-15% of a Mage's on her rolled gear)
   if (src?.boss && G.zone?.act6 && !o.dot) amount = Math.min(amount, p.hpMax * 0.11);
@@ -580,6 +593,9 @@ export function kill(a, src, o = {}) {
   // Act X: a Good Lady turns to wind: pale dust, no mark on the ground (ai.js dying takes her body up and away)
   // (Act XI: a Water-shade flows away as a shadow the same way, in its own dark colour: def.windColor)
   else if (def.wind) { const wc = def.windColor; puff(a.x, 1.0 * (a.scale || 1), a.z, 12, wc ?? 0xf4ecd4, 1.6, 1.6, 1.0); glowBurst(a.x, 1.3, a.z, wc != null ? 0x7a98b8 : 0xfff4d0, wc != null ? 6 : 12, 2, 0.25, 0.5); }
+  // (Act XII: a thing of snow falls as snow, a great soft burst of it; a Bell-man leaves only a breath of flour and hair)
+  else if (def.snow) { const k = a.scale || 1; for (let i = 0; i < 26; i++) P({ add: false, x: a.x + rand.range(-0.6, 0.6) * k, y: rand.range(0.2, 1.7) * k, z: a.z + rand.range(-0.6, 0.6) * k, vx: rand.range(-2.4, 2.4), vy: rand.range(0.4, 3), vz: rand.range(-2.4, 2.4), life: rand.range(0.7, 1.4), size: rand.range(0.12, 0.34), size1: 0.5, color: i % 3 ? 0xf6f9ff : 0xd2e0f4, alpha: 0.9, alpha1: 0, grav: 3.2, drag: 1.2 }); puff(a.x, 0.5 * k, a.z, 8, 0xeaf2fc, 1.4, 1.5, 0.9); }
+  else if (def.mummer) { puff(a.x, 1.5, a.z, 6, 0xd8ccb4, 0.6, 0.8, 0.6); Audio.sfx('mummerHome12', { x: a.x, z: a.z, vol: 0.7 }); }
   else if (def.feathers) for (let i = 0; i < 16; i++) P({ add: false, x: a.x + rand.range(-0.3, 0.3), y: Math.max(0.6, a.y || 0) + rand.range(-0.2, 0.3), z: a.z + rand.range(-0.3, 0.3), vx: rand.range(-1.6, 1.6), vy: rand.range(0.2, 1.6), vz: rand.range(-1.6, 1.6), life: rand.range(1.2, 2.2), size: rand.range(0.07, 0.12), size1: 0.06, color: i % 4 ? 0x4a3a2c : 0xe8e4dc, alpha: 1, alpha1: 0.6, grav: 1.2, drag: 2.2 });
   else if (def.flesh === 'flesh' || def.flesh === 'ash' || def.flesh === 'magma') decal(a.x, a.z, 'blood', 1.2 + a.radius);
   // Act V: the Sunken fall back into the water they came from (wet kelp and spray, no blood); the Skotos's own go to black mist

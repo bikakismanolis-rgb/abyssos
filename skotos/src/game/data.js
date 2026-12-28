@@ -358,7 +358,24 @@ export const MONSTERS = {
   // the body's own size in metres, near enough; at x3.2 a radius of 1.8 kept a hero 5.8 m from a body drawn 2.7 m wide.
   // 0.8 is the Skotos's at the same x3.2, 2.56 m)
   mastoras: { model: 'ashsmith', hp: 2450, dmg: 2.5, speed: 4.2, radius: 0.7, ai: 'mastoras', reach: 3.6, atk: 'smash', atkTime: 1.5, flesh: 'flesh', xp: 470, boss: true, spare: true, weapon: 'hammer', wlook: { len: 1.25 }, heldTint: [0xffffff, 0], style: 'heavy', sfx: 'dwarf', dieClip: 'hit', look: { scale: 1.4, tint: 0xe8e2d4, tintAmt: 1.2, rim: 0xffd8a0, rimI: 0.4 } },
-  stoicheio: { model: 'deepworm', hp: 2750, dmg: 2.6, speed: 0, radius: 0.8, ai: 'stoicheio', reach: 5.6, atk: 'bite', atkTime: 1.6, flesh: 'spirit', xp: 510, boss: true, big: true, spare: true, sfx: 'worm', dieSfx: 'splash', dieClip: 'hit', look: { scale: 3.2, tint: 0x2e4a40, tintAmt: 1.4, rim: 0x9ad0e0, rimI: 0.55 } }
+  stoicheio: { model: 'deepworm', hp: 2750, dmg: 2.6, speed: 0, radius: 0.8, ai: 'stoicheio', reach: 5.6, atk: 'bite', atkTime: 1.6, flesh: 'spirit', xp: 510, boss: true, big: true, spare: true, sfx: 'worm', dieSfx: 'splash', dieClip: 'hit', look: { scale: 3.2, tint: 0x2e4a40, tintAmt: 1.4, rim: 0x9ad0e0, rimI: 0.55 } },
+  // Act XII (docs/act12-contract.md §5): the lost band of the Bell-men on the snowed terraces, then Winter's own up at the fold.
+  // Nobody dies: `mummer`, a man under a mask (actors.js act12Spawn puts it on him): struck down it falls, he stands up
+  // blinking and runs home (ai.js mummerHome12); `snow`, a thing of snow, bursts into it (combat.js); a Magpie flies off in
+  // feathers. `sees12`: not fooled by the hero's mask. `packed12`: packed snow, x0.35 until her bells crack it, then x1.4
+  // (world12 BELLS12). `nap`: its touch makes her drowsy (drowse12.js). The band in the fields sleeps lying (wake.sleep)
+  // and wakes to a loud thing within wake.loud metres: her own bells
+  koudounatos: { model: 'villager0', hp: 1.6, dmg: 1.1, speed: 4.3, radius: 0.5, ai: 'melee', reach: 1.9, atk: 'chop', atkTime: 1.3, flesh: 'cloth', xp: 2.4, weapon: 'club', style: 'sword', mummer: 'shaggy', dieClip: 'hit', sfx: 'orc', wake: { d: 2.6, clip: 'hit', sleep: 'die', loud: 9, sfx: 'bells12', t: 0.9, speed: 1 }, look: { tint: 0x8a7458, tintAmt: 0.35, rim: 0xffd0b0, rimI: 0.35 } },
+  tragos: { model: 'villager1', hp: 1.8, dmg: 1.3, speed: 4.8, radius: 0.5, ai: 'butt12', reach: 1.8, atk: 'punch', atkTime: 1.4, flesh: 'cloth', xp: 3, style: 'none', mummer: 'goat', dieClip: 'hit', sfx: 'orc', butt: { len: 9, w: 1.8, t: 0.8, sp: 13, k: 1.35, cd: [5, 7] }, wake: { d: 2.6, clip: 'hit', sleep: 'die', loud: 9, sfx: 'bells12', t: 0.9, speed: 1 }, look: { tint: 0x6a4a34, tintAmt: 0.5, rim: 0xffc8a0, rimI: 0.35 } },
+  alevras: { model: 'villager1', hp: 1.2, dmg: 0.9, speed: 4.4, radius: 0.48, ai: 'flour12', reach: 10, atk: 'throw', atkTime: 2.6, flesh: 'cloth', xp: 2.6, style: 'none', mummer: 'white', dieClip: 'hit', sfx: 'orc', flour: { r: 2.4, t: 1.1, k: 0.8, sec: 5 }, wake: { d: 2.6, clip: 'hit', sleep: 'die', loud: 9, sfx: 'bells12', t: 0.9, speed: 1 }, look: { tint: 0xe8e2d6, tintAmt: 0.55, rim: 0xfff0e0, rimI: 0.35 } },
+  kissa: { model: 'skua', hp: 0.5, dmg: 0.55, speed: 7.5, radius: 0.4, ai: 'bat', reach: 1.1, atk: 'bite', atkTime: 0.9, flesh: 'flesh', xp: 0.9, sfx: 'bat', feathers: true, sees12: true, look: { tint: 0x1a2030, tintAmt: 0.55, rim: 0xe8f0ff, rimI: 0.5 } },
+  chionolykos: { model: 'warg', hp: 1.7, dmg: 1.2, speed: 6.6, radius: 0.65, ai: 'pounce', reach: 1.8, atk: 'bite', atkTime: 1.1, flesh: 'snow', xp: 2.6, sfx: 'wolf', snow: true, dieClip: 'hit', look: { scale: 1.15, tint: 0xeaf2fc, tintAmt: 1.35, rim: 0xbcd8ff, rimI: 0.5 } },
+  chionas: { model: 'snowman', hp: 5.2, dmg: 2.1, speed: 2.9, radius: 0.85, ai: 'snowman12', reach: 2.8, atk: 'slam', atkTime: 2.2, flesh: 'snow', xp: 8, big: true, sfx: 'golem', snow: true, packed12: true, ball: { r: 1.6, t: 1.0, k: 0.7, min: 5, max: 14, cd: [3.4, 4.6] }, slam: { r: 2.8, t: 0.8 }, look: { scale: 1.15, rim: 0xbcd8ff, rimI: 0.45 } },
+  nystalouda: { model: 'amberMoth', hp: 0.45, dmg: 0.4, speed: 6.4, radius: 0.4, ai: 'bat', reach: 1.1, atk: 'bite', atkTime: 1.0, flesh: 'chitin', xp: 0.9, sfx: 'moth', float: true, feathers: true, nap: 16, look: { scale: 1.25, tint: 0xd8e2f8, tintAmt: 1.1, rim: 0xc8b8ff, rimI: 0.7 } },
+  // the act's two bosses (§9-10), neither harmed. The Bear: a man thirty winters under his mask, on the bear's body, dark, a
+  // collar of bells. Old Winter: the Wayfarer's hooded body twice a man, white, a cape of snow, a beard, a shepherd's crook
+  arkouda: { model: 'rimeBear', hp: 2600, dmg: 2.55, speed: 5.0, radius: 0.85, ai: 'arkouda', reach: 4.6, atk: 'attack', atkTime: 1.5, flesh: 'flesh', xp: 540, boss: true, big: true, spare: true, sfx: 'bear', dieClip: 'hit', look: { scale: 2.0, tint: 0x4a3424, tintAmt: 1.25, rim: 0xffc8a0, rimI: 0.45 } },
+  cheimonas: { model: 'wayfarer', hp: 2900, dmg: 2.55, speed: 3.2, radius: 0.6, ai: 'cheimonas', reach: 5.2, atk: 'smash', atkTime: 1.6, flesh: 'snow', xp: 580, boss: true, spare: true, style: 'heavy', sfx: 'golem', dieClip: 'hit', look: { scale: 2.0, tint: 0xe6eef8, tintAmt: 1.45, rim: 0xbcd8ff, rimI: 0.6 } }
 };
 export const PACKS = {
   goblins: [['goblin', 5], ['goblinArcher', 2], ['goblinShaman', 0.8]],
@@ -453,6 +470,13 @@ export const PACKS = {
   bridgeWeed: [['nerovourlo', 1.6], ['karavida', 1]],
   masonCall: [['kalamias', 1]],
   stoicheioCall: [['nerovourlo', 1]],
+  // Act XII (docs/act12-contract.md §5): the band on the terraces and asleep in the fields, the Magpies; Winterfold's own
+  almonds: [['koudounatos', 2], ['tragos', 1], ['alevras', 0.8]],
+  almondsBirds: [['kissa', 1]],
+  almondsBand: [['koudounatos', 1.5], ['tragos', 1], ['alevras', 0.6]],
+  winterfold: [['chionolykos', 2], ['chionas', 0.7], ['nystalouda', 1]],
+  winterfoldWolves: [['chionolykos', 1]],
+  winterfoldMoths: [['nystalouda', 1]],
   choughs: [['chough', 1]],
   // Act IX: the host on the Ridge and in the Hollow
   kalli: [['snuffer', 4], ['kalliSling', 1.6], ['kalliCrone', 0.6]],
@@ -480,7 +504,7 @@ export const PACK_LEAD = { kalliTroll: ['pagano'], hollowBig: ['pagano'], weepDe
 // their rules at stage B: until then those packs stand awake; and the Snow-worm spits the Deepworm's acid until its slush)
 // packs whose dead wait in disguise (Hollowed as dead trees and amber cocoons, the Ash-Fallen under the ash, the Sunken under
 // the kelp and as ice at the rails, the Reefbacks as rocks) until the hero is close
-export const PACK_DORMANT = { weepHollow: true, heartSleepers: true, ashLine: true, sunkenCrew: true, tideChoir: true, reefRocks: true, frozenCrew: true, blackCrew: true, gateFallen: true, forgotten: true, den: true, icebound: true, slabs: true };
+export const PACK_DORMANT = { weepHollow: true, heartSleepers: true, ashLine: true, sunkenCrew: true, tideChoir: true, reefRocks: true, frozenCrew: true, blackCrew: true, gateFallen: true, forgotten: true, den: true, icebound: true, slabs: true, almondsBand: true };
 // packs that stand in a line, the shields toward the hero (the Ash-Fallen still holding the battle line where they fell)
 export const PACK_LINE = { ashLine: true };
 // the kinds to spawn for a pack of n: the leads, then weighted picks of the rest (pick = rand.weighted)
@@ -554,6 +578,12 @@ export const BOONS = {
     { id: 'shadow11b', icon: 'flame', stats: { dmgPct: 12, move: 4 } },
     { id: 'bread11b', icon: 'shield', stats: { lifePct: 12, resRegen: 10 } },
     { id: 'name11b', icon: 'star', stats: { cdr: 8, armorPct: 8 } }
+  ],
+  // Act XII («Το χάραμα», docs/act12-contract.md §12): x1.25 with the Nine Sleepyheads woken (naps12, stats.js)
+  12: [
+    { id: 'bell12b', icon: 'star', stats: { move: 6, cdr: 8 } },
+    { id: 'mask12b', icon: 'flame', stats: { dmgPct: 12, armorPct: 6 } },
+    { id: 'branch12b', icon: 'shield', stats: { lifePct: 12, resRegen: 10 } }
   ]
 };
 export const UNBOUND = 1.5;
@@ -666,10 +696,15 @@ export const LEGENDARIES = [
   // a pinned foe deals 20% more. The Stoicheio's Scale: +12% life; after a dodge, 2 s of 15% less harm (stats.js the plain
   // numbers; combat.js and skills.js the rest, as the Kerchief's)
   { id: 'plumbLine', base: 'amulet', cls: null, v: 0.2, drop: false },
-  { id: 'riverScale', base: 'chest', cls: null, v: 0.15, drop: false }
+  { id: 'riverScale', base: 'chest', cls: null, v: 0.15, drop: false },
+  // Act XII's two (docs/act12-contract.md §12). Argyris's Bells: +8% damage; a dodge dazes the foes within 4 m for half a second,
+  // once each 6 s (skills.js). Winter's Cloak: +12% life; a blow that would take her under 30% leaves 3 s of 35% less harm,
+  // once each 30 s (combat.js hurtHero)
+  { id: 'bellBelt', base: 'amulet', cls: null, v: 0.5, drop: false },
+  { id: 'winterCloak', base: 'chest', cls: null, v: 0.35, drop: false }
 ];
 // a boss's first kill drops its own legendary (combat.js kill: by its def's legKey, else its kind)
-export const LEG_FROM = { tower: 'skerryShell', skotos: 'einarLantern', ketos: 'ketosLure', shade: 'shadeRing', kallisto: 'kallistoClaw', kelados: 'mountainHeart', aithon: 'blacksoles', ragna: 'vigilRing', kyra: 'kerchief', drakos: 'tallyStick', mastoras: 'plumbLine', stoicheio: 'riverScale' };
+export const LEG_FROM = { tower: 'skerryShell', skotos: 'einarLantern', ketos: 'ketosLure', shade: 'shadeRing', kallisto: 'kallistoClaw', kelados: 'mountainHeart', aithon: 'blacksoles', ragna: 'vigilRing', kyra: 'kerchief', drakos: 'tallyStick', mastoras: 'plumbLine', stoicheio: 'riverScale', arkouda: 'bellBelt', cheimonas: 'winterCloak' };
 // the act's hazard row for a rule Acts V, VI and VII share (ZONES is world's: the act number is the caller's)
 // Act VIII's rows: Act VII's (the Burn reads slide, slideFoe, slideElite), its creatures' life and blows raised after the
 // first balance pass (docs/act8-briefs/reports/stageD.md: the Order's packs fell in a second or two to a hero at 52)
@@ -697,11 +732,16 @@ export const HAZ11 = HAZ10.map((r) => ({ ...r, hp: +(r.hp * 1.1).toFixed(2), dmg
 // (stage E, the bot: on Warden the two came out gentler than Act X's pair, her lowest life 77-91% against 30-76%, while
 // on Hero and Nightmare they matched them; Warden's blows x1.2)
 export const BOSS11_DMG = [0.75, 1.2, 1, 1, 1, 1];
-export const HAZ_ACT = { 5: HAZ5, 6: HAZ6, 7: HAZ7, 8: HAZ8, 9: HAZ9, 10: HAZ10, 11: HAZ11 };
+// Act XII's rows: Act XI's as built, its creatures' life x1.08 and blows x1.06; its two bosses' own blows by difficulty, begun
+// from Act XI's (docs/act12-contract.md §1, first pass)
+export const HAZ12 = HAZ11.map((r) => ({ ...r, hp: +(r.hp * 1.08).toFixed(2), dmg: +(r.dmg * 1.06).toFixed(2) }));
+export const BOSS12_DMG = [0.75, 1.2, 1, 1, 1, 1];
+export const HAZ_ACT = { 5: HAZ5, 6: HAZ6, 7: HAZ7, 8: HAZ8, 9: HAZ9, 10: HAZ10, 11: HAZ11, 12: HAZ12 };
 export const actHaz = (act, diff) => { const H = HAZ_ACT[act] || HAZ5; return H[diff ?? 1] || H[1]; };
 // a zone object's own act for those rows (world.js sets z.act5 / z.act6 / z.act7 as it dresses the zone), 0 before Act V
 // (Act XI's: world11 act11Zone sets z.act11)
-export const zoneAct = (z) => (z?.act11 ? 11 : z?.act10 ? 10 : z?.act9 ? 9 : z?.act8 ? 8 : z?.act7 ? 7 : z?.act6 ? 6 : z?.act5 ? 5 : 0);
+// (Act XII's: world12 act12Zone sets z.act12)
+export const zoneAct = (z) => (z?.act12 ? 12 : z?.act11 ? 11 : z?.act10 ? 10 : z?.act9 ? 9 : z?.act8 ? 8 : z?.act7 ? 7 : z?.act6 ? 6 : z?.act5 ? 5 : 0);
 export const POTION = { cd: 18, heal: 0.6 };
 export const INV_SIZE = 32;
 export const STASH_SIZE = 48;

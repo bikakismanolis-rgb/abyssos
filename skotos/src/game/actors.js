@@ -8,7 +8,7 @@ import { Avatar } from '../gfx/anim.js';
 import { hasPerson, personModel } from '../gfx/people.js';
 import { hasCreature, creatureModel } from '../gfx/creatures.js';
 import { tex } from '../gfx/textures.js';
-import { MONSTERS, DIFFS, HAZ5, HAZ6, HAZ7, HAZ8, HAZ9, HAZ_ACT, zoneAct, monsterHP, monsterDmg, AFFIXES, CLASSES, SKILLS, PACK_DORMANT, PACK_LINE, COOP, RAGNA_DMG, RAGNA_HP, HAZ10, BOSS10_DMG, HAZ11, BOSS11_DMG } from './data.js';
+import { MONSTERS, DIFFS, HAZ5, HAZ6, HAZ7, HAZ8, HAZ9, HAZ_ACT, zoneAct, monsterHP, monsterDmg, AFFIXES, CLASSES, SKILLS, PACK_DORMANT, PACK_LINE, COOP, RAGNA_DMG, RAGNA_HP, HAZ10, BOSS10_DMG, HAZ11, BOSS11_DMG, HAZ12, BOSS12_DMG } from './data.js';
 import { NET } from '../net/state.js';
 import * as B from '../world/build.js';
 import { G, uid } from './state.js';
@@ -27,7 +27,9 @@ const BUILD = {
   wraith: () => M.buildWraith(), weaver: () => M.buildSpider(2.6, true), barrowLord: () => M.buildWraith(1.5, true),
   wayfarer: () => M.buildWayfarer(), smith: () => M.buildSmith(), healer: () => M.buildHealer(),
   villager0: () => M.buildVillager(0), villager1: () => M.buildVillager(1), villager2: () => M.buildVillager(2),
-  heartroot: () => M.buildHeartroot()
+  heartroot: () => M.buildHeartroot(),
+  // Act XII: the Snowman, made in code
+  snowman: () => M.buildSnowman()
 };
 const CACHE = {};
 function instance(model) {
@@ -175,7 +177,7 @@ export function spawnMonster(id, x, z, o = {}) {
   const HZ = HAZ_ACT[zoneAct(G.zone)] || null;
   if (HZ) dmg *= HZ[G.hero.diff]?.dmg ?? 1;
   // (Act VII: its regular creatures' life too, the row's hp; a boss's life is its own, set by the balance bot)
-  if ((HZ === HAZ7 || HZ === HAZ8 || HZ === HAZ9 || HZ === HAZ10 || HZ === HAZ11) && !def.boss) hp *= HZ[G.hero.diff]?.hp ?? 1;
+  if ((HZ === HAZ7 || HZ === HAZ8 || HZ === HAZ9 || HZ === HAZ10 || HZ === HAZ11 || HZ === HAZ12) && !def.boss) hp *= HZ[G.hero.diff]?.hp ?? 1;
   // (Act VI's two bosses, every form and echo of them: their own factor, softened after the balance campaign)
   if (HZ === HAZ6 && def.boss) dmg *= HZ[G.hero.diff]?.bossDmg ?? 1;
   // (Ragna on the two top difficulties: her many small blows, data.js RAGNA_DMG; her echo is this body too)
@@ -184,6 +186,8 @@ export function spawnMonster(id, x, z, o = {}) {
   if (def.ai === 'kyra' || def.ai === 'drakos') dmg *= BOSS10_DMG[G.hero.diff] ?? 1;
   // (Act XI's two: data.js BOSS11_DMG)
   if (def.ai === 'mastoras' || def.ai === 'stoicheio') dmg *= BOSS11_DMG[G.hero.diff] ?? 1;
+  // (Act XII's two: data.js BOSS12_DMG)
+  if (def.ai === 'arkouda' || def.ai === 'cheimonas') dmg *= BOSS12_DMG[G.hero.diff] ?? 1;
   // co-op: the host's monsters stand up to the party (data.js COOP; net/coop.js rescales them as players come and go)
   const ck = NET.mode === 'host' && NET.n > 1 ? (def.boss ? COOP.boss : COOP.hp)[Math.min(4, NET.n) - 1] : 1, cd = ck !== 1 ? COOP.dmg[Math.min(4, NET.n) - 1] : 1;
   if (ck !== 1) { hp *= ck; dmg *= cd; }
@@ -261,6 +265,7 @@ function actSpawn(id, def, a, av, o) {
   if ((def.wind && !def.shadow11) || id === 'kyra') ladyLook(av);
   if (def.shadow11) shadeLook11(av);
   // Act XI: the Stoicheio lies under the Deep Pool until a hero comes down to the beach (ai.js stoiPre: it rises at its wake)
+  act12Spawn(id, def, a, av, o);
   if (id === 'stoicheio') { a.under = true; a.hidden = true; a.y = -2.8 * (a.scale || 1); av.group.visible = false; }
   act4Spawn(id, def, a, av, o);
   act5Spawn(id, def, a, av, o, pk);
@@ -574,6 +579,40 @@ function act6Npc(kind, a, av, o) {
   else if (kind === 'sailor' || kind === 'gateFaded') { av.setTint(0x8a9ab8, kind === 'sailor' ? 0.9 : 2.2); av.setRim(0x8a9ab8, 0.3); }
   else if (kind === 'asger') { av.setTint(0x8a3a22, 0.55); onHead(av, M.hoodParts(0x5a2618, 0.32, 1.6), 0.01); }
   if (o.memory) memoryLook(av);
+}
+// ---------- Act XII: what the lost band, the Bear and Old Winter wear; Morfo, Argyris and the band; the hero's own mask ----------
+function act12Spawn(id, def, a, av, o) {
+  if (def.mummer) {
+    // a mask, a goat's skin over the shoulders, a belt of bells (the Flour-thrower a sack of it instead)
+    a.maskMesh = onHead(av, M.mask12Parts(def.mummer), 0.02);
+    wear(av, 'neck_01', M.cape12Parts(def.mummer === 'white' ? [0xe8e2d6, 0xd8d0c0, 0xf4f0e8] : def.mummer === 'goat' ? [0x5a4632, 0x483828, 0x6e573e] : undefined, 0.5, 16), 0, 0, 0);
+    const belt = new THREE.Mesh(staticGeo(M.bellBeltParts(def.mummer === 'white' ? 4 : 8, 0.2, def.mummer === 'shaggy' ? 1.35 : 1)), av.heldMat); if (attachUpright(av, 'pelvis', belt, 0, 0.02, 0)) av.held.belt12 = { mesh: belt };
+  }
+  if (id === 'arkouda') { a.dazeClip = 'hit'; }
+  if (id === 'cheimonas') { winterLook(av); av.hold('R', null); const h = av.bones.hand_r, c = new THREE.Mesh(staticGeo(M.crook12Parts(1.5)), av.heldMat); if (h && attachUpright(av, 'hand_r', c, 0, 0, 0)) av.held.crook12 = { mesh: c }; a.dazeClip = 'Idle_Loop'; }
+}
+// Old Winter: a beard to the chest, a cape of snow, frost at his edges
+function winterLook(av) { onHead(av, M.beard12Parts(), 0.0); wear(av, 'neck_01', M.cape12Parts([0xf4f8fc, 0xe2ecf6, 0xffffff, 0xd4e2f0], 0.62, 20, 0.2), 0, 0, 0); }
+// the act's people (world12 person): Morfo an old woman in a dark kerchief, Argyris an old man in a clean shirt, the band with
+// its faces bare and the skins still on its shoulders
+export function dressNpc12(kind, a) {
+  const av = a.avatar; if (!av) return;
+  if (kind === 'morfo') { onHead(av, M.hoodParts(0x2a2228, 0.4, 1.7), 0.015); av.setTint(0x5a4a52, 0.35); av.stoop = 0.22; }
+  else if (kind === 'argyris') { av.setTint(0xf0ebe0, 0.5); wear(av, 'neck_01', M.collarFurParts(0xd8d0c4, 0.12), 0, 0, 0); av.stoop = 0.26; }
+  else if (kind === 'band12') { wear(av, 'neck_01', M.cape12Parts(undefined, 0.42, 14), 0, 0, 0); av.setTint(0x9a8468, 0.25); }
+}
+// the mask Morfo gave her: on her face (true), pushed up on her head (false), or not there at all (null). It goes with the
+// avatar: a new one (another weapon, another zone) gets its own
+export function heroMask12(p, on) {
+  const av = p?.avatar; if (!av) return; const H = av.held.mask12;
+  if (on == null) { if (H) { H.mesh.visible = false; if (av.held.mask12up) av.held.mask12up.mesh.visible = false; } return; }
+  if (!H) {
+    if (!av.bones.head || !av.heldMat) return;
+    const down = new THREE.Mesh(staticGeo(M.mask12Parts('hero')), av.heldMat), g = staticGeo(M.mask12Parts('hero')); g.translate(0, 0.06, -0.02); g.rotateX(-1.15); g.translate(0, 0.0, -0.03);
+    const up = new THREE.Mesh(g, av.heldMat), at = attachUpright(av, 'head', down, 0, 0, 0); if (!at) return;
+    const y = headTop(av, at.y); attachUpright(av, 'head', down, 0, y, 0); attachUpright(av, 'head', up, 0, y, 0); av.held.mask12 = { mesh: down }; av.held.mask12up = { mesh: up };
+  }
+  av.held.mask12.mesh.visible = !!on; av.held.mask12up.mesh.visible = !on;
 }
 // a creature file's named socket, an empty node that moves with its bone (the crab's socket_light, where the Walking
 // Tower's ruin stands: extras.socket); null on a stand-in

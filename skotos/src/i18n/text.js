@@ -4,6 +4,7 @@ import { TEXT8 } from './text8.js';
 import { TEXT9 } from './text9.js';
 import { TEXT10 } from './text10.js';
 import { TEXT11 } from './text11.js';
+import { TEXT12 } from './text12.js';
 export const TEXT = {
   // ---------- titles ----------
   'game.title': ['ΣΚΟΤΟΣ', 'SKOTOS'],
@@ -1434,3 +1435,4 @@ Object.assign(TEXT, TEXT8);
 Object.assign(TEXT, TEXT9);
 Object.assign(TEXT, TEXT10);
 Object.assign(TEXT, TEXT11);
+Object.assign(TEXT, TEXT12);

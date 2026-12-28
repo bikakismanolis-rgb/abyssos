@@ -61,7 +61,10 @@ const ACT_FILES = {
   // Act XI (docs/act11-contract.md §1): the Dusk Bats on the bat, the Reed-men on the mandrake, the Crayfish on the louse,
   // the Lamp-moths on the moth, the Stone-folk on the golem, the Water-weeds on the Skotos's Hand, the Stoicheio on the
   // deep worm (the Master Mason and the Water-shades are the Ash set's people)
-  act11: ['bat', 'mandrake', 'louse', 'moth', 'golem', 'tentacle', 'worm']
+  act11: ['bat', 'mandrake', 'louse', 'moth', 'golem', 'tentacle', 'worm'],
+  // Act XII (docs/act12-contract.md §1): the Bear on the bear, the Magpies on the skua, the Drowsemoths on the moth (the Snow
+  // Wolves on Act I's wolf, always loaded; the band and Old Winter are the boot people; the Snowman is models.js's own)
+  act12: ['bear', 'skua', 'moth']
 };
 const loads = {};
 function loadFile(n) {

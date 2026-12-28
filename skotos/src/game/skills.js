@@ -17,6 +17,7 @@ import { t } from '../i18n/i18n.js';
 import { crackAt, crackLine, refreezeAt, iceAt } from './ice.js';
 import { vaultOn, vaultAt, vaultLine } from './forge.js';
 import { coldMul } from './cold.js';
+import { dodged12 } from './world12.js';
 import { slotSkill, variantOf } from './progression.js';
 import { N7mods, N7ctx, N7onSkill, N7onDodge, N7onDrink, N7rt } from './names7.js';
 const n7on = () => !!G.hero?.names?.said?.some(Boolean) || G.player?.buffs?.call > 0;
@@ -466,6 +467,10 @@ export function dodge(ev) {
   if (G.stats?.legs?.has('kerchief')) pl.buffs.kerch = 2;
   // the Stoicheio's Scale (Act XI): 2 s of 15% less harm after a dodge (combat.js hurtHero reads buffs.scale11)
   if (G.stats?.legs?.has('riverScale')) pl.buffs.scale11 = 2;
+  // Argyris's Bells (Act XII): the foes within 4 m dazed half a second, once each 6 s
+  if (G.stats?.legs?.has('bellBelt') && !((pl.bellT12 || 0) > G.time)) { pl.bellT12 = G.time + 6; later(0.15, () => { if (pl.dead) return; Audio.sfx('bells12', { vol: 0.5 }); ring(pl.x, pl.z, 4, 0xffd890, 0.45); for (const f of foes(pl.x, pl.z, 4)) if (!f.boss && !f.prop) damage(pl, f, 0, { stun: 0.5, quiet: true, mask0: true }); }); }
+  // Act XII: every dodge rings the bells she wears (world12 ring12)
+  if (G.zone?.act12) dodged12(D.kind);
   pl.act = null;
   // a dodge always breaks free of amber, and clears the build-up; it throws off any Ember Ticks (Act IV)
   freeHero();

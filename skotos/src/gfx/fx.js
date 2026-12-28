@@ -562,7 +562,7 @@ function ambient(dt, cx, cz) {
   let rate = k === 'forest' ? 0.06 : k === 'town' ? 0.05 : k === 'snow' ? 0.012 : k === 'halls' ? 0.07 : k === 'weep' ? 0.07 : k === 'weepAutumn' ? 0.045 : k === 'heart' || k === 'heartAutumn' ? 0.08
     : k === 'ashfall' ? 0.022 : k === 'ashfieldStars' ? 0.16 : k === 'ashfieldDawn' ? 0.07 : k === 'forge' ? 0.045 : k === 'forgeCold' ? 0.08
       : k === 'coast' ? 0.028 : k === 'coastFrozen' ? 0.03 : k === 'farlight' ? 0.034 : k === 'blizzard' ? 0.0045
-        : k === 'drained' ? 0.045 : k === 'bottom' ? 0.055 : k === 'thaw' ? 0.05 : k === 'melt' ? 0.07 : k === 'tinder' ? 0.04 : k === 'vigil' ? 0.11 : k === 'vigilDark' ? 0.075 : k === 'floors' ? 0.05 : k === 'gully' ? 0.075 : k === 'reeds' ? 0.05 : k === 'bridge' ? (FX.q < 1 ? 0.09 : 0.06) : 0.09;
+        : k === 'drained' ? 0.045 : k === 'bottom' ? 0.055 : k === 'thaw' ? 0.05 : k === 'melt' ? 0.07 : k === 'tinder' ? 0.04 : k === 'vigil' ? 0.11 : k === 'vigilDark' ? 0.075 : k === 'floors' ? 0.05 : k === 'gully' ? 0.075 : k === 'reeds' ? 0.05 : k === 'bridge' ? (FX.q < 1 ? 0.09 : 0.06) : k === 'almonds' ? 0.05 : k === 'winterfold' ? (FX.q < 1 ? 0.035 : 0.02) : k === 'almondsDay' || k === 'winterfoldDay' ? 0.045 : 0.09;
   // (Act VI's: half as many on quality 0)
   if (FX.q < 1 && AMB6.has(k)) rate *= 2;
   while (FX.ambAcc > rate) {
@@ -610,6 +610,17 @@ function ambient(dt, cx, cz) {
       else if (wet && q < 0.62) P({ x, y: rr(0.1, 0.7), z, vx: rr(0.4, 1.2), vy: rr(0.5, 1.3), vz: rr(-0.3, 0.3), life: rr(0.5, 1.1), size: rr(0.03, 0.06), size1: 0.02, color: 0xdfe8f4, color1: 0x8aa0c0, alpha: 0.55, alpha1: 0, grav: 2.5 });
       else if (wet && q < 0.74) P({ add: false, x, y: rr(0.05, 0.4), z, vx: rr(0.4, 0.9), vy: 0.01, vz: rr(-0.08, 0.08), life: rr(5, 8), size: rr(1.8, 2.6), size1: rr(3.4, 4.6), color: 0x9aacc4, alpha: 0.08, alpha1: 0 });
       else P({ add: false, x, y: rr(0.3, 2.4), z, vx: rr(-0.05, 0.05), vy: rr(-0.03, 0.03), vz: rr(-0.05, 0.05), life: rr(4, 7), size: rr(0.03, 0.05), size1: 0.03, color: 0x8a9ab4, alpha: 0.5, alpha1: 0 });
+    } else if (k === 'almonds' || k === 'winterfold') {
+      // (Act XII before the morning: a few slow flakes over the terraces, a steady quiet fall in the fold; nothing driven, the
+      // snow of someone tucking in; a breath of mist low over it)
+      if (Math.random() < 0.94) P({ add: false, x: x - 1.5, y: rr(3.5, 7.5), z, vx: rr(0.05, 0.35), vy: rr(-0.75, -0.45), vz: rr(-0.12, 0.16), life: rr(6, 9), size: rr(0.05, 0.1), size1: 0.06, color: k === 'almonds' ? 0xfdf4f4 : 0xe8f0ff, alpha: 0.9, alpha1: 0 });
+      else P({ add: false, x, y: rr(0.15, 0.5), z, vx: rr(0.05, 0.2), vy: 0.01, vz: rr(-0.05, 0.05), life: rr(5, 8), size: 2.6, size1: 4.2, color: k === 'almonds' ? 0xf0dce4 : 0x9ab0dc, alpha: 0.07, alpha1: 0 });
+    } else if (k === 'almondsDay' || k === 'winterfoldDay') {
+      // (the morning after: almond petals on a warm wind out of the south, a bee now and then)
+      const q = Math.random();
+      if (q < 0.8) P({ add: false, x, y: rr(1.2, 4.2), z: z + 2, vx: rr(-0.25, 0.35), vy: rr(-0.42, -0.12), vz: rr(-0.7, -0.25), life: rr(5, 8), size: rr(0.07, 0.11), size1: 0.07, color: Math.random() < 0.6 ? 0xffe0e8 : 0xf8bccc, alpha: 0.95, alpha1: 0.2 });
+      else if (q < 0.93) P({ add: false, x, y: rr(0.4, 2.4), z, vx: rr(-0.1, 0.2), vy: rr(-0.05, 0.08), vz: rr(-0.35, -0.1), life: rr(3, 6), size: rr(0.035, 0.06), size1: 0.04, color: 0xfff2c0, alpha: 0.85, alpha1: 0 });
+      else P({ add: false, x, y: rr(0.5, 1.4), z, vx: rr(-1.4, 1.4), vy: rr(-0.3, 0.3), vz: rr(-1.4, 1.4), life: rr(0.9, 1.6), size: 0.055, size1: 0.05, color: 0x3a2a10, alpha: 0.95, alpha1: 0.3 });
     } else if (k === 'vigil') {
       // (the Vigil House by day, the Yard and a hall let into daylight: a little dust turning slowly in still air, pale in
       // the sun; the wind does not come in here)

@@ -786,3 +786,132 @@ export function buildVillager(seed = 0) {
   r.kind = 'npc'; r.dims = d;
   return r;
 }
+
+// ---------- Act XII worn pieces and the Snowman (docs/act12-contract.md §5; game/actors.js act12Spawn, world/build12.js) ----------
+// Everything here is read from above, at the play camera: horns, hair, a white face, bright ribbons, all a third larger than life.
+const HAIR12 = [0x5a4632, 0x6e573e, 0x483828, 0x7d6549], WOOL12 = [0xd8cdb4, 0xc8bca0, 0xe4dac4, 0xb8ab8e];
+const BRASS = 0xc8963c, BRASSD = 0x8a6428, RIBBON = [0xc03028, 0xe0b030, 0x3868a8, 0xe8e0d0, 0x3f8a4a];
+// a bell: a brass cup, its lip and its clapper (h tall, hung from y = 0)
+export function bellParts(h = 0.09, x = 0, y = 0, z = 0) {
+  return [{ geo: G.cyl(h * 0.24, h * 0.56, h * 0.82, 7), color: BRASS, o: { x, y: y - h * 0.5, z, metal: 0.7, glow: 0.05 } }, { geo: G.cyl(h * 0.6, h * 0.6, h * 0.1, 7), color: BRASSD, o: { x, y: y - h * 0.93, z, metal: 0.7 } }, { geo: G.ball(h * 0.16, 5, 4), color: 0x4a3418, o: { x, y: y - h * 1.02, z } }];
+}
+// a belt of bells (pelvis space, +y up): a leather band and a ring of them, the big ones behind
+export function bellBeltParts(n = 8, r = 0.17, big = 1) {
+  const band = G.torus(r, 0.022, 5, 18); band.rotateX(Math.PI / 2);
+  const p = [{ geo: band, color: 0x3a2616, o: { y: 0.06, sy: 1.5 } }];
+  for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + 0.2, back = Math.cos(a) < -0.2; p.push(...bellParts((back ? 0.15 : 0.1) * big, Math.sin(a) * (r + 0.03), 0.05, Math.cos(a) * (r + 0.03))); }
+  return p;
+}
+// hair in clumps hanging off a head piece: n strands round the skull (all but the face), len long
+const mane = (cols, n, len, r = 0.13, y = -0.03) => { const p = []; for (let i = 0; i < n; i++) { const j = ((i * 53) % 17) / 17, a = Math.PI + (i / (n - 1) - 0.5) * 4.7, l = len * (0.75 + j * 0.45); p.push({ geo: G.cone(0.034 + j * 0.012, l, 4), color: cols[i % cols.length], o: { x: Math.sin(a) * (r + j * 0.02), y: y - l * 0.45, z: Math.cos(a) * (r + j * 0.02), rx: Math.PI + Math.cos(a) * -0.24, rz: Math.sin(a) * 0.24 } }); } return p; };
+// the masks (head space: y = 0 at the crown, +z the face). 'shaggy' a Bell-man's goat-hair hood with a leather face, 'goat' the
+// Goat-mask with its horns, 'white' the Flour-thrower's plaster face and ribboned cap, 'bear' the Bear's own, 'hero' the one
+// Morfo gives (a half mask of pale wood with small horns and two bells)
+export function mask12Parts(kind = 'shaggy') {
+  const p = [], eyes = (y, z, dx, c = 0x120c08, r = 0.02) => { for (const s of [-1, 1]) p.push({ geo: G.ball(r, 6, 5), color: c, o: { x: s * dx, y, z } }); };
+  const horn = (cols, pts, r) => { for (const s of [-1, 1]) for (let k = 0; k < pts.length - 1; k++) { const a = pts[k], b = pts[k + 1]; p.push({ geo: G.segTo(s * (b[0] - a[0]), b[1] - a[1], b[2] - a[2], r * (1 - k / pts.length), r * (1 - (k + 1) / pts.length) + 0.004, 6), color: cols[k % cols.length], o: { x: s * a[0], y: a[1], z: a[2] } }); } };
+  if (kind === 'goat') {
+    p.push({ geo: G.dome(0.135, 0.62, 10), color: HAIR12[2], o: { y: -0.1, z: -0.02 } }, { geo: G.box(0.15, 0.14, 0.12), color: 0x6a4a2c, o: { y: -0.1, z: 0.1 } }, { geo: G.box(0.1, 0.1, 0.17), color: 0x7a5836, o: { y: -0.15, z: 0.2, rx: 0.22 } }, { geo: G.box(0.075, 0.02, 0.02), color: 0x2a1810, o: { y: -0.165, z: 0.285 } }, { geo: G.cone(0.045, 0.2, 5), color: 0xd8cdb4, o: { y: -0.3, z: 0.2, rx: Math.PI } });
+    eyes(-0.075, 0.155, 0.05, 0xe8d090, 0.024); eyes(-0.075, 0.175, 0.05, 0x100a06, 0.011);
+    horn([0x3a2e22, 0x4a3c2c], [[0.06, -0.01, 0.0], [0.13, 0.13, -0.04], [0.22, 0.22, -0.12], [0.28, 0.2, -0.24], [0.27, 0.1, -0.31]], 0.034);
+    p.push(...mane(HAIR12, 11, 0.24));
+  } else if (kind === 'white') {
+    p.push({ geo: G.ball(0.128, 12, 9), color: 0xf0ece2, o: { y: -0.115, z: 0.028, sy: 1.12 } }, { geo: G.box(0.06, 0.014, 0.02), color: 0xa82820, o: { y: -0.185, z: 0.145 } }, { geo: G.cone(0.02, 0.06, 5), color: 0xe4ddd0, o: { y: -0.125, z: 0.165, rx: Math.PI / 2 } });
+    for (const s of [-1, 1]) p.push({ geo: G.ball(0.028, 6, 5), color: 0xd06a5a, o: { x: s * 0.07, y: -0.15, z: 0.115, sz: 0.5 } }, { geo: G.box(0.05, 0.012, 0.016), color: 0x1c1410, o: { x: s * 0.048, y: -0.06, z: 0.14, rz: s * -0.3 } });
+    eyes(-0.095, 0.142, 0.048);
+    p.push({ geo: G.cone(0.13, 0.34, 9), color: 0xb83028, o: { y: 0.12, z: -0.02, rx: -0.12 } }, { geo: G.torus(0.13, 0.022, 5, 14), color: 0xe8e0d0, o: { y: -0.04, z: 0, rx: Math.PI / 2 } });
+    for (let i = 0; i < 7; i++) { const a = Math.PI + (i - 3) * 0.42; p.push({ geo: G.box(0.03, 0.3 + (i % 3) * 0.05, 0.006), color: RIBBON[i % 5], o: { x: Math.sin(a) * 0.15, y: -0.2, z: Math.cos(a) * 0.15, ry: a, rx: 0.15 } }); }
+  } else if (kind === 'bear') {
+    p.push({ geo: G.dome(0.17, 0.7, 11), color: 0x2e2018, o: { y: -0.12, z: -0.02 } }, { geo: G.ball(0.08, 8, 6), color: 0x6a4a30, o: { y: -0.16, z: 0.15, sz: 1.2 } }, { geo: G.ball(0.028, 6, 5), color: 0x0c0806, o: { y: -0.13, z: 0.245 } });
+    for (const s of [-1, 1]) p.push({ geo: G.ball(0.055, 7, 5), color: 0x3a2a1e, o: { x: s * 0.12, y: 0.02, z: -0.02 } }, { geo: G.cone(0.012, 0.05, 4), color: 0xf0e8d0, o: { x: s * 0.035, y: -0.22, z: 0.2, rx: Math.PI } });
+    eyes(-0.08, 0.13, 0.055, 0xf0c050, 0.018); p.push(...mane([0x2e2018, 0x3a2a1e, 0x241810], 13, 0.26, 0.15));
+  } else if (kind === 'hero') {
+    p.push({ geo: G.dome(0.125, 0.5, 11), color: 0xc8a878, o: { y: -0.105, z: 0.014, rx: 0.5 } }, { geo: G.box(0.17, 0.085, 0.05), color: 0xd8bc8c, o: { y: -0.1, z: 0.112 } }, { geo: G.cone(0.022, 0.07, 5), color: 0xc8a878, o: { y: -0.125, z: 0.155, rx: Math.PI / 2 } }, { geo: G.box(0.17, 0.016, 0.056), color: 0xb03028, o: { y: -0.056, z: 0.112 } });
+    eyes(-0.1, 0.138, 0.045); horn([0x4a3a2a, 0x5a4a36], [[0.06, -0.02, 0.05], [0.1, 0.07, 0.05], [0.12, 0.14, 0.0], [0.1, 0.19, -0.06]], 0.024);
+    for (const s of [-1, 1]) p.push(...bellParts(0.055, s * 0.118, -0.13, 0.05)); p.push(...mane(WOOL12, 9, 0.12));
+  } else {
+    // (a Bell-man: a hood of goat hair over head and shoulders, a brown leather face with round eyes and a row of teeth)
+    p.push({ geo: G.dome(0.15, 0.62, 10), color: WOOL12[1], o: { y: -0.1, z: -0.02 } }, { geo: G.box(0.16, 0.18, 0.06), color: 0x5a3822, o: { y: -0.13, z: 0.115 } }, { geo: G.box(0.09, 0.022, 0.012), color: 0xf0e8d4, o: { y: -0.185, z: 0.148 } }, { geo: G.cone(0.024, 0.07, 5), color: 0x6a4428, o: { y: -0.13, z: 0.165, rx: Math.PI / 2 } });
+    eyes(-0.09, 0.146, 0.045, 0xf4ecd8, 0.026); eyes(-0.09, 0.168, 0.045, 0x140c08, 0.012);
+    p.push(...mane(WOOL12, 15, 0.38, 0.14)); for (const s of [-1, 1]) p.push({ geo: G.box(0.026, 0.2, 0.006), color: RIBBON[s > 0 ? 0 : 1], o: { x: s * 0.14, y: -0.16, z: 0.06, rz: s * 0.2 } });
+  }
+  return p;
+}
+// a shaggy cape over the shoulders (neck space): the Bell-men's goat skins, the Bear's fur, Old Winter's snow
+export function cape12Parts(cols = WOOL12, len = 0.55, n = 18, r = 0.16) {
+  const p = []; for (let row = 0; row < 2; row++) for (let i = 0; i < n; i++) { const j = ((i * 37 + row * 11) % 13) / 13, a = Math.PI + (i / (n - 1) - 0.5) * 5.2, l = len * (row ? 1 : 0.6) * (0.8 + j * 0.35), rr = r + row * 0.05; p.push({ geo: G.cone(0.055, l, 4), color: cols[(i + row) % cols.length], o: { x: Math.sin(a) * rr, y: -0.04 - row * 0.08 - l * 0.42, z: Math.cos(a) * rr * 0.85 - 0.02, rx: Math.PI - Math.cos(a) * 0.34, rz: Math.sin(a) * 0.34 } }); }
+  return p;
+}
+// Old Winter's beard (head space): white, to the chest, with icicles in it; and his brows
+export function beard12Parts() {
+  const p = [], cols = [0xf2f6fa, 0xe2eaf2, 0xffffff];
+  for (let i = 0; i < 11; i++) { const a = (i / 10 - 0.5) * 2.5, l = 0.2 + 0.24 * Math.cos(a * 1.1); p.push({ geo: G.cone(0.036, l, 5), color: cols[i % 3], o: { x: Math.sin(a) * 0.105, y: -0.2 - l * 0.42, z: 0.06 + Math.cos(a) * 0.07, rx: Math.PI - 0.12 } }); }
+  for (const s of [-1, 1]) { p.push({ geo: G.box(0.06, 0.02, 0.025), color: 0xf6fafc, o: { x: s * 0.045, y: -0.068, z: 0.128, rz: s * -0.18 } }); for (let k = 0; k < 2; k++) p.push({ geo: G.cone(0.01, 0.12, 4), color: 0xbfe0ff, o: { x: s * (0.04 + k * 0.045), y: -0.4 + k * 0.08, z: 0.12, rx: Math.PI, glow: 0.25 } }); }
+  return p;
+}
+// his shepherd's crook, along +y from the grip (weapon space is actors.js's own: this is worn on the hand)
+export function crook12Parts(len = 1.7) {
+  const p = [{ geo: G.cyl(0.02, 0.026, len, 6), color: 0x7a6a58, o: { y: len * 0.18 } }], top = len * 0.68;
+  for (let k = 0; k < 7; k++) { const a = -Math.PI / 2 + k * 0.58, b = a + 0.58, r = 0.13; p.push({ geo: G.segTo(Math.cos(b) * r - Math.cos(a) * r, Math.sin(b) * r - Math.sin(a) * r, 0, 0.022, 0.02, 5), color: 0x8a7a66, o: { x: Math.cos(a) * r + 0.0, y: top + r + Math.sin(a) * r, z: 0 } }); }
+  for (let k = 0; k < 4; k++) p.push({ geo: G.cone(0.012, 0.1 + k * 0.02, 4), color: 0xc8e6ff, o: { x: -0.1 + k * 0.06, y: top - 0.03 + (k % 2) * 0.03, rx: Math.PI, glow: 0.3 } });
+  return p;
+}
+// a flowering twig (the branch put in his hand): a bent dark stem, blossoms and buds
+export function twig12Parts(k = 1) {
+  const p = [{ geo: G.segTo(0.05 * k, 0.34 * k, 0.02 * k, 0.014 * k, 0.009 * k, 5), color: 0x3e2e26, o: { y: -0.08 * k } }, { geo: G.segTo(0.13 * k, 0.24 * k, -0.03 * k, 0.009 * k, 0.004 * k, 4), color: 0x4a382e, o: { x: 0.05 * k, y: 0.26 * k, z: 0.02 * k } }, { geo: G.segTo(-0.12 * k, 0.2 * k, 0.05 * k, 0.008 * k, 0.004 * k, 4), color: 0x4a382e, o: { x: 0.03 * k, y: 0.14 * k } }];
+  for (let i = 0; i < 9; i++) { const a = i * 2.4, u = i / 9, x = (i % 2 ? 0.05 + 0.13 * u : 0.03 - 0.12 * u) * k, y = (0.12 + 0.36 * u) * k; for (let q = 0; q < 5; q++) { const b = a + q * 1.2566; p.push({ geo: G.ball(0.024 * k, 5, 4), color: q % 2 ? 0xffd6e2 : 0xfff0f4, o: { x: x + Math.sin(b) * 0.03 * k, y: y + Math.cos(b) * 0.03 * k, z: (0.02 + (i % 3) * 0.015) * k, glow: 0.12 } }); } p.push({ geo: G.ball(0.013 * k, 4, 3), color: 0xc83868, o: { x, y, z: (0.05 + (i % 3) * 0.015) * k } }); }
+  return p;
+}
+// ---- the Snowman: three balls of packed snow, coal eyes, a carrot, stick arms, an old hat; it waddles, throws with its whole
+// arm, leans into its slam, and comes apart when it falls (its own animation, as the Heartroot's) ----
+export function buildSnowman() {
+  const rb = new RigBuilder(), W = 0xf2f5fa, W2 = 0xdfe7f2, lump = (r, s) => { const g = G.ico(r, 2), q = g.attributes.position; for (let i = 0; i < q.count; i++) { const k = 1 + Math.sin(q.getX(i) * 9 + s) * Math.cos(q.getZ(i) * 8 + s * 2) * 0.035; q.setXYZ(i, q.getX(i) * k, q.getY(i) * k, q.getZ(i) * k); } g.computeVertexNormals(); return g; };
+  rb.bone('root', null).bone('base', 'root', 0, 0.52, 0).bone('body', 'base', 0, 0.72, 0).bone('head', 'body', 0, 0.62, 0).bone('armL', 'body', 0.34, 0.12, 0).bone('armR', 'body', -0.34, 0.12, 0);
+  rb.add('base', lump(0.62, 1), W, { sy: 0.9 }); rb.add('body', lump(0.46, 2), W, { sy: 0.94 }); rb.add('head', lump(0.32, 3), W2, {});
+  for (const s of [-1, 1]) {
+    rb.add('head', G.ball(0.045, 6, 5), 0x141210, { x: s * 0.11, y: 0.08, z: 0.28 });
+    const arm = s > 0 ? 'armL' : 'armR'; rb.add(arm, G.segTo(s * 0.5, 0.18, 0.06, 0.035, 0.022, 5), 0x4a3624, {}); rb.add(arm, G.segTo(s * 0.16, 0.14, 0.05, 0.018, 0.008, 4), 0x4a3624, { x: s * 0.5, y: 0.18, z: 0.06 }); rb.add(arm, G.segTo(s * 0.17, -0.03, 0.08, 0.018, 0.008, 4), 0x4a3624, { x: s * 0.48, y: 0.17, z: 0.06 });
+  }
+  rb.add('head', G.cone(0.05, 0.34, 7), 0xe07a24, { y: 0.0, z: 0.42, rx: Math.PI / 2 });
+  for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.24; rb.add('head', G.ball(0.022, 5, 4), 0x141210, { x: Math.sin(a) * 0.29, y: -0.14 + Math.abs(i - 2) * 0.025, z: Math.cos(a) * 0.28 }); }
+  for (let i = 0; i < 3; i++) rb.add('body', G.ball(0.04, 5, 4), 0x1c1816, { y: 0.2 - i * 0.18, z: 0.42 - Math.abs(i - 1) * 0.02 });
+  rb.add('head', G.cyl(0.3, 0.32, 0.03, 10), 0x3a2e26, { y: 0.26, rz: 0.1 }); rb.add('head', G.cyl(0.19, 0.21, 0.24, 9), 0x443630, { y: 0.38, x: -0.02, rz: 0.1 }); rb.add('head', G.cyl(0.212, 0.216, 0.05, 9), 0xa83028, { y: 0.31, rz: 0.1 });
+  const sc = G.torus(0.27, 0.05, 5, 14); sc.rotateX(Math.PI / 2); rb.add('body', sc, 0xb03028, { y: 0.38 }); rb.add('body', G.box(0.1, 0.34, 0.05), 0xb03028, { x: 0.12, y: 0.22, z: 0.4, rz: 0.12 });
+  const r = rb.build({ rim: 0xbcd8ff, rimI: 0.45 });
+  r.kind = 'node'; r.dims = { s: 1 }; r.Anim = SnowmanAnim;
+  return r;
+}
+class SnowmanAnim {
+  constructor(av) { this.av = av; this.b = av.bones; this.t = Math.random() * 6; this.act = null; this.u = 0; this.dur = 1; this.hit = 0; this.dead = 0; this.walk = 0; this.loop = false; }
+  // (a move's whole length; o.hitIn: the moment it lands, 0.55 of the way through)
+  play(name, speed = 1, o = {}) {
+    if (name === 'die' || name === 'dieFwd') { this.dead = 0.001; this.act = null; return 0.9; }
+    if (name === 'hit') { this.hit = 1; if (!o?.loop) return 0.3; }
+    this.act = name; this.u = 0; this.loop = !!o?.loop; this.dur = o?.hitIn ? o.hitIn / 0.55 : 0.9 / (speed || 1); return this.dur;
+  }
+  stop() { this.act = null; this.dead = 0; }
+  duration() { return 0.9; }
+  get busy() { return !!this.act; }
+  get progress() { return this.act ? this.u : 1; }
+  update(dt, st = {}) {
+    this.t += dt; const B = this.b, sp = st?.speed || 0; this.walk += (Math.min(1, sp / 1.2) - this.walk) * Math.min(1, dt * 7);
+    if (this.dead) {
+      // it comes apart: the head rolls off, the middle sinks, the hat stays where it fell
+      const k = Math.min(1, (this.dead += dt) / 0.7), e = k * k * (3 - 2 * k);
+      B.head.position.set(0.55 * e, 0.62 - 1.35 * e, 0.45 * e); B.head.rotation.set(e * 2.2, 0, e * 1.1); B.body.position.y = 0.72 - 0.55 * e; B.body.rotation.z = -0.5 * e; B.body.scale.setScalar(1 - 0.25 * e); B.base.scale.set(1 + 0.25 * e, 1 - 0.55 * e, 1 + 0.25 * e); B.armL.rotation.z = -1.1 * e; B.armR.rotation.z = 1.2 * e; return;
+    }
+    const w = this.walk, sw = Math.sin(this.t * 7.5), breathe = Math.sin(this.t * 2.1) * 0.012;
+    B.base.rotation.set(0.05 * w, 0, sw * 0.17 * w); B.base.position.y = 0.52 + Math.abs(sw) * 0.09 * w; B.base.scale.set(1 + breathe, 1 - breathe, 1 + breathe);
+    let lean = 0, armR = Math.sin(this.t * 1.7) * 0.06 + sw * 0.25 * w, armL = Math.sin(this.t * 1.5 + 1) * 0.06 - sw * 0.25 * w, turn = 0, up = 0;
+    if (this.act) {
+      this.u += dt / this.dur; if (this.u >= 1) { if (this.loop) this.u %= 1; else this.act = null; }
+      const u = Math.min(1, this.u), wind = Math.min(1, u / 0.5), go = Math.max(0, Math.min(1, (u - 0.5) / 0.1)), back = Math.max(0, (u - 0.65) / 0.35), k = wind * (1 - go) , f = go * (1 - back);
+      if (this.act === 'throw') { armR = -1.9 * k + 1.0 * f; turn = 0.55 * k - 0.45 * f; lean = -0.16 * k + 0.2 * f; }
+      else if (this.act === 'hit') { lean = -0.12; turn = Math.sin(this.t * 5) * 0.14; }
+      else { lean = -0.36 * k + 0.52 * f; armR = armL = -1.5 * k + 0.7 * f; up = 0.22 * k - 0.08 * f; }
+    }
+    if (this.hit > 0) this.hit = Math.max(0, this.hit - dt * 5);
+    B.body.position.y = 0.72 + up; B.body.scale.setScalar(1); B.body.rotation.set(lean - this.hit * 0.2, turn, -sw * 0.1 * w); B.head.position.set(0, 0.62, 0); B.head.rotation.set(lean * 0.5 + Math.sin(this.t * 0.9) * 0.04, turn * 0.6 + Math.sin(this.t * 0.6) * 0.16, -sw * 0.08 * w);
+    B.armR.rotation.set(armR * 0.4, 0, armR); B.armL.rotation.set(armL * 0.4, 0, -armL);
+  }
+}

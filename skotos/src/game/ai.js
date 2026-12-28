@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { G, later } from './state.js';
 import { MONSTERS, HAZ5, HAZ6, LOUD, actHaz, DIFFS, RAGNA_DMG } from './data.js';
 import { FIRE, fireOn, fireDrain, removeLightPool as dropPool6, ringOf } from './light.js';
-import { rebuildHash, foes, near, spawnMonster, restoreRim, spawnNpc, lieDown } from './actors.js';
+import { rebuildHash, foes, near, spawnMonster, restoreRim, spawnNpc, lieDown, attachUpright } from './actors.js';
 import { damage, kill, tickStatus, moveMul, heroHit, seeHero, clingHero, shakeOff, rootHero, REMAINS, remainsNear, takeRemains, addVuln, clearVuln, vuln, vulnOf } from './combat.js';
 import { LIGHT, lightOn, shroudOn, lightAt, lampAt, lampNear, snuffLamp, isLamp, halveCradle, heroLightR, setHeroLight, setLightDark, addLightPool, getLightPool, shrinkPool, lightPools, addBeam, removeBeam, beams, inBeam, beamHas, lampLightAt, warmAt, cradlePoint } from './light.js';
 import { setFluePumping, startFlues, flues, fluePeriod, setFlueHeat, vaultAt, loud, fireFlue, inFlue, inLane8, BREATH } from './forge.js';
@@ -33,6 +33,12 @@ import { NET, nearestHero, heroes } from '../net/state.js';
 import { MEASURE11, WADE11, wade11 as wadeAt11, lee11 as leeAt11, onShadow11 as onShadowW11 } from './world11.js';
 // (the Master Mason's rolling block is build11's own drum, made at run time only)
 import { blockMesh } from '../world/build11.js';
+// (Act XII's: the mask's sight, the bells' and the drowsiness's numbers, his flock of snow, the masks and the twig: at run time)
+import { sight12, BELLS12 } from './world12.js';
+import { NAP12 } from './drowse12.js';
+import { sheepRun12 } from '../world/build12.js';
+import { mask12Parts, twig12Parts } from '../gfx/models.js';
+import { staticGeo, makeCharMat, G as RG } from '../gfx/rig.js';
 
 const ATK_SFX = { goblin: 'goblinAttack', wolf: 'wolfAttack', spider: 'spiderHiss', orc: 'orcAttack', troll: 'trollRoar', skeleton: 'skeletonRattle', wraith: 'wraithWail', hound: 'houndGrowl', bat: 'batScreech', worm: 'wormRumble', dwarf: 'dwarfAttack', golem: 'golemStep', moth: 'batScreech', bear: 'bearRoar', hart: 'hartBellow' };
 // attack timing per animation: speed, hit time (s), total (s)
@@ -63,6 +69,8 @@ export function updateActors(dt) {
   if (G.zone.act7 || ROCKS7.length || ROLL7.length || RING7.length || PEND7.length) act7Tick(dt);
   // Act XI: the Master Mason's cut blocks rolling across the Stone-yard
   if (ROLL11.length) roll11Tick(dt);
+  // Act XII: what falls and flies there, the flour's clouds, Winter's flock
+  if (FALL12.length || CLOUD12.length || RUN12.length) act12Tick(dt);
   flow.t -= dt;
   if (flow.t <= 0 && pl0) { map.updateFlow(pl0.x, pl0.z, 45); flow.t = 0.2; }
   for (let i = G.actors.length - 1; i >= 0; i--) {
@@ -244,6 +252,9 @@ function dying(a, dt) {
   if (a.kind === 'skotos') { skotosDying(a, dt); return; }
   // Act VII: Kallisto and Kelados are not killed: the body stays, at rest (restBody)
   if (a.def.spare && !a.echo) { if (a.leave) leaveBody(a, dt); else if (a.seat11 && !a.seat11.done) seatBody11(a, dt); else restBody(a, dt); return; }
+  // (Act XII: a Bell-man struck down loses his mask and runs home; a thing of snow is gone in its own burst: no body)
+  if (a.def.mummer && !a.echo) { mummerHome12(a, dt); return; }
+  if (a.def.snow && !a.boss) { const sv = a.avatar; if (!sv) { a.remove(); return; } const sk = clamp(a.deadT / (a.kind === 'chionas' ? 0.95 : 0.4), 0, 1); sv.group.position.set(a.x, -sk * 0.35, a.z); sv.update(dt, { speed: 0 }); sv.setFlash(0); sv.setDissolve?.(sk < 0.3 ? 0 : (sk - 0.3) / 0.7); if (sk >= 1) a.remove(); return; }
   // (Act XI: a Reed-man struck down drops its reed and walks into the water as one sent home does: no body left behind)
   if (a.def.ai === 'measurer' && !a.echo && !a.removed) {
     if (!a.home11) { const w = water11(a.x, a.z, 40); a.home11 = { x: w?.x ?? a.x, z: w?.z ?? a.z, wx: w?.wx, wz: w?.wz, t: 0, k: null }; a.under = true; a.avatar?.anim?.stop?.(0.2); }
@@ -329,8 +340,10 @@ function flee(a, dt, pl) {
 function face(a, pl, dt, k = 12) { turnTo(a, angleTo(a.x, a.z, pl.x, pl.z), k, dt); }
 function aggroCheck(a, pl, d) {
   if (a.aggro) return true;
-  if (d < 13 && G.zone.map.los(a.x, a.z, pl.x, pl.z)) {
+  // (Act XII: in the mask she is one of theirs until she is close; a Magpie is not fooled, and cries: world12 sight12)
+  if (d < (G.zone.act12 ? sight12(a, pl) : 13) && G.zone.map.los(a.x, a.z, pl.x, pl.z)) {
     a.aggro = true;
+    if (a.def.sees12) emit('cry12', a);
     // the pack wakes together
     for (const b of G.actors) if (b.packId === a.packId && a.packId != null) b.aggro = true;
     if (a.def.sfx === 'wolf' && Math.random() < 0.4) Audio.sfx('wolfHowl', { x: a.x, z: a.z, vol: 0.6 });
@@ -589,6 +602,52 @@ const AI = {
       a.tele = teleLine(a.x, a.z, aim, Gr.r + 0.5, Gr.w, Gr.t, TELE11N); a.avatar?.play('lash', 1, { hitIn: Gr.t });
     }
     return 0;
+  },
+  // Act XII (docs/act12-contract.md §5): the Goat-mask lowers its horns (a line told butt.t s) and runs straight through; a wall
+  // or a fir leaves it dazed. Close in it strikes as anyone does
+  butt12(a, dt, pl, d) {
+    if (a.dazed > 0) return dazedTick(a, dt);
+    if (a.dash) return dashStep(a, dt, pl);
+    if (!aggroCheck(a, pl, d)) return idle(a, dt);
+    const B = a.def.butt; a.buttCd = (a.buttCd ?? rand.range(0.6, 2.4)) - dt;
+    if (a.state === 'butt12') {
+      if (!a.tele) { a.state = 'chase'; a.buttCd = 2; return 0; }
+      a.atkT += dt; a.rot = a.aim12;
+      if (a.atkT >= B.t) { killTele(a.tele); a.tele = null; a.state = 'chase'; a.buttCd = rand.range(B.cd[0], B.cd[1]); Audio.sfx('swingHeavy', { x: a.x, z: a.z, vol: 0.5 }); Audio.sfx('bells12', { x: a.x, z: a.z, vol: 0.3 }); startDash(a, a.aim12, B.sp, B.len, { dmg: B.k, w: B.w, hitO: { push: 7 }, dust: 0xe8eef8, end(m, D) { if (D.wall) { m.dazed = 1.8; m.avatar?.play('hit', 0.6, { loop: true }); Audio.sfx('slam', { x: m.x, z: m.z, vol: 0.5 }); puff(m.x, 1, m.z, 8, 0xf0f4fc, 1.1, 1.1, 0.8); tally(m, 'buttWall'); } } }); tally(a, 'butt'); }
+      return 0;
+    }
+    if (d > 3 && d < 9 && a.buttCd <= 0 && G.zone.map.clear(a.x, a.z, pl.x, pl.z)) { a.state = 'butt12'; a.atkT = 0; a.rot = a.aim12 = angleTo(a.x, a.z, pl.x, pl.z); a.tele = teleLine(a.x, a.z, a.rot, B.len, B.w, B.t, TELE12); a.avatar?.play('taunt', 1.4); return 0; }
+    return AI.melee(a, dt, pl, d);
+  },
+  // the Flour-thrower keeps its distance and lobs its sack at her: a circle told, then a white cloud that slows her
+  flour12(a, dt, pl, d) {
+    if (!aggroCheck(a, pl, d)) return idle(a, dt);
+    const Fl = a.def.flour, map = G.zone.map, los = map.los(a.x, a.z, pl.x, pl.z);
+    if (a.state === 'flour12') { a.atkT += dt; face(a, pl, dt, 6); if (a.atkT >= 0.9) a.state = 'chase'; return 0; }
+    if (a.cd <= 0 && los && d < 11 && !pl.dead) {
+      a.state = 'flour12'; a.atkT = 0; a.cd = a.def.atkTime * rand.range(1.2, 1.6); a.avatar?.play('throw', 1, { hitIn: 0.45 });
+      const x = pl.x, z = pl.z, tl = teleCircle(x, z, Fl.r, Fl.t, TELE12), z0 = G.zone;
+      fall12(mesh12A('sack', () => [{ geo: RG.ico(0.2, 1), color: 0xe8dcc0, o: { sy: 1.2 } }, { geo: RG.cyl(0.05, 0.09, 0.1, 6), color: 0xb8a47c, o: { y: 0.24 } }]), { x: a.x, y: 1.9, z: a.z }, { x, y: 0.2, z }, Fl.t - 0.45, { wait: 0.45, arc: 2.4, spin: 8, fn() { killTele(tl); if (G.zone !== z0) return; Audio.sfx('snowball12', { x, z, vol: 0.7 }); puff(x, 0.6, z, 16, 0xf6f1e6, 1.8, 1.8, 1.2); CLOUD12.push({ x, z, r: Fl.r, t: Fl.sec, zone: z0 }); if (!a.dead) for (const p of heroes()) if (!p.dead && Math.hypot(p.x - x, p.z - z) < Fl.r + (p.radius || 0.5) * 0.4) hitHero(a, p, Fl.k, { target: p }); } });
+      tally(a, 'flour'); return 0;
+    }
+    if (d < 5.5 && los) { const ang = angleTo(pl.x, pl.z, a.x, a.z), nx = a.x + Math.sin(ang) * 3, nz = a.z + Math.cos(ang) * 3; if (map.walkable(nx, nz)) return seek(a, nx, nz, a.speed, dt); }
+    if (d > 9.5 || !los) return seek(a, pl.x, pl.z, a.speed, dt);
+    face(a, pl, dt); return 0;
+  },
+  // the Snowman: it waddles after her, throws at arm's length and more, leans its whole weight into her close in
+  snowman12(a, dt, pl, d) {
+    if (!aggroCheck(a, pl, d)) return idle(a, dt);
+    const B = a.def.ball, Sl = a.def.slam; a.ballCd = (a.ballCd ?? rand.range(0.8, 2)) - dt;
+    if (a.state === 'slam12') { if (!a.tele) { a.state = 'chase'; a.cd = 1; return 0; } a.atkT += dt; if (a.atkT >= Sl.t) { killTele(a.tele); a.tele = null; a.state = 'chase'; a.cd = a.def.atkTime * rand.range(0.9, 1.2); shake(0.22); Audio.sfx('slam', { x: a.x, z: a.z, vol: 0.7 }); Audio.sfx('snowLoad12', { x: a.x, z: a.z, vol: 0.4 }); puff(a.x, 0.3, a.z, 12, 0xf4f8ff, 1.8, 1.4, 0.8); for (const p of heroes()) if (!p.dead && Math.hypot(p.x - a.x, p.z - a.z) < Sl.r + (p.radius || 0.5) * 0.5) hitHero(a, p, 1.2, { target: p, push: 5 }); tally(a, 'slam'); } return 0; }
+    if (a.state === 'ball12') { a.atkT += dt; if (a.atkT >= 1.0) a.state = 'chase'; return 0; }
+    if (d < Sl.r + 0.4 && a.cd <= 0) { a.state = 'slam12'; a.atkT = 0; a.tele = teleCircle(a.x, a.z, Sl.r, Sl.t, TELE12W); a.avatar?.play('slam', 1, { hitIn: Sl.t }); return 0; }
+    if (d > B.min && d < B.max && a.ballCd <= 0 && G.zone.map.los(a.x, a.z, pl.x, pl.z)) {
+      a.state = 'ball12'; a.atkT = 0; a.ballCd = rand.range(B.cd[0], B.cd[1]); a.rot = angleTo(a.x, a.z, pl.x, pl.z); a.avatar?.play('throw', 1, { hitIn: 0.5 });
+      const x = pl.x, z = pl.z, tl = teleCircle(x, z, B.r, B.t, TELE12W), z0 = G.zone; fall12(snowball12(), { x: a.x + Math.sin(a.rot) * 0.6, y: 1.9 * (a.scale || 1), z: a.z + Math.cos(a.rot) * 0.6 }, { x, y: 0.2, z }, B.t - 0.5, { wait: 0.5, arc: 1.7, spin: 7, scale: 1.5, fn() { killTele(tl); if (G.zone !== z0) return; Audio.sfx('snowball12', { x, z, vol: 0.8 }); puff(x, 0.4, z, 10, 0xf6f9ff, 1.4, 1.1, 0.7); if (!a.dead) for (const p of heroes()) if (!p.dead && Math.hypot(p.x - x, p.z - z) < B.r + (p.radius || 0.5) * 0.5) hitHero(a, p, B.k, { target: p, slow: { t: 1, k: 0.25 } }); } });
+      tally(a, 'ball'); return 0;
+    }
+    if (d > Sl.r - 0.3) return seek(a, pl.x, pl.z, a.speed, dt);
+    face(a, pl, dt, 3); return 0;
   },
   pounce(a, dt, pl, d) {
     if (!aggroCheck(a, pl, d)) return idle(a, dt);
@@ -1041,6 +1100,9 @@ const AI = {
   // Act XI: the Master Mason; the Stoicheio, its rise and its dives drawn first (stoiPre)
   mastoras: (a, dt, pl, d) => boss(a, dt, pl, d, MASTORAS),
   stoicheio: (a, dt, pl, d) => { stoiPre(a, dt); return boss(a, dt, pl, d, STOICHEIO); },
+  // Act XII: the Bear, Old Winter
+  arkouda: (a, dt, pl, d) => boss(a, dt, pl, d, ARKOUDA),
+  cheimonas: (a, dt, pl, d) => boss(a, dt, pl, d, CHEIMONAS),
   kelados: (a, dt, pl, d) => { keladosPre(a); return boss(a, dt, pl, d, KELADOS); },
   pet: null
 };
@@ -3401,6 +3463,201 @@ on('name11', (it, z) => {
   a.hpFloor = 0; a.dazed = 0; kill(a, G.player);
 });
 if (import.meta.env?.DEV && typeof window !== 'undefined') window.__act11 = Object.assign(window.__act11 || {}, { AI_LOG, reedHome11, weedHome11, ROLL11, spawnMonster, damage, kill });
+
+// =====================================================================================================================
+// ---------- Act XII «Τα Κουδούνια»: the lost band, Winter's own, the Bear and Old Winter (docs/act12-contract.md §5-10) ----------
+// The telegraphs' colours: a warm red on the dawn's snow, a clear rose-violet in the blue hour
+const TELE12 = 0xff4a3a, TELE12W = 0xff6a8a, SAFE12 = 0x60c0ff;
+const row12 = (tab) => tab[G.hero?.diff ?? 1] ?? tab[1];
+// Wanderer really easier (pace as well as numbers): there the two bosses' moves come a quarter more slowly
+const pace12 = () => (G.hero?.diff === 0 ? 1.25 : 1);
+// things that fall or fly here (a mask off a pole, a blanket of snow, a snowball): { mesh, from, to, t (<0 waiting), dur, arc,
+// spin, fn }: moved each frame, fn at the end
+const FALL12 = [];
+function fall12(mesh, from, to, dur, o = {}) { mesh.position.set(from.x, from.y, from.z); if (o.scale) mesh.scale.setScalar(o.scale); mesh.visible = !(o.wait > 0); R.scene.add(mesh); FALL12.push({ mesh, from, to, t: -(o.wait || 0), dur, arc: o.arc || 0, spin: o.spin || 0, fn: o.fn, zone: G.zone, hold: o.hold || 0 }); }
+const GEO12A = new Map();
+const mesh12A = (key, parts) => { let g = GEO12A.get(key); if (!g) GEO12A.set(key, (g = staticGeo(parts()))); const m = new THREE.Mesh(g, (MAT12A ||= makeCharMat({ rim: 0xbcd8ff, rimI: 0.3 }))); m.castShadow = false; return m; };
+let MAT12A = null;
+const snowball12 = () => mesh12A('ball', () => [{ geo: RG.ico(0.24, 1), color: 0xf6f9ff }]);
+const flatSnow12 = () => mesh12A('blanket', () => [{ geo: RG.cyl(1, 1.06, 0.1, 18), color: 0xf4f8ff }, ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ geo: RG.ico(0.3, 1), color: i % 2 ? 0xe6eefa : 0xffffff, o: { x: Math.sin(i * 0.785) * 0.8, z: Math.cos(i * 0.785) * 0.8, y: 0.04, sy: 0.5 } }))]);
+const CLOUD12 = [], RUN12 = [];
+function act12Tick(dt) {
+  const zn = G.zone;
+  for (let i = FALL12.length - 1; i >= 0; i--) {
+    const f = FALL12[i]; if (f.zone !== zn) { R.scene.remove(f.mesh); FALL12.splice(i, 1); continue; }
+    f.t += dt; if (f.t < 0) continue; f.mesh.visible = true;
+    const u = Math.min(1, f.t / f.dur); f.mesh.position.set(f.from.x + (f.to.x - f.from.x) * u, f.from.y + (f.to.y - f.from.y) * (f.arc ? u : u * u) + Math.sin(u * Math.PI) * f.arc, f.from.z + (f.to.z - f.from.z) * u); if (f.spin) { f.mesh.rotation.x += dt * f.spin; f.mesh.rotation.z += dt * f.spin * 0.6; }
+    if (u >= 1 && !f.done) { f.done = true; f.fn?.(); } if (f.t >= f.dur + f.hold) { R.scene.remove(f.mesh); FALL12.splice(i, 1); }
+  }
+  for (let i = CLOUD12.length - 1; i >= 0; i--) {
+    const c = CLOUD12[i]; if (c.zone !== zn || (c.t -= dt) <= 0) { CLOUD12.splice(i, 1); continue; }
+    if (Math.random() < 0.55) { const a = Math.random() * 6.28, u = Math.random() * c.r; P({ add: false, x: c.x + Math.cos(a) * u, y: 0.3 + Math.random() * 1.1, z: c.z + Math.sin(a) * u, vx: (Math.random() - 0.5) * 0.4, vy: 0.12, vz: (Math.random() - 0.5) * 0.4, life: 1.5, size: 0.8, size1: 1.7, color: 0xf4efe4, alpha: 0.34 * Math.min(1, c.t), alpha1: 0 }); }
+    const p = G.player; if (p && !p.dead && Math.hypot(p.x - c.x, p.z - c.z) < c.r) { p.status.slow = Math.max(p.status.slow, 0.35); p.status.slowK = Math.max(p.status.slowK, 0.3); }
+  }
+  // his flock of snow on its way down a lane: whoever stands in the lane as it passes is run over once
+  for (let i = RUN12.length - 1; i >= 0; i--) {
+    const q = RUN12[i]; if (q.zone !== zn) { q.sheep.dispose(); RUN12.splice(i, 1); continue; }
+    q.t += dt; if (q.t < 0) continue; if (!q.on) { q.on = true; R.scene.add(q.sheep.mesh); Audio.sfx('sheep12', { x: q.x + Math.sin(q.dir) * q.len * 0.5, z: q.z + Math.cos(q.dir) * q.len * 0.5, vol: 0.8 }); }
+    const u = q.t / q.dur; q.sheep.set(Math.min(1, u), q.x, q.z, q.dir, q.len, q.w); const sx = Math.sin(q.dir), sz = Math.cos(q.dir), front = u * 1.42 * q.len;
+    if (q.a) for (const p of heroes()) { if (p.dead || q.hit.has(p)) continue; const dx = p.x - q.x, dz = p.z - q.z, al = dx * sx + dz * sz, si = Math.abs(dx * sz - dz * sx); if (si < q.w / 2 + (p.radius || 0.5) * 0.4 && al > front - q.len * 0.44 && al < front + 0.8) { q.hit.add(p); if (!q.a.dead) { hitHero(q.a, p, 1.1, { target: p, push: 5, kx: sx, kz: sz, nap: 10 }); tally(q.a, 'flockHit'); } } }
+    if (u >= 1) { q.sheep.dispose(); RUN12.splice(i, 1); }
+  }
+}
+// a Bell-man struck down: the mask falls off him, he stands up blinking (and says what a man says who has been gone thirty
+// winters), and runs home out of her way; a breath of snow, and he is gone. Never a body
+function mummerHome12(a, dt) {
+  const av = a.avatar; if (!av) { a.remove(); return; }
+  const H = (a.home12 ||= { t: 0, said: false }); H.t += dt;
+  if (!H.fell) { H.fell = true; if (a.maskMesh) { a.maskMesh.visible = false; const h = headH(a) * 0.9, g = Math.random() * 6.28, m = mesh12A('mask' + a.def.mummer, () => mask12Parts(a.def.mummer)); fall12(m, { x: a.x, y: h, z: a.z }, { x: a.x + Math.sin(g) * 0.8, y: 0.18, z: a.z + Math.cos(g) * 0.8 }, 0.55, { arc: 0.5, spin: 6, hold: 2.6 }); } }
+  if (H.t > 0.8 && !H.said) { H.said = true; av.anim.stop?.(0.25); if (Math.random() < 0.34) number(a.x, 2.4, a.z, t('mummer12.' + rand.int(1, 7)), 'text', '#ffe8c8'); }
+  let v = 0;
+  if (H.t > 1.35) { const p = G.player, c = G.zone.L.spots?.camp, away = Math.atan2(a.x - (p?.x ?? a.x), a.z - (p?.z ?? a.z)), home = c ? angleTo(a.x, a.z, c.x, c.z) : away; if (H.dir == null) H.dir = Math.abs(angleDiff(away, home)) < 1.9 ? home : away; a.x += Math.sin(H.dir) * 5.4 * dt; a.z += Math.cos(H.dir) * 5.4 * dt; const x0 = a.x, z0 = a.z; G.zone.map.collide(a, 0.4); if (Math.hypot(a.x - x0, a.z - z0) > 0.02) H.dir += dt * 5; a.rot = dampAngle(a.rot, H.dir, 9, dt); v = 5.4; }
+  if (H.t > 3.0) av.setDissolve?.(clamp((H.t - 3.0) / 0.7, 0, 1));
+  av.group.visible = true; av.group.position.set(a.x, 0, a.z); av.group.rotation.y = a.rot; av.update(dt, { speed: v, runSpeed: 5, walkSpeed: 2.6, runNat: 5, float: false }); av.setFlash(0);
+  if (H.t >= 3.75) a.remove();
+}
+// sent home by the fight (his drum beaten, the mirror held up, the mask off): a mummer of his goes as one struck down does,
+// but is never killed: no loot
+export function bandHome12(m) { if (!m || m.dead || m.removed) return false; m.dead = true; m.deadT = 0; m.hp = 0; m.affixes = []; killTele(m.tele); m.tele = null; m.dash = null; m.avatar?.play('hit', 1); return true; }
+// the hero a boss's far move is for: the one farthest from it (a co-op host's party; this page's hero alone)
+const far12 = (a, pl) => farthest11(a, pl);
+
+// ---------- the Bear (docs/act12-contract.md §9): Argyris, who put the mask on for one night. He dances to the drum ----------
+// Swipe (close), the Dance (three beats of the drum, each ring told in its turn: from the middle out; in his last phase from
+// the outside in), the Rush at the hero farthest from him (into the rim he stands there dazed), from his second phase the
+// Masks shaken off the poles onto the heroes' heads and two of his band. A ring of her bells puts him out of step
+// (world12 'rungBoss12'). At 66% Morfo's drum is ready, at 33% the mirror (world12 'arkoudaReady'); used, he stops 5 s. Blows
+// cannot take him under a twentieth of his life: there the mask is bare to the hand (spare)
+const floor12 = (a) => a.hp <= a.hpMax * 0.0501;
+// a move cut short: every telegraph it told goes with it (tele2: one, or the flock's whole row)
+function cut12(a) { for (const q of [].concat(a.move?.tele2 || [])) killTele(q); killTele(a.tele); a.tele = null; a.move = null; }
+const BEATS12 = [[0, 3.4], [3.4, 6.6], [6.6, 9.8]];
+function beat12(a, k, order) {
+  const [r0, r1] = BEATS12[order[k]], T = k ? 0.85 : 0.95; a.tele = teleCircle(a.x, a.z, r1, T, TELE12); const safe = r0 ? teleCircle(a.x, a.z, r0, T, SAFE12) : null;
+  a.avatar?.play(k % 2 ? 'attack2' : 'attack', 1, { hitIn: T });
+  return { t: T, noFace: true, tele2: safe, dance12: true, fn() {
+    if (safe) killTele(safe); Audio.sfx('drum12', { x: a.x, z: a.z, vol: 1 }); Audio.sfx('slam', { x: a.x, z: a.z, vol: 0.45 }); shake(0.28); ring(a.x, a.z, r1, 0xffc890, 0.5);
+    for (let i = 0; i < 16; i++) { const g = Math.random() * 6.28, u = r0 + (r1 - r0) * Math.random(); puff(a.x + Math.sin(g) * u, 0.2, a.z + Math.cos(g) * u, 1, 0xf0f4fc, 0.9, 0.9, 0.6); }
+    for (const p of heroes()) { if (p.dead) continue; const dd = Math.hypot(p.x - a.x, p.z - a.z), pr = (p.radius || 0.5) * 0.5; if (dd < r1 + pr && dd > r0 - (r0 ? pr : 1)) { hitHero(a, p, 1.0, { target: p, push: 3 }); tally(a, 'danceHit'); } }
+    tally(a, 'beat');
+  }, after: k < 2 ? 0 : 0.6, chain: k < 2, chainFn: (b) => beat12(b, k + 1, order) };
+}
+const ARKOUDA = {
+  name: 'arkouda', phases: [0.66, 0.33], wake: 14,
+  intro(a) {
+    emit('bossIntro', a); say('d.arkouda'); Audio.sfx('bearRoar', { x: a.x, z: a.z }); Audio.sfx('bells12', { x: a.x, z: a.z, vol: 0.9 }); shake(0.35); a.avatar?.play('rear'); ring(a.x, a.z, 10, 0xffc890, 0.9);
+    a.hpFloor = a.hpMax * 0.05; a.floorT = 0; a.calls = []; a.ready12 = 0; a.mcd.dance = 4; a.mcd.rush = 2; a.mcd.masks = 99; a.mcd.band = 99;
+  },
+  onPhase(a, ph) { say(ph === 1 ? 'd.arkouda.p2' : 'd.arkouda.p3'); ring(a.x, a.z, 9, 0xffc890, 0.8); while (ph >= 1 && a.ready12 < ph) emit('arkoudaReady', ++a.ready12); if (ph === 1) { a.mcd.masks = 2; a.mcd.band = 7; } },
+  tick(a, dt) {
+    if (Math.random() < dt * (a.dash ? 6 : 1.2)) Audio.sfx('bells12', { x: a.x, z: a.z, vol: 0.22 });
+    if (floor12(a)) {
+      if (!a.floored) { a.floored = true; a.lockPhase = 2; say('d.arkouda.floor'); emit('arkoudaFloor', a); tally(a, 'floor'); }
+      a.floorT += dt; if (a.floorT > 25 && !a.dash && (a.sitT = (a.sitT || 0) - dt) <= 0) { a.sitT = 12; a.dazed = 6; cut12(a); a.avatar?.play('daze', 1, { loop: true }); say('d.arkouda.sit'); tally(a, 'sit'); }
+    }
+    return null;
+  },
+  moves: [
+    { id: 'band', when: (a) => a.phase >= 1 && alive(a.calls).length < 2 && !floor12(a), cd: 26, run(a) {
+      a.avatar?.play('howl', 1); Audio.sfx('bearRoar', { x: a.x, z: a.z, vol: 0.7 }); Audio.sfx('drum12', { x: a.x, z: a.z, vol: 0.7 });
+      return { t: 0.9, fn() { const c = arena(a), n = heroes().length >= 3 ? 3 : 2; a.calls = alive(a.calls); for (let k = 0; k < n && a.calls.length < 4; k++) { const f = rimAt(c, arenaR(15) - 2, Math.random() * 6.28); if (!f) continue; const m = spawnMonster(k % 2 ? 'tragos' : 'koudounatos', f.x, f.z, { level: Math.max(1, a.level - 2), dormant: false }); { const D = DIFFS[G.hero.diff] || DIFFS[1], kh = (D.bossHp ?? D.hp) / D.hp; m.hpMax *= kh; m.hp = m.hpMax; m.dmg *= D.bossDmg ?? 1; } m.aggro = true; G.actors.push(m); a.calls.push(m); puff(f.x, 0.8, f.z, 8, 0xe8eef8, 1, 1.2, 0.8); } tally(a, 'called'); }, after: 0.5 };
+    } },
+    { id: 'masks', when: (a) => a.phase >= 1, cd: 15, run(a) {
+      a.avatar?.play('attack2', 0.9, { hitIn: 0.5 }); Audio.sfx('slam', { x: a.x, z: a.z, vol: 0.6 }); Audio.sfx('bells12', { vol: 0.6 }); shake(0.3);
+      return { t: 0.5, noFace: true, fn() {
+        const hs = heroes().filter((p) => !p.dead), kinds = ['goat', 'white', 'shaggy', 'goat', 'bear'];
+        for (let i = 0; i < 5; i++) { const p = hs[i % Math.max(1, hs.length)] || G.player, g = Math.random() * 6.28, d = i < hs.length ? 0 : rand.range(2.2, 5), f = G.zone.map.nearestFloor(p.x + Math.sin(g) * d, p.z + Math.cos(g) * d, 3); if (!f) continue; const T = 1.2 + i * 0.12, tl = teleCircle(f.x, f.z, 2.0, T, TELE12), m = mesh12A('mask' + kinds[i], () => mask12Parts(kinds[i])); fall12(m, { x: f.x, y: 9, z: f.z }, { x: f.x, y: 0.3, z: f.z }, 0.4, { wait: T - 0.4, scale: 3.4, spin: 3, hold: 0.5, fn() { killTele(tl); Audio.sfx('slam', { x: f.x, z: f.z, vol: 0.45 }); puff(f.x, 0.3, f.z, 7, 0xf0f4fc, 1.2, 1.1, 0.7); if (a.dead) return; for (const q of heroes()) if (!q.dead && Math.hypot(q.x - f.x, q.z - f.z) < 2.0 + (q.radius || 0.5) * 0.5) hitHero(a, q, 0.8, { target: q, push: 2, kx: q.x - f.x, kz: q.z - f.z }); } }); } tally(a, 'masks');
+      }, after: 0.6 };
+    } },
+    { id: 'dance', when: (a, d) => d < 9.5, phaseCd: [11, 10, 9], run: (a) => beat12(a, 0, a.phase >= 2 ? [2, 1, 0] : [0, 1, 2]) },
+    { id: 'rush', when: (a, d) => d > 4 || heroes().some((p) => !p.dead && Math.hypot(p.x - a.x, p.z - a.z) > 5), phaseCd: [10, 9, 8], run(a, pl) {
+      const tg = far12(a, pl), dir = a.rot = angleTo(a.x, a.z, tg.x, tg.z); a.tele = teleLine(a.x, a.z, dir, 16, 2.8, 0.95, TELE12); a.avatar?.play('rear', 1, { hitIn: 0.95 }); Audio.sfx('bearRoar', { x: a.x, z: a.z, vol: 0.7 });
+      return { t: 0.95, noFace: true, fn() {
+        const hit = new Set([pl]); a.avatar?.play('charge', 1.5, { loop: true }); Audio.sfx('bearCharge', { x: a.x, z: a.z });
+        startDash(a, dir, 17, 16, { dmg: 1.25, w: 2.8, hitO: { push: 6 }, dust: 0xeaf0fa, probe: a.radius * 0.7, drop: { every: 0.8, fn(x, z) { for (const p of heroes()) if (!p.dead && p !== G.player && !hit.has(p) && Math.hypot(p.x - x, p.z - z) < 2) { hit.add(p); hitHero(a, p, 1.25, { target: p, push: 6 }); } } },
+          end(b, D) { b.avatar?.anim.stop?.(0.2); if (D.wall) { shake(0.4); Audio.sfx('slam', { x: b.x, z: b.z }); Audio.sfx('bells12', { x: b.x, z: b.z, vol: 1 }); puff(b.x, 1, b.z, 12, 0xf0f4fc, 1.6, 1.6, 1); b.dazed = Math.max(b.dazed || 0, 2.2); b.avatar?.play('daze', 1, { loop: true }); tally(b, 'rimmed'); } } });
+        tally(a, 'rushed');
+      }, after: 0.5 };
+    } },
+    { id: 'swipe', basic: true, when: (a, d) => d < 5.2, cd: 1.6, run(a, pl) { a.rot = angleTo(a.x, a.z, pl.x, pl.z); a.tele = teleCone(a.x, a.z, a.rot, 4.6, 0.9, 0.6, TELE12); a.avatar?.play(Math.random() < 0.5 ? 'attack' : 'attack2', 1, { hitIn: 0.6 }); return { t: 0.6, fn() { Audio.sfx('swingHeavy', { x: a.x, z: a.z }); if (meleeLands(a, pl, 4.6, 0.95)) hitHero(a, pl, 1.1, { push: 3 }); }, after: 0.45 }; } }
+  ]
+};
+// a ring of the bells (or a fir's snow) by a boss of the act: out of step for a moment, the told move cut with its telegraph
+on('rungBoss12', (a) => {
+  if (NET.mode === 'guest' || !a || a.dead) return; tally(a, 'rung'); number(a.x, headH(a) + 0.4, a.z, t('hud.rung12'), 'text', '#ffe0a0');
+  if (a.dash) return; a.dazed = Math.max(a.dazed || 0, BELLS12.boss.stagger); if (a.move && !a.move.fired) cut12(a); a.avatar?.play('hit', 0.6);
+});
+const stopBoss12 = (kind) => G.actors.find((b) => b.kind === kind && b.awake && !b.dead);
+function hold12(a, clip) { cut12(a); a.dazed = Math.max(a.dazed || 0, 5); a.dmgTaken = 1.5; a.dash = null; a.avatar?.play(clip, 0.7, { loop: true }); tally(a, 'stop'); }
+on('arkoudaStop', (k) => { if (NET.mode === 'guest') return; const a = stopBoss12('arkouda'); if (!a) return; for (const m of alive(a.calls)) bandHome12(m); a.calls = []; hold12(a, k === 2 ? 'idle' : 'howl'); if (!a.echo) say(k === 2 ? 'd.arkouda.mirror' : 'd.arkouda.drum'); });
+// the mask taken off him by hand (world12 'maskK'). bearRest is set here, before the kill, so the save the kill writes holds it
+on('maskK', (it, z) => { if (z !== G.zone || NET.mode === 'guest') return; const a = stopBoss12('arkouda'); if (!a) return; for (const m of alive(a.calls)) bandHome12(m); if (!a.echo) { G.hero.flags.bearRest = true; for (const m of G.actors) if (m.def?.mummer && !m.dead && !m.echo) bandHome12(m); } a.hpFloor = 0; a.dazed = 0; a.dash = null; kill(a, G.player); });
+
+// ---------- Old Winter (docs/act12-contract.md §10): he tucks in. He has only ever seen the world asleep ----------
+// The Crook (close), the Blanket (a sheet of snow over the hero farthest from him: held a moment, drowsier; twice in his last
+// phase), the Flock (he whistles, and his flock of snow runs one, two, three lanes across the yard), from his second phase the
+// Breath (a long cone) and a Snowman he makes, in his last the Hush (a ring round him in which the bells are dumb). At 66% and
+// 33% an almond tree of the yard is ready to be rung open (world12 'cheimonasTreeReady'); in flower (world12 'cheimonasTree')
+// he stops 5 s to look at it. Blows cannot take him under a twentieth of his life: there the flowering branch is put in his
+// hand (world12 'branchK'), and he sees it (spare)
+function blanket12(a, pl, more) {
+  const tg = far12(a, pl), f = G.zone.map.nearestFloor(tg.x, tg.z, 3) || tg; a.rot = angleTo(a.x, a.z, f.x, f.z); a.tele = teleCircle(f.x, f.z, 3.4, 1.4, TELE12W); a.avatar?.play('castUp', 1, { hitIn: 0.9 }); Audio.sfx('hush12', { x: f.x, z: f.z, vol: 0.5 });
+  const m = flatSnow12(); fall12(m, { x: f.x, y: 8, z: f.z }, { x: f.x, y: 0.1, z: f.z }, 0.6, { wait: 0.8, scale: 3.3, hold: 1.4 }); m.scale.y = 1.6;
+  return { t: 1.4, noFace: true, fn() { Audio.sfx('snowLoad12', { x: f.x, z: f.z, vol: 0.9 }); ring(f.x, f.z, 3.4, 0xeaf2ff, 0.6); for (let i = 0; i < 14; i++) { const g = Math.random() * 6.28, u = Math.random() * 3.3; puff(f.x + Math.sin(g) * u, 0.3, f.z + Math.cos(g) * u, 1, 0xf4f8ff, 1, 1.2, 0.8); } for (const p of heroes()) if (!p.dead && Math.hypot(p.x - f.x, p.z - f.z) < 3.4 + (p.radius || 0.5) * 0.4) { hitHero(a, p, 0.6, { target: p, root: 0.9, nap: NAP12.blanket }); tally(a, 'tucked'); } tally(a, 'blanketDown'); }, after: more ? 0.1 : 0.6, chain: more > 0, chainFn: (b, p2) => blanket12(b, p2, more - 1) };
+}
+const CHEIMONAS = {
+  name: 'cheimonas', phases: [0.66, 0.33], wake: 15,
+  intro(a) {
+    emit('bossIntro', a); say('d.cheimonas'); Audio.sfx('hush12', { x: a.x, z: a.z, vol: 1 }); shake(0.25); a.avatar?.play('castUp', 0.8); ring(a.x, a.z, 11, 0xdcecff, 0.9);
+    a.hpFloor = a.hpMax * 0.05; a.floorT = 0; a.calls = []; a.ready12 = 0; a.mcd.blanket = 3; a.mcd.flock = 7; a.mcd.breath = 99; a.mcd.snowmen = 99; a.mcd.hush = 99;
+  },
+  onPhase(a, ph) { say(ph === 1 ? 'd.cheimonas.p2' : 'd.cheimonas.p3'); ring(a.x, a.z, 9, 0xdcecff, 0.8); while (ph >= 1 && a.ready12 < ph) emit('cheimonasTreeReady', ++a.ready12); if (ph === 1) { a.mcd.breath = 2; a.mcd.snowmen = 6; } if (ph === 2) a.mcd.hush = 4; },
+  tick(a, dt) {
+    if (Math.random() < dt * 3) P({ add: false, x: a.x + rand.range(-1.4, 1.4), y: rand.range(2, 4), z: a.z + rand.range(-1.4, 1.4), vx: rand.range(-0.2, 0.2), vy: -0.7, vz: rand.range(-0.2, 0.2), life: 2.6, size: 0.09, size1: 0.07, color: 0xffffff, alpha: 0.95, alpha1: 0 });
+    if (floor12(a)) {
+      if (!a.floored) { a.floored = true; a.lockPhase = 2; say('d.cheimonas.floor'); emit('cheimonasFloor', a); tally(a, 'floor'); }
+      a.floorT += dt; if (a.floorT > 25 && (a.sitT = (a.sitT || 0) - dt) <= 0) { a.sitT = 12; a.dazed = 6; cut12(a); a.avatar?.play('kneel', 1); say('d.cheimonas.sit'); tally(a, 'sit'); }
+    }
+    return null;
+  },
+  moves: [
+    { id: 'snowmen', when: (a) => a.phase >= 1 && alive(a.calls).length < 1 && !floor12(a), cd: 28, run(a) {
+      a.avatar?.play('summon', 1); Audio.sfx('snowball12', { x: a.x, z: a.z, vol: 0.8 });
+      return { t: 1.0, fn() { const c = arena(a), n = heroes().length >= 3 ? 2 : 1; a.calls = alive(a.calls); for (let k = 0; k < n && a.calls.length < 2; k++) { const f = rimAt(c, arenaR(15) - 5, Math.random() * 6.28); if (!f) continue; const m = spawnMonster('chionas', f.x, f.z, { level: Math.max(1, a.level - 2) }); { const D = DIFFS[G.hero.diff] || DIFFS[1], kh = (D.bossHp ?? D.hp) / D.hp; m.hpMax *= kh * 0.7; m.hp = m.hpMax; m.dmg *= D.bossDmg ?? 1; } m.aggro = true; m.rising = 0.8; G.actors.push(m); a.calls.push(m); puff(f.x, 0.8, f.z, 14, 0xf4f8ff, 1.4, 1.6, 1); } tally(a, 'called'); }, after: 0.5 };
+    } },
+    { id: 'hush', when: (a) => a.phase >= 2 && !floor12(a), cd: 20, run(a) {
+      a.tele = teleCircle(a.x, a.z, 9, 1.0, 0xc8b8ff); a.avatar?.play('castLong', 1, { hitIn: 1.0 }); Audio.sfx('hush12', { x: a.x, z: a.z, vol: 1 }); if (!a.hushSaid) { a.hushSaid = true; if (!a.echo) say('d.cheimonas.hush'); }
+      return { t: 1.0, noFace: true, fn() { emit('hush12', a.x, a.z, 9, 4); const x = a.x, z = a.z, z0 = G.zone; for (let i = 0; i < 8; i++) later(i * 0.5, () => { if (G.zone === z0) ring(x, z, 9, 0xc8b8ff, 0.7); }); tally(a, 'hushed'); }, after: 0.5 };
+    } },
+    { id: 'breath', when: (a, d) => a.phase >= 1 && d < 13, cd: 15, run(a, pl) {
+      const rot = a.rot = angleTo(a.x, a.z, pl.x, pl.z); a.tele = teleCone(a.x, a.z, rot, 13, 0.42, 1.1, TELE12W); a.avatar?.play('wail', 1, { hitIn: 1.1 });
+      return { t: 1.1, noFace: true, fn() { Audio.sfx('hush12', { x: a.x, z: a.z, vol: 0.9 }); Audio.sfx('snowLoad12', { x: a.x, z: a.z, vol: 0.4 }); for (let i = 0; i < 34; i++) { const g = rot + rand.range(-0.42, 0.42), u = rand.range(1.5, 13); P({ add: false, x: a.x + Math.sin(g) * u, y: rand.range(0.4, 2.2), z: a.z + Math.cos(g) * u, vx: Math.sin(g) * 6, vy: rand.range(-0.2, 0.6), vz: Math.cos(g) * 6, life: rand.range(0.5, 1), size: rand.range(0.2, 0.5), size1: 0.9, color: 0xf4f8ff, alpha: 0.75, alpha1: 0 }); } for (const p of heroes()) if (!p.dead && inCone(a.x, a.z, rot, 13, 0.42, p)) hitHero(a, p, 0.7, { target: p, push: 8, nap: NAP12.breath }); tally(a, 'breath'); }, after: 0.6 };
+    } },
+    { id: 'flock', when: () => true, phaseCd: [13, 12, 11], run(a, pl) {
+      // (the lanes lie across the yard through the hero, side by side, a gap of a man's length between them; the rest of the yard is free)
+      const c = arena(a), RR = arenaR(15), n = a.phase + 1, dir = rand.range(0, 6.28), sx = Math.sin(dir), sz = Math.cos(dir), tg = far12(a, pl), off0 = clamp((tg.x - c.x) * sz - (tg.z - c.z) * sx, -RR + 3, RR - 3), T = 1.3, z0 = G.zone, lanes = [];
+      a.avatar?.play('taunt', 1); Audio.sfx('whistle12', { x: a.x, z: a.z, vol: 1 });
+      for (let i = 0; i < n; i++) { const o = off0 + (i === 0 ? 0 : (i % 2 ? 1 : -1) * 4.8 * Math.ceil(i / 2)); if (Math.abs(o) > RR - 1.5) continue; const h = Math.sqrt(RR * RR - o * o), x = c.x + sz * o - sx * h, zz = c.z - sx * o - sz * h; lanes.push({ x, z: zz, len: h * 2 }); }
+      const T2 = lanes.map((l) => teleLine(l.x, l.z, dir, l.len, 2.8, T, TELE12W)); a.tele = T2[0];
+      return { t: T, noFace: true, tele2: T2.slice(1), fn() { for (const q of T2) killTele(q); if (G.zone !== z0) return; for (const l of lanes) RUN12.push({ a, x: l.x, z: l.z, dir, len: l.len, w: 2.8, t: 0, dur: 1.5, hit: new Set(), sheep: sheepRun12(9), zone: z0 }); emit('flock12', lanes.map((l) => [l.x, l.z, dir, l.len])); tally(a, 'flock'); }, after: 0.7 };
+    } },
+    { id: 'blanket', when: () => true, phaseCd: [9, 8, 7], run: (a, pl) => blanket12(a, pl, a.phase >= 2 ? 1 : 0) },
+    { id: 'crook', basic: true, when: (a, d) => d < 5.8, cd: 1.7, run(a, pl) { a.rot = angleTo(a.x, a.z, pl.x, pl.z); a.tele = teleCone(a.x, a.z, a.rot, 5.2, 0.9, 0.65, TELE12W); a.avatar?.play('smash', 1, { hitIn: 0.65 }); return { t: 0.65, fn() { Audio.sfx('swingHeavy', { x: a.x, z: a.z }); if (meleeLands(a, pl, 5.2, 0.95)) hitHero(a, pl, 1.1, { push: 4 }); }, after: 0.5 }; } }
+  ]
+};
+for (const m of [...ARKOUDA.moves, ...CHEIMONAS.moves]) m.cdOf = (a, ph) => (m.phaseCd ? m.phaseCd[ph] : m.cd) * pace12();
+// (co-op, a guest's page: his flock seen running the lanes the host told; look only, the blows are the host's)
+on('flockGuest12', (list) => { for (const l of list || []) RUN12.push({ a: null, x: l[0], z: l[1], dir: l[2], len: l[3], w: 2.8, t: 0, dur: 1.5, hit: new Set(), sheep: sheepRun12(9), zone: G.zone }); });
+on('cheimonasTree', (k, it) => { if (NET.mode === 'guest') return; const a = stopBoss12('cheimonas'); if (!a) return; if (it && Number.isFinite(it.x)) a.rot = angleTo(a.x, a.z, it.x, it.z); hold12(a, 'lantern'); if (!a.echo) say(k >= 2 ? 'd.cheimonas.tree2' : 'd.cheimonas.tree1'); });
+on('branchK', (it, z) => {
+  if (z !== G.zone || NET.mode === 'guest') return; const a = stopBoss12('cheimonas'); if (!a) return;
+  for (const m of alive(a.calls)) kill(m, G.player, { noLoot: true }); for (const q of RUN12.splice(0)) q.sheep.dispose();
+  if (!a.echo) G.hero.flags.winterRest = true; branch12(a); a.hpFloor = 0; a.dazed = 0; kill(a, G.player);
+});
+// the flowering branch in his hand, and he holds it up to the light and looks (restBody lets him: a.look12)
+function branch12(a) { const av = a.avatar; if (!av?.bones?.hand_l || av.held.twig12) return; const m = new THREE.Mesh(staticGeo(twig12Parts(1)), av.heldMat); if (attachUpright(av, 'hand_l', m, 0, 0.02, 0.02)) av.held.twig12 = { mesh: m }; a.look12 = true; }
+on('packed12Hit', (a) => { if (!(a.pkT > clock)) { a.pkT = clock + 1.6; number(a.x, headH(a) + 0.2, a.z, t('hud.packed12'), 'text', '#cfe4ff'); const F = G.hero.flags; if (!F.packSeen12) { F.packSeen12 = true; later(0.2, () => emit('toast', t('snowman12.first'), 'quest')); } } });
+if (import.meta.env?.DEV && typeof window !== 'undefined') window.__act12 = Object.assign(window.__act12 || {}, { AI_LOG, bandHome12, FALL12, RUN12, CLOUD12, spawnMonster, damage, kill, ARKOUDA, CHEIMONAS });
 // paw the ground behind a line that runs 4 m past the hero, then go: a wall or a stone dazes it, sap stops it dead
 function hartCharge(a, pl, wind, sp, last) {
   const dir = angleTo(a.x, a.z, pl.x, pl.z), len = Math.min(26, Math.hypot(pl.x - a.x, pl.z - a.z) + 4);
@@ -6885,7 +7142,7 @@ function countTick(a, dt) {
 }
 // something loud within a sleeper's hearing (def.wake.loud metres) wakes it: it comes at the noise
 function loudWakes(x, z) {
-  if (!(G.zone?.act7 || G.zone?.act9) || NET.mode === 'guest') return;
+  if (!(G.zone?.act7 || G.zone?.act9 || G.zone?.act12) || NET.mode === 'guest') return;
   for (const a of G.actors) { const W = a.def?.wake; if (!a.dormant || a.dead || !W?.loud || a.wakeIn != null || Math.hypot(a.x - x, a.z - z) > W.loud) continue; a.wakeIn = rand.range(0.05, 0.3); tally(a, 'loudWake'); }
 }
 on('loud', (x, z) => loudWakes(x, z));
@@ -7469,7 +7726,9 @@ function restBody(a, dt) {
   const av = a.avatar; if (!av) return;
   if (a.y > 0) a.y = Math.max(0, a.y - dt * 7);
   av.group.visible = true; av.group.position.set(a.x, a.y || 0, a.z); av.group.rotation.y = a.rot;
-  av.update(a.deadT < 2.4 ? dt : 0, { speed: 0, float: false }); av.setFlash(0);
+  // (Act XII: Old Winter with the branch in his hand holds it up and looks: he stirs as the living do)
+  if (a.look12 && !a.looking12 && a.deadT > 1.2) { a.looking12 = true; av.anim?.stop?.(0.5); av.play('lantern', 0.6, { loop: true }); }
+  av.update(a.deadT < 2.4 || a.look12 ? dt : 0, { speed: 0, float: false }); av.setFlash(0);
 }
 // Mandrakoukos does not stay by the High Fire: a while after he has sat down he gets up, walks to the hole the host
 // came up by and is gone down it (the story's line first: story.js 'bossRest'). Nothing can target him on the way

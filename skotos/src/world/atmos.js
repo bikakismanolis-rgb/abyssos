@@ -115,6 +115,19 @@ ATMOS.reeds = { fog: 0x8a7c9e, density: 0.012, sky: 0xe8a888, ground: 0x3e2e24, 
 ATMOS.reedsFight = { ...ATMOS.reeds, zoom: 1.2 };
 ATMOS.bridge = { fog: 0x0a1424, density: 0.019, sky: 0x40587a, ground: 0x0e1218, hemi: 0.42, moon: 0xb8cce8, moonI: 1.3, exposure: 1.05, heroI: 14, heroRange: 11, zoom: 1.05, heroColor: 0xffe0c0, aur: 0, aurDark: 0, drift: 0, sun: [24, 8, -2] };
 ATMOS.bridgeFight = { ...ATMOS.bridge, zoom: 1.2 };
+// Act XII (docs/act12-contract.md §4, docs/act12-design.md "The look"): the game's first dawn. The Almond Terraces in first
+// light: a low rose sun in the east (every snow slope that faces it rose, the hollows blue), a thin lilac haze; by day's
+// rules (day: the tells' day forms; no hero light). Winterfold in the blue hour before sunrise, and the sky's two steps up
+// at each third of Winter's life; its sunrise (winterfoldDay) and the Terraces' morning (almondsDay) stay after the act.
+// Every number here is the look gate's to set
+ATMOS.almonds = { fog: 0xd8b0b0, density: 0.0125, sky: 0xacb0dc, ground: 0xa07c88, hemi: 0.84, moon: 0xffa06c, moonI: 3.7, exposure: 0.95, heroI: 0, heroRange: 13, zoom: 1.05, sun: [24, 12, -5], day: true };
+ATMOS.almondsFight = { ...ATMOS.almonds, zoom: 1.2 };
+ATMOS.almondsDay = { ...ATMOS.almonds, fog: 0xd8cfd0, density: 0.010, sky: 0xcfdcf4, ground: 0x6c7450, hemi: 1.16, moon: 0xffe2b8, moonI: 2.3, exposure: 0.96, sun: [20, 18, -6] };
+ATMOS.winterfold = { fog: 0x3a4a72, density: 0.0165, sky: 0x6c86c4, ground: 0x3c4a72, hemi: 0.86, moon: 0x9ab4f0, moonI: 0.7, exposure: 1.0, heroI: 9, heroRange: 11, heroColor: 0xffe0c0, zoom: 1.05, aur: 0, aurDark: 0, drift: 0, sun: [16, 16, 10], day: true };
+ATMOS.winterfoldFight = { ...ATMOS.winterfold, zoom: 1.2 };
+ATMOS.winterfold1 = { ...ATMOS.winterfoldFight, fog: 0x7a78a4, sky: 0x9aa4d8, ground: 0x565c84, hemi: 0.94, moon: 0xe8a0a8, moonI: 1.15, heroI: 5, sun: [22, 8, 8] };
+ATMOS.winterfold2 = { ...ATMOS.winterfoldFight, fog: 0xc09aa8, density: 0.0135, sky: 0xc8b4d8, ground: 0x7a7090, hemi: 1.0, moon: 0xffa87a, moonI: 1.75, heroI: 2, exposure: 0.95, sun: [24, 8, 4] };
+ATMOS.winterfoldDay = { ...ATMOS.winterfold, fog: 0xe6c8b0, density: 0.010, sky: 0xd8d4ec, ground: 0x7a7a6c, hemi: 1.12, moon: 0xffd49a, moonI: 2.35, exposure: 0.95, heroI: 0, sun: [24, 12, 2] };
 // an atmosphere between a and b (k 0-1): colours in linear light, numbers straight (world.js eases with it)
 const _ca = new THREE.Color(), _cb = new THREE.Color();
 export function mixAtmos(a, b, k) {
