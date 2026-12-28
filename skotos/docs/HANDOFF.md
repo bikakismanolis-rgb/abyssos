@@ -566,8 +566,10 @@ together; where they differ, the older page keeps the old behaviour on its own s
 **Published as v43 on 28 December** on the owner's word («ναι, ανέβασέ την σε παρακαλώ», to «να ανεβάσω τη νέα πράξη στο Σκότος
 που παίζεις;»): the artifact «Σκότος» updated in place, version `1798462111-0b42` (the page and 19 changed files sent, 19
 stale removed, 145 in all, capabilities kept), every live file the same, byte for byte, as the one tested under the strict
-CSP. **`main` was not moved**: the web build (Pages) is still v42, and waits for his word by name. Branch
-`claude/hopeful-shannon-0w9oy8`, from `main` (eddc987, v42). Save format 9, co-op protocol 14 (a v42 page refuses a hero this build has taken up, as 'newer', and does not
+CSP. `main` followed the same day, on
+his word for the site by name («ναι, ανέβασέ την κι εκεί σε παρακαλώ»): fast-forwarded from eddc987 (v42), which deploys the web
+build (Pages); that build was opened first on a desktop and a touch phone (the title, both zones): clean. Branch
+`claude/hopeful-shannon-0w9oy8`. Save format 9, co-op protocol 14 (a v42 page refuses a hero this build has taken up, as 'newer', and does not
 list its games). The owner asked to go on with the game; the Bells was the idea recommended out of the two left (the Gorgona
 stays kept). Built in one session in the cloud. Not yet played by him.
 
@@ -600,7 +602,7 @@ Sleepyheads (the act's blessing x1.25), two legendaries (Argyris's Bells, Winter
   a call), the stale names in `remove`, over the live `base_version`, with `shared_live` public and the title. It serves the page
   as sent, with no skeleton round it: `tools/make-artifact.mjs` now writes the whole page itself (doctype, viewport, a phone's safe
   areas). The page carries a `claude:search` line (index.html), which that server asks of every page.
-- **Left for his word**: `main` fast-forwarded to the branch (the Pages deploy), so the web build has the act too. Until then a
-  hero taken up in the artifact is refused there as a newer version's, and the two do not list each other's games.
+- **The two places are published apart**: the artifact is the one he plays, `main` is the site. Ask for each by name; while only one
+  has a release that moves the save format, a hero taken up there is refused in the other as a newer version's.
 - **Not done, not checked**: a real phone and a real graphics card; the music by ear; two real players; the bot in parties and on
   Skotos; the owner's play and his reading of the Greek.
