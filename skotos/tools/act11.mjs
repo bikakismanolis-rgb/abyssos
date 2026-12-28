@@ -554,7 +554,8 @@ const T = {
     await ev(() => { const G = window.__G, a = G.actors.find((m) => m.kind === 'mastoras'), p = G.zone.map.nearestFloor(a.x + 3.5, a.z + 1, 2); a.dazed = 0; G.player.x = p.x; G.player.z = p.z; });
     const mv = await until(() => { const L = window.__act7?.AI_LOG || {}; return (L['mastoras:measure'] || 0) >= 1 && (L['mastoras:block'] || 0) >= 1 && (L['mastoras:plumb'] || 0) >= 1 && ((L['mastoras:hammer'] || 0) + (L['mastoras:reedmen'] || 0)) >= 1 ? { measure: L['mastoras:measure'], block: L['mastoras:block'], plumb: L['mastoras:plumb'], hammer: L['mastoras:hammer'], reedmen: L['mastoras:reedmen'] } : null; }, null, 150000, 500);
     beat('his moves: the Measure, the rolling block, the plumb line\'s whirl, the hammer or his Reed-men', !!mv, mv || await ev(() => Object.fromEntries(Object.entries(window.__act7?.AI_LOG || {}).filter(([k]) => k.startsWith('mastoras')))));
-    const ms = await ev(() => (window.__rec11.ev.measure11 || []).filter((e) => e.by === 'mastoras').length);
+    // (told or landed: his tell runs past the moment the move is counted; waited for)
+    const ms = await until(() => (window.__rec11.ev.measure11 || []).filter((e) => e.by === 'mastoras').length || null, null, 40000) || 0;
     beat('his Measure finds her', ms >= 1, { measures: ms });
     await shot('mastoras-moves');
     const fl0 = await toFloor('mastoras');

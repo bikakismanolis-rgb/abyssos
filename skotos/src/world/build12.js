@@ -44,7 +44,12 @@ function smooth12(g) {
   for (let i = 0; i < p.count; i++) { const v = at.get(k(i)), l = Math.hypot(...v) || 1; n.setXYZ(i, v[0] / l, v[1] / l, v[2] / l); }
   return g;
 }
-const mound = (r, frac, amt, seed, seg = LO() ? 9 : 14) => smooth12(jitter(G.dome(r, frac, seg), amt, seed));
+// (a drift: a dome swelled and sunk by slow waves round it, so it has no seam and no two lie alike)
+function mound(r, frac, amt, seed, seg = LO() ? 10 : 18) {
+  const g = G.dome(r, frac, seg), p = g.attributes.position, s = (seed * 0.731) % 6.283, w = (amt / r) * 1.9;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(x, z), d = Math.min(1, Math.hypot(x, z) / r), k = 1 + w * d * (Math.sin(a * 2 + s) + 0.6 * Math.sin(a * 3 + s * 2.3) + 0.35 * Math.sin(a * 5 + s * 1.7)); p.setXYZ(i, x * k, y * (1 + w * 1.4 * Math.sin(a + s * 1.9) * d), z * k); }
+  g.computeVertexNormals(); return smooth12(g);
+}
 const ease = (t) => t * t * (3 - 2 * t), back = (t) => { const c = 1.7; t -= 1; return t * t * ((c + 1) * t + c) + 1; };
 const snowCap = (p, w, d, x, y, z, ry, seed) => p.push({ geo: jitter(G.box(w, 0.16, d), 0.035, seed), color: SNOW[seed % 4], o: { x, y, z, ry } });
 
@@ -273,7 +278,9 @@ export function act12Level(L, lvl) {
   };
   // the fire of a camp: stones round it, logs, a cauldron or a bench beside it (its flame is the zone's emitter, L.lights fx)
   const fire = (f) => { const y = gy(f.x, f.z), p = []; for (let i = 0; i < 9; i++) { const a = i * 0.698; p.push({ geo: jitter(G.dodeca(0.17), 0.04, 1380 + i), color: STONE[i % 4], o: { x: f.x + Math.sin(a) * 0.55, y: y + 0.08, z: f.z + Math.cos(a) * 0.55, sy: 0.75 } }); } for (let i = 0; i < 4; i++) p.push({ geo: G.cyl(0.07, 0.08, 0.8, 6), color: i % 2 ? 0x3a2a1e : 0x241812, o: { x: f.x, y: y + 0.13 + (i % 2) * 0.09, z: f.z, rz: Math.PI / 2, ry: i * 0.8 } }); for (const [a, d] of [[0.5, 2.3], [2.6, 2.2], [4.4, 2.4]]) p.push({ geo: G.cyl(0.2, 0.23, 1.25, 8), color: WOOD, o: { x: f.x + Math.sin(a) * d, y: y + 0.18, z: f.z + Math.cos(a) * d, rz: Math.PI / 2, ry: a } }, { geo: jitter(G.box(1.1, 0.07, 0.26), 0.02, 1392), color: SNOW[2], o: { x: f.x + Math.sin(a) * d, y: y + 0.39, z: f.z + Math.cos(a) * d, ry: a } }); add(mesh12(p)); };
-  const drifts = (n, ok) => { const p = []; for (let a = 0, k = 0; a < n * 6 && k < n; a++) { const x = rng.range(8, L.w - 8), z = rng.range(8, L.h - 8), i = Math.floor(z) * L.w + Math.floor(x); if (!L.cells[i] || L.trail?.[i] || !ok(x, z)) continue; k++; const dr = rng.range(1.1, 2.3); p.push({ geo: mound(dr, 0.3, 0.05 * dr, 1400 + (k % 30)), color: SNOWL[k % 4], o: { x, y: gy(x, z) - dr * 0.4, z, sy: 0.6, sx: rng.range(1.1, 1.7), ry: a } }); } if (p.length) A.snowy.push(add(mesh12(p, soft12()))); };
+  // (a drift is the ground's own snow, so its shade is the ground's: darker than the snow that lies on things, and bluer up at the fold)
+  const lying = (k) => _C.set(SNOWL[k % 4]).multiply(new THREE.Color(...(type === 'winterfold' ? [0.6, 0.64, 0.76] : [0.8, 0.77, 0.8]))).getHex();
+  const drifts = (n, ok) => { const p = []; for (let a = 0, k = 0; a < n * 6 && k < n; a++) { const x = rng.range(8, L.w - 8), z = rng.range(8, L.h - 8), i = Math.floor(z) * L.w + Math.floor(x); if (!L.cells[i] || L.trail?.[i] || !ok(x, z)) continue; k++; const dr = rng.range(1.1, 2.3); p.push({ geo: mound(dr, 0.3, 0.05 * dr, 1400 + (k % 30)), color: lying(k), o: { x, y: gy(x, z) - dr * 0.4, z, sy: 0.6, sx: rng.range(1.1, 1.7), ry: a } }); } if (p.length) A.snowy.push(add(mesh12(p, soft12()))); };
   // (the act done, the snow that lay on things is gone from the Terraces: the walls bare, no drifts, the hut's own turf roof)
   A.setSpring = (b) => { for (const m of A.snowy) m.visible = !b; if (A.hut) { A.hut[0].visible = !b; A.hut[1].visible = !!b; } };
   if (type === 'almonds') {
@@ -301,7 +308,7 @@ export function act12Level(L, lvl) {
     A.firs = firSet(list(S.firs), gy, add); A.flock = flockSet(list(S.flock), gy, add);
     // Winter's Yard: a bank of snow round it with firs behind, his seat of stone under a quilt of snow, icicles on its back
     if (AR) {
-      const bank = list(S.rimWall).map((c, i) => ({ geo: mound(rng.range(0.95, 1.4), 0.5, 0.09, 1440 + (i % 30), LO() ? 8 : 12), color: SNOWL[i % 4], o: { x: c.x, y: gy(c.x, c.z) - 0.14, z: c.z, sy: rng.range(0.95, 1.5), ry: i } })); if (bank.length) add(mesh12(bank, soft12()));
+      const bank = list(S.rimWall).map((c, i) => ({ geo: mound(rng.range(0.95, 1.4), 0.5, 0.09, 1440 + (i % 30), LO() ? 8 : 12), color: _C.set(SNOWL[i % 4]).multiplyScalar(0.86).getHex(), o: { x: c.x, y: gy(c.x, c.z) - 0.14, z: c.z, sy: rng.range(0.95, 1.5), ry: i } })); if (bank.length) add(mesh12(bank, soft12()));
       if (S.seat) { const s = S.seat, y = gy(s.x, s.z), q = [{ geo: jitter(G.box(2.3, 0.85, 1.6), 0.07, 1471), color: STONE[0], o: { y: 0.42 } }, { geo: jitter(G.box(2.5, 2.6, 0.55), 0.09, 1472), color: STONE[1], o: { y: 1.5, z: -0.75, rx: -0.08 } }, { geo: jitter(G.box(0.45, 1.35, 1.5), 0.06, 1473), color: STONE[2], o: { x: -1.2, y: 0.75 } }, { geo: jitter(G.box(0.45, 1.35, 1.5), 0.06, 1474), color: STONE[3], o: { x: 1.2, y: 0.75 } }, { geo: jitter(G.box(2.7, 0.3, 0.8), 0.07, 1475), color: SNOW[0], o: { y: 2.9, z: -0.86 } }, { geo: jitter(G.box(1.95, 0.2, 1.5), 0.05, 1476), color: SNOW[1], o: { y: 0.93, z: 0.06 } }]; for (let i = 0; i < 9; i++) q.push({ geo: G.cone(0.06, 0.4 + (i % 3) * 0.18, 5), color: 0xbfe0f8, o: { x: -1.1 + i * 0.275, y: 2.56 - (i % 3) * 0.08, z: -0.46, rx: Math.PI } }); const m = mesh12(q); m.position.set(s.x, y, s.z); m.rotation.y = s.rot || 0; add(m); }
     }
     A.trees = treeSet(list(S.yardTrees).map((t) => ({ x: t.x, z: t.z, s: 1.5, k: t.k })), gy, add); A.yardTrees = [1, 2].map((k) => A.trees.find((t) => t.ref.k === k)).filter(Boolean);
