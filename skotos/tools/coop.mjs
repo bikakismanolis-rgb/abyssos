@@ -2,7 +2,7 @@
 // One headless browser, two to four pages in one context (LocalTransport: BroadcastChannel), each with its own save
 // (?slot=). Every page is ?net=local&norender: the game runs, nothing is drawn (but for the screenshots).
 // Names: join, pack, boss1..boss5, loot, revive, churn, hostleave, cheat, world, act5, scaling, four, ui, ux, access, act10,
-// act11, act12a, act12b, act12c, act12d
+// act11, act12a, act12b, act12c, act12d, act12e
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 const require = createRequire(import.meta.url);
@@ -1855,7 +1855,8 @@ const SC = {
   //           Winter's hush makes her bells dumb; his flock runs on her page; her hand wakes a herald
   //   act12c  the Bear at his floor: the guest takes the mask off him; on her page too Argyris kneels there and Morfo comes
   //   act12d  Old Winter: the guest rings a yard tree open and he stops; the branch from her hand; the sun comes up on both
-  async act12a() { await act12('a'); }, async act12b() { await act12('b'); }, async act12c() { await act12('c'); }, async act12d() { await act12('d'); },
+  //   act12e  after the act: his echo rises on her page as an echo, and when it is laid down her page goes back to the morning
+  async act12a() { await act12('a'); }, async act12b() { await act12('b'); }, async act12c() { await act12('c'); }, async act12d() { await act12('d'); }, async act12e() { await act12('e'); },
   async act8() {
     // Act VIII with a friend: the Burn on the guest's page, a guest's hand on a banked fire, a hall's fire and its door,
     // the Great Hall's shutters and the Flame bare
@@ -2091,7 +2092,7 @@ async function act12(part) {
   const F9 = 'act7,act8,act9,aithonRest,ember1,ember2,ember3,bank1,bank2,bank3,ragnaRest,flameWoken,call8,home8,call9,wind9,fire9_1,fire9_2,fire9_3,break9_1,break9_2,break9_3,mandraRest,crack1,crack2,crack3,chiefRest,dark9,home9';
   const AL = F9 + ',call10,milk10,dance1,dance2,dance3,kyraRest,tricks10,dam1,dam2,dam3,drakosRest,act10,home10,call11,asta11,post11_1,post11_2,post11_3,masonRest,pier11_1,pier11_2,pier11_3,riverRest,act11,home11,call12,bells12,morfo12,mask12';
   const FD = AL + ',field12_1,field12_2,field12_3', WF = FD + ',bearRest,camp12', HR = WF + ',wake12_1,wake12_2,wake12_3,dream12_1,dream12_2,dream12_3';
-  const Q = { a: ['almonds', AL, 82], b: ['winterfold', WF, 85], c: ['almonds', FD, 83], d: ['winterfold', HR, 86] }[part];
+  const Q = { a: ['almonds', AL, 82], b: ['winterfold', WF, 85], c: ['almonds', FD, 83], d: ['winterfold', HR, 86], e: ['winterfold', HR + ',winterRest,act12,home12', 87] }[part];
   const { host, guests: [g] } = await party(Q[0], 1, { lvl: 70, glvl: 70, hq: '&flags=' + Q[1] + '&quest=' + Q[2] + '&nopacks&nostory' });
   for (const pg of [host, g]) await ev(pg, async () => { window.__immortal = true; window.__W12 = await import('/src/game/world12.js'); window.__N12 = await import('/src/game/drowse12.js'); window.__C = await import('/src/game/combat.js'); window.__SK = await import('/src/game/skills.js'); window.__NS = await import('/src/net/state.js'); window.__BUS = await import('/src/ui/bus.js'); setInterval(() => { const pl = window.__G?.player; if (pl && !pl.dead && pl.hp < pl.hpMax * 0.5) pl.hp = pl.hpMax; }, 50); });
   await sleep(1800);
@@ -2111,10 +2112,14 @@ async function act12(part) {
     if (!on1) { await put(g, F.young[0].x + 1.3, F.young[0].z + 0.4); await ringG(); }
     const both = await until(g, () => { const it = window.__G.zone.act12.fields[0]; return it.young[0].on && it.look.young[0].u > 0.95; }, null, 15000, 'tree on guest');
     ok(both && d.nap <= 30, 'the guest\'s dodge rings her bells to the host: a young almond tree opens on both pages, and her own drowsiness goes down', { on1, d, why: await why() });
+    // (the host comes into the zone again, as after a fall: a field left half woken sleeps again, on her page too)
+    await ev(host, () => window.__W12.act12Enter(window.__G.zone));
+    ok(await until(g, () => { const it = window.__G.zone.act12.fields[0]; return !it.young[0].on && it.look.young[0].u < 0.1 && it.used; }, null, 8000, 'field asleep again on guest'), 'a field left half woken sleeps again on her page when the host comes back into the zone');
+    await ev(host, () => window.__BUS.emit('flour12', 20, 30, 2.4, 5)); ok(await until(g, () => window.__act12.CLOUD12.some((c) => c.x === 20 && c.z === 30 && c.r === 2.4), null, 6000, 'flour on guest'), 'the flour\'s cloud of a sack burst on the host hangs on her page');
     await put(host, F.x + 4, F.z + 4);
     const cr = await ev(host, () => { const G = window.__G, h = window.__NS.NET.remotes[0], p = G.zone.map.nearestFloor(h.x + 2.5, h.z + 1, 3), m = window.__act12.spawnMonster('chionas', p.x, p.z, { level: 70 }); m.aggro = false; m.status.stun = 999; G.actors.push(m); window.__sn = m; return true; }); void cr;
     await sleep(900); await ringG(); const ck = await until(host, () => window.__sn.crackT12 > 0, null, 6000, 'cracked on host'); ok(ck, 'her bells crack a Snowman\'s snow on the host', { why: await why() }); await ev(host, () => window.__C.kill(window.__sn, window.__G.player, { noLoot: true }));
-    for (let i = 1; i < 4; i++) for (let t = 0; t < 3 && !(await ev(host, (i) => window.__G.zone.act12.fields[0].young[i].on, i)); t++) { await put(g, F.young[i].x + 1.2, F.young[i].z + 0.4); await byIt(F.young[i], 3, 'stand-in by tree ' + i); await ringG(); await until(host, (i) => window.__G.zone.act12.fields[0].young[i].on, i, 4000, 'tree ' + i); }
+    for (let i = 0; i < 4; i++) for (let t = 0; t < 3 && !(await ev(host, (i) => window.__G.zone.act12.fields[0].young[i].on, i)); t++) { await put(g, F.young[i].x + 1.2, F.young[i].z + 0.4); await byIt(F.young[i], 3, 'stand-in by tree ' + i); await ringG(); await until(host, (i) => window.__G.zone.act12.fields[0].young[i].on, i, 4000, 'tree ' + i); }
     const bare = await until(g, () => !window.__G.zone.act12.fields[0].used, null, 8000, 'field bare on guest');
     const wk = bare && await hand(F, () => { const G = window.__G, it = G.zone.act12.fields[0]; G.player.act = null; G.player.blows = 0; G.player.iframes = 3; it.use(); }, () => !!window.__G.hero.flags.field12_1, 'field');
     const gs = wk && await until(g, async () => { const it = window.__G.zone.act12.fields[0], B = await import('/src/world/build.js'); return !!window.__G.hero.flags.field12_1 && it.done && it.look.old.u > 0.95 && B.WAKE12.value[0].z > 13; }, null, 20000, 'field on guest');
@@ -2139,6 +2144,22 @@ async function act12(part) {
     const H = await ev(host, () => { const it = window.__G.zone.act12.heralds[1]; return { x: it.x, z: it.z }; });
     const hw = await hand(H, () => { const G = window.__G, it = G.zone.act12.heralds[1]; G.player.act = null; G.player.blows = 0; G.player.iframes = 3; it.use(); }, () => !!window.__G.hero.flags.wake12_2, 'herald'); ok(hw && await until(g, () => !!window.__G.zone.act12.heralds[1].look?.woken, null, 12000, 'herald on guest'), 'her hand wakes the bees, awake on both pages', { why: await why() });
     await shot(g, 'act12b-guest.png');
+  }
+  // after the act: Old Winter's echo, fought to its end by the host with a guest beside them
+  if (part === 'e') {
+    // (which music her page asks for, from here on)
+    await ev(g, async () => { const A = (await import('/src/audio/audio.js')).default, m = A.music.bind(A); A.music = (th) => { window.__theme = th || null; return m(th); }; });
+    const seen = () => ev(g, () => { const R = window.__R, a = window.__G.actors.find((m) => m.kind === 'cheimonas' && m.puppet); return { echo: !!a?.echo, bar: window.__G.bossActor === a && !!a && !a.dead, theme: window.__theme ?? null, trees: window.__G.zone.act12.trees.map((q) => q.open), sky: R.scene.fog.color.getHexString() }; });
+    const day = await seen();
+    await ev(host, () => { const G = window.__G, z = G.zone, it = z.interact.find((q) => q.kind === 'echo'), p = z.map.nearestFloor(it.x + 1.2, it.z + 1.2, 3); G.player.x = p.x; G.player.z = p.z; it.use(); });
+    await until(host, () => window.__G.zone.boss?.echo, null, 15000, 'echo on host');
+    await until(host, () => { const G = window.__G, a = G.zone.boss, p = G.zone.map.nearestFloor(a.x + 3, a.z - 4, 4); if (!a.awake) { G.player.x = p.x; G.player.z = p.z; } return a.awake; }, null, 30000, 'echo awake');
+    const up = await until(g, () => window.__G.actors.some((m) => m.kind === 'cheimonas' && m.puppet && m.echo && m.aggro) && window.__G.zone.act12.trees.every((q) => !q.open), null, 15000, 'echo on guest'), mid = await seen();
+    ok(up && mid.bar && mid.theme === 'cheimonas' && mid.sky !== day.sky, 'the echo rises on her page as an echo: his bar, his music, the fight\'s sky, the yard\'s trees bare again', { day, mid });
+    await ev(host, () => { const a = window.__G.zone.boss; a.hpFloor = 0; window.__C.kill(a, window.__G.player, {}); });
+    const down = await until(g, () => { return window.__G.zone.act12.trees.every((q) => q.open) && window.__theme === 'winterfold' && !(window.__G.bossActor && !window.__G.bossActor.dead); }, null, 20000, 'echo over on guest'); await sleep(600); const end = await seen();
+    ok(down && end.sky === day.sky, 'and when he is laid down her page goes back to the morning: the zone\'s music, its sky, its trees in flower', { end });
+    await shot(g, 'act12e-guest.png');
   }
   if (part === 'c' || part === 'd') {
     const kind = part === 'c' ? 'arkouda' : 'cheimonas', flag = part === 'c' ? 'bearRest' : 'winterRest';
