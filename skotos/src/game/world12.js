@@ -76,6 +76,8 @@ function people(z) {
   const F = G.hero.flags, S = z.L.spots, N = S.npcs || {}, fin = done12(F), bear = resting(F, 'arkouda');
   if (z.id === 'almonds') {
     const rim = S.drum ? z.map.nearestFloor(S.drum.x + (S.drum.x > S.arena.x ? -1.7 : 1.7), S.drum.z - 1.2, 3) : null;
+    // (his mask just off, she is on her way to him and he kneels there: both stay as they are until this page leaves the zone)
+    if (bear && !fin && z.act12.met) return;
     person(z, 'morfo', !bear || fin ? (fields12(F) >= 3 && !bear && rim ? { ...rim, rot: angleTo(rim.x, rim.z, S.arena.x, S.arena.z) } : N.morfo) : null, 'morfo', 'villager2');
     person(z, 'argyris', fin && N.morfo ? { x: N.morfo.x + 0.4, z: N.morfo.z + 1.7, rot: 1.6 } : null, 'argyris', 'villager1');
     (N.band || []).forEach((b, i) => person(z, 'band' + i, bear ? b : null, 'band12', i % 2 ? 'villager1' : 'villager0'));
@@ -83,9 +85,9 @@ function people(z) {
   if (z.id === 'winterfold') { person(z, 'argyris', fin ? null : N.argyris, 'argyris', 'villager1'); person(z, 'morfo', fin ? null : N.morfo2, 'morfo', 'villager2'); }
 }
 // (someone walking to a place: Morfo to her man)
-export function walk12(z, key, x, zz, then) { const p = z?.act12?.npcs[key]; if (!p) { then?.(); return; } p.go = { x, z: zz, then, t: 0 }; }
+export function walk12(z, key, x, zz, then, v = 2.1) { const p = z?.act12?.npcs[key]; if (!p) { then?.(); return; } p.go = { x, z: zz, then, t: 0, v }; }
 function walkers(z, dt) {
-  for (const k in z.act12.npcs) { const p = z.act12.npcs[k], g = p.go; if (!g) continue; const a = p.a, dx = g.x - a.x, dz = g.z - a.z, d = Math.hypot(dx, dz); g.t += dt; if (d < 0.25 || g.t > 14) { a.npcSpeed = 0; a.home = a.rot; p.go = null; g.then?.(); continue; } const v = Math.min(d, dt * 2.1); a.x += (dx / d) * v; a.z += (dz / d) * v; p.it.x = a.x; p.it.z = a.z; a.home = a.rot = Math.atan2(dx, dz); a.npcSpeed = 2.1; }
+  for (const k in z.act12.npcs) { const p = z.act12.npcs[k], g = p.go; if (!g) continue; const a = p.a, dx = g.x - a.x, dz = g.z - a.z, d = Math.hypot(dx, dz); g.t += dt; if (d < 0.25 || g.t > 14) { a.npcSpeed = 0; a.home = a.rot; p.go = null; g.then?.(); continue; } const v = Math.min(d, dt * g.v); a.x += (dx / d) * v; a.z += (dz / d) * v; p.it.x = a.x; p.it.z = a.z; a.home = a.rot = Math.atan2(dx, dz); a.npcSpeed = g.v; }
 }
 export function act12Zone(z) {
   const S = z.L.spots, P12 = z.lvl?.act12 || {}, F = G.hero.flags;
@@ -134,7 +136,7 @@ export function act12Enter(z) {
   const F = G.hero.flags, S = z.L.spots, A = z.act12, fin = done12(F);
   if (fin && NET.mode !== 'guest') for (const m of z.actors) if (m.def?.mummer && !m.dead && !m.removed && !m.echo) { m.dead = true; m.hp = 0; m.remove(); }
   for (const a of A.anims) a.fn(1);
-  A.anims.length = 0; A.hush = null; A.sky = null; A.steps = null;
+  A.anims.length = 0; A.hush = null; A.sky = null; A.steps = null; A.met = false; A.was = { bear: resting(F, 'arkouda'), winter: resting(F, 'cheimonas') };
   for (const a of z.actors) if (a.crackT12 || a.pinT12) a.crackT12 = a.ringT12 = a.ringAgain12 = 0;
   A.warm = []; if (S.fire) A.warm.push({ x: S.fire.x, z: S.fire.z, r: 5 });
   const b = z.boss, floored = (k) => !!(b && b.kind === k && !b.dead && b.floored);
@@ -174,7 +176,7 @@ export function act12Tick(z, dt) {
   if (A.anims.length) A.anims = A.anims.filter((a) => a.t < a.dur);
   firsTick(z, dt); walkers(z, dt); maskTick(z, dt);
   // (what the ring left on the foes runs down: a cracked Snowman packs again; a boss may be staggered again)
-  if (NET.mode !== 'guest') for (const a of z.actors) { if (a.crackT12 > 0) a.crackT12 = Math.max(0, a.crackT12 - dt); if (a.ringT12 > 0) a.ringT12 = Math.max(0, a.ringT12 - dt); if (a.ringAgain12 > 0) a.ringAgain12 = Math.max(0, a.ringAgain12 - dt); }
+  for (const a of z.actors) { if (a.crackT12 > 0) a.crackT12 = Math.max(0, a.crackT12 - dt); if (a.ringT12 > 0) a.ringT12 = Math.max(0, a.ringT12 - dt); if (a.ringAgain12 > 0) a.ringAgain12 = Math.max(0, a.ringAgain12 - dt); }
   if (A.hush && (A.hush.t -= dt) <= 0) A.hush = null;
   const w = pl && A.warm.some((q) => Math.hypot(q.x - pl.x, q.z - pl.z) < q.r);
   napTick12(dt, { warm: w, hush: !!(A.hush && !w && inHush(pl)), drift: z.id === 'winterfold' && !resting(F, 'cheimonas') });
@@ -197,12 +199,21 @@ export function ring12(x, zz, by) {
   const z = G.zone, A = z?.act12, pl = G.player; if (!A) return;
   // (in Winter's hush the bells are dumb: no ring at all)
   if (inHush({ x, z: zz })) { if (by === pl) { Audio.sfx('hush12', { x, z: zz, vol: 0.35 }); tellOnce('hushSeen12', 'hush12.first'); } return; }
-  ring(x, zz, BELLS12.r, 0xffd890, 0.7); Audio.sfx('bells12', { x, z: zz, vol: by === pl ? 0.75 : 0.5 });
-  for (let i = 0; i < 9; i++) { const a = Math.random() * 6.283; P({ x: x + Math.cos(a) * 0.5, y: 0.9, z: zz + Math.sin(a) * 0.5, vx: Math.cos(a) * 3.4, vy: 1.2, vz: Math.sin(a) * 3.4, life: 0.55, size: 0.09, size1: 0.02, color: 0xffe2a0, color1: 0xd09030, drag: 1.4 }); }
+  ringLook12(x, zz, by === pl);
   if (by === pl) { napAdd12(-NAP12.ring); tellOnce('bellSeen12', 'bell12.first'); }
   emit('ring12', x, zz, by);
-  if (NET.mode === 'guest') { if (by === pl) emit('ringGuest12', x, zz); return; }
+  // (a guest's: told to the host, net/coop.js; the host's monsters on this page keep her ring's clocks for the look of her blows)
+  if (NET.mode === 'guest') { if (by !== pl) return; emit('ringGuest12', x, zz); for (const a of z.actors) if (a.puppet && !a.dead) { const d = Math.hypot(a.x - x, a.z - zz); if (a.def.packed12 && d < BELLS12.crack.r) a.crackT12 = BELLS12.crack.t; if (a.boss && d < BELLS12.boss.r && !(a.ringAgain12 > 0)) { a.ringAgain12 = BELLS12.boss.again; a.ringT12 = BELLS12.boss.t; } } return; }
   reach12(z, x, zz, by);
+}
+function ringLook12(x, zz, own) {
+  ring(x, zz, BELLS12.r, 0xffd890, 0.7); Audio.sfx('bells12', { x, z: zz, vol: own ? 0.75 : 0.5 });
+  for (let i = 0; i < 9; i++) { const a = Math.random() * 6.283; P({ x: x + Math.cos(a) * 0.5, y: 0.9, z: zz + Math.sin(a) * 0.5, vx: Math.cos(a) * 3.4, vy: 1.2, vz: Math.sin(a) * 3.4, life: 0.55, size: 0.09, size1: 0.02, color: 0xffe2a0, color1: 0xd09030, drag: 1.4 }); }
+}
+// a guest's bells, rung on the host by its stand-in (mark: net/coop.js: the look of it goes to the others, she has seen it)
+export function ringFrom12(x, zz, by, mark) {
+  const z = G.zone, A = z?.act12; if (!A || inHush({ x, z: zz })) return;
+  mark(() => ringLook12(x, zz, false)); emit('ring12', x, zz, by); reach12(z, x, zz, by);
 }
 export function reach12(z, x, zz, by) {
   const A = z.act12, near = (p, r) => Math.hypot(p.x - x, p.z - zz) < r;
@@ -219,18 +230,20 @@ export function reach12(z, x, zz, by) {
   }
   emit('loud', x, zz, BELLS12.loud, by);
 }
-function bloom(z, tree, u0, u1, dur) { if (!tree) return; const T = tree.top; Audio.sfx('bloom12', { x: tree.x, z: tree.z, vol: 0.8 }); petals12(T.x, T.y, T.z, 26, 1.1 * tree.s); glowBurst(tree.x, 2.2, tree.z, 0xffd0dc, 12, 2, 0.3, 0.7); anim(z, dur, (u) => tree.setBloom(u0 + (u1 - u0) * u)); }
+// (on a guest's page its sound and its glow come with the host's)
+function bloom(z, tree, u0, u1, dur) { if (!tree) return; const T = tree.top; petals12(T.x, T.y, T.z, 26, 1.1 * tree.s); if (NET.mode !== 'guest') { Audio.sfx('bloom12', { x: tree.x, z: tree.z, vol: 0.8 }); glowBurst(tree.x, 2.2, tree.z, 0xffd0dc, 12, 2, 0.3, 0.7); } anim(z, dur, (u) => tree.setBloom(u0 + (u1 - u0) * u)); }
 
 // ---------- the laden firs (§6): a ring shakes one, its snow falls on whoever stands under it ----------
 export function shakeFir(z, f, by) {
-  const fs = z.lvl?.act12?.firs, tell = FIR12.tell; f.falling = true;
-  const te = teleCircle(f.x, f.z, FIR12.r, tell, 0xcfe4ff); Audio.sfx('snowLoad12', { x: f.x, z: f.z, vol: 0.5 });
+  const fs = z.lvl?.act12?.firs, tell = FIR12.tell, guest = NET.mode === 'guest'; f.falling = true;
+  // (on a guest's page the telegraph, the sounds and the ring come with the host's: here the tree itself, and its snow)
+  const te = guest ? null : teleCircle(f.x, f.z, FIR12.r, tell, 0xcfe4ff); if (!guest) Audio.sfx('snowLoad12', { x: f.x, z: f.z, vol: 0.5 });
   anim(z, tell + 0.35, (u) => fs?.shake(f.i, u)); tellOnce('firSeen12', 'fir12.first', 0.8); emit('fir12', f);
   later(tell, () => {
-    f.load = 0; f.t = FIR12.again; f.falling = false; if (G.zone !== z || !z.act12) return; killTele(te);
-    Audio.sfx('snowLoad12', { x: f.x, z: f.z, vol: 1 }); shake(0.18); ring(f.x, f.z, FIR12.r, 0xeaf2ff, 0.5);
+    f.load = 0; f.t = FIR12.again; f.falling = false; if (G.zone !== z || !z.act12) return; if (!guest) { killTele(te); Audio.sfx('snowLoad12', { x: f.x, z: f.z, vol: 1 }); ring(f.x, f.z, FIR12.r, 0xeaf2ff, 0.5); }
+    if (Math.hypot((G.player?.x ?? 0) - f.x, (G.player?.z ?? 0) - f.z) < 12) shake(0.18);
     for (let i = 0; i < 26; i++) { const a = Math.random() * 6.283, u = Math.random() * FIR12.r; P({ add: false, x: f.x + Math.cos(a) * u, y: 1.6 + Math.random() * 1.6, z: f.z + Math.sin(a) * u, vx: Math.cos(a) * 1.4, vy: -2.5, vz: Math.sin(a) * 1.4, life: 0.9, size: 0.4 + Math.random() * 0.4, size1: 1.0, color: 0xf4f8ff, alpha: 0.8, alpha1: 0, drag: 1 }); }
-    if (NET.mode === 'guest') return;
+    if (guest) return;
     for (const a of z.actors) { if (a.team !== 'foe' || a.dead || a.removed || a.hidden || a.prop || a.under || Math.hypot(a.x - f.x, a.z - f.z) > FIR12.r + (a.radius || 0.5) * 0.5) continue; if (a.boss) { if (!(a.ringAgain12 > 0)) { a.ringAgain12 = BELLS12.boss.again; a.ringT12 = BELLS12.boss.t; emit('rungBoss12', a, by); } continue; } damage(by || hazard(z, f.x, f.z), a, a.hpMax * (FIR12.foe / 100) * (a.elite || a.def.big ? FIR12.elite : 1), { pure: true, quiet: true, stun: FIR12.daze }); }
     for (const p of heroes()) if (live(p) && Math.hypot(p.x - f.x, p.z - f.z) < FIR12.r) damage(hazard(z, f.x, f.z), p, 1, { share: FIR12.hero, pure: true, nap: NAP12.fir, slow: { t: 1, k: 0.5 } });
   });
@@ -260,10 +273,12 @@ function maskTick(z, dt) {
   if (pl.mask12T > 0) pl.mask12T -= dt;
   if (!has || pl.dead) { pl.mask12 = false; return; }
   pl.quiet12 = (pl.quiet12 || 0) + dt;
-  const b = z.boss, fight = b && b.awake && !b.dead;
+  const fight = z.actors.some((a) => a.boss && a.team === 'foe' && !a.dead && !a.removed && (a.awake || (a.puppet && a.aggro)));
   if (fight) { unmask(pl, 'boss'); return; }
   if (!pl.mask12 && pl.quiet12 >= MASK12.quiet && G.mode === 'play' && !z.actors.some((a) => a.team === 'foe' && a.aggro && !a.dead && !a.removed && !a.dormant && Math.hypot(a.x - pl.x, a.z - pl.z) < MASK12.far)) { pl.mask12 = true; heroMask12(pl, true); Audio.sfx('maskOn12', { vol: 0.5 }); emit('mask12', true); tellOnce('maskSeen12', 'mask12.first', 0.2); }
 }
+// (co-op, a guest: a Magpie of the host's has seen through her mask, net/coop.js 'y12')
+on('cryGuest12', () => { const pl = G.player; if (!pl || !G.zone?.act12) return; const on1 = pl.mask12; pl.quiet12 = -2; unmask(pl, 'bird'); if (on1) tellOnce('birdSeen12', 'mask12.bird', 0.2); });
 on('zoneEnter', (id, zz) => { const pl = G.player; if (pl && !zz?.act12) { pl.mask12 = false; heroMask12(pl, null); } });
 
 // ---------- Mechanic 3: the waking (§8) ----------
@@ -314,7 +329,7 @@ function stop12(it, z, k) {
 on('drum12', (it, z) => stop12(it, z, 1));
 on('mirror12', (it, z) => stop12(it, z, 2));
 on('arkoudaFloor', (a) => { const it = G.zone?.act12?.mask; if (!it) return; if (a) { it.x = a.x; it.z = a.z; } it.used = false; G.maskKBare = true; ring(it.x, it.z, 4, 0xffe8c0, 1.2); emit('quest'); emit('toast', t('maskK.bare'), 'quest'); });
-on('maskK', (it, z) => { if (!z?.act12 || it !== z.act12.mask) return; it.used = true; G.maskKBare = false; Audio.sfx('maskOff12', { x: it.x, z: it.z, vol: 1 }); glowBurst(it.x, 1.6, it.z, 0xfff0d8, 26, 3, 0.35, 1); const F = G.hero.flags; if (!F.bearRest) { F.bearRest = true; writeSave(); } emit('quest'); });
+on('maskK', (it, z) => { if (!z?.act12 || it !== z.act12.mask) return; it.used = true; if (!z.boss?.echo && !done12()) z.act12.met = true; G.maskKBare = false; Audio.sfx('maskOff12', { x: it.x, z: it.z, vol: 1 }); glowBurst(it.x, 1.6, it.z, 0xfff0d8, 26, 3, 0.35, 1); const F = G.hero.flags; if (!F.bearRest) { F.bearRest = true; writeSave(); } emit('quest'); });
 on('cheimonasTreeReady', (k) => { const q = G.zone?.act12?.trees?.find((v) => v.k === k); if (!q) return; q.ready = true; q.n = 0; ring(q.x, q.z, 5, 0xffc8d8, 1.2); emit('toast', t('tree12.ready'), 'quest'); });
 // (a yard tree in flower: he stops to look; the sky a step nearer morning)
 on('cheimonasTree', (k) => { const z = G.zone; if (!z?.act12) return; sky12(z, k >= 2 ? 'winterfold2' : 'winterfold1', 4); emit('toast', t('tree12.done'), 'quest'); Audio.mood({ daze: 1 }); later(5, () => Audio.mood({ daze: 0 })); });
@@ -324,21 +339,26 @@ on('branchK', (it, z) => { if (!z?.act12 || it !== z.act12.branch) return; it.us
 // the sky eased from where it stands to a row, over sec seconds
 export function sky12(z, row, sec = 3) { const A = z?.act12, to = ATMOS[row]; if (!A || !to) return; const from = A.skyNow || ATMOS[z.id]; A.skyNow = to; A.sky = row; anim(z, sec, (u) => { if (G.zone === z && A.skyNow === to) setAtmosphere(u >= 1 ? to : mixAtmos(from, to, u * u * (3 - 2 * u))); }); }
 on('bossIntro', (a) => { const z = G.zone, A = z?.act12; if (!A) return; if (a?.kind === 'arkouda') { setAtmosphere(ATMOS.almondsFight); A.skyNow = ATMOS.almondsFight; } if (a?.kind === 'cheimonas') { setAtmosphere(ATMOS.winterfoldFight); A.skyNow = ATMOS.winterfoldFight; } });
-on('bossRest', (kind, a) => {
-  const z = G.zone, A = z?.act12; if (!A) return; const F = G.hero.flags;
+// a boss of the act laid to rest (never an echo): the zone's side of it, on the host's page (bossRest) and on a guest's
+// (act12Presence, when the host's flags say so)
+function rested12(z, kind) {
+  const A = z.act12;
   if (kind === 'arkouda') {
     A.skyNow = ATMOS.almondsFight; sky12(z, 'almonds', 2.5); for (const it of [A.drum, A.mirror]) if (it) { it.used = true; it.ready = false; it.look?.setReady?.(false); } if (A.mask) A.mask.used = true; G.maskKBare = false;
-    if (a && !a.echo) { if (!F.bearRest) { F.bearRest = true; writeSave(); } bearUndone(z, a); Audio.mood({ rest: 1 }); later(9, () => { Audio.mood({ rest: 0 }); if (G.zone?.id === 'almonds') Audio.music('almonds'); }); }
+    Audio.mood({ rest: 1 }); later(9, () => { Audio.mood({ rest: 0 }); if (G.zone?.id === 'almonds') Audio.music('almonds'); }); return;
   }
-  if (kind === 'cheimonas') {
-    if (A.branch) A.branch.used = true; G.branchKBare = false; A.hush = null;
-    if (a && !a.echo) {
-      if (!F.winterRest) { F.winterRest = true; writeSave(); }
-      sky12(z, 'winterfoldDay', 9); setAmbient('winterfoldDay'); for (const q of A.trees) if (!q.open) { bloom(z, q.look, q.n / BELLS12.yard, 1, 1.6); q.open = true; q.ready = false; A.warm.push({ x: q.x, z: q.z, r: 4 }); }
-      later(5, () => { if (G.zone === z) { z.lvl?.act12?.flock?.setAwake(true); Audio.sfx('sheep12', { x: G.player?.x ?? 0, z: G.player?.z ?? 0, vol: 0.7 }); } }); anim(z, 14, (u) => setThaw(0.34 * u));
-      Audio.mood({ rest: 1 }); later(12, () => { Audio.mood({ rest: 0 }); if (G.zone?.id === 'winterfold') Audio.music('winterfold'); });
-    } else sky12(z, 'winterfoldDay', 2);
-  }
+  if (A.branch) A.branch.used = true; G.branchKBare = false; A.hush = null;
+  sky12(z, 'winterfoldDay', 9); setAmbient('winterfoldDay'); for (const q of A.trees) if (!q.open) { bloom(z, q.look, q.n / BELLS12.yard, 1, 1.6); q.open = true; q.ready = false; A.warm.push({ x: q.x, z: q.z, r: 4 }); }
+  later(5, () => { if (G.zone === z) { z.lvl?.act12?.flock?.setAwake(true); Audio.sfx('sheep12', { x: G.player?.x ?? 0, z: G.player?.z ?? 0, vol: 0.7 }); } }); anim(z, 14, (u) => setThaw(0.34 * u));
+  Audio.mood({ rest: 1 }); later(12, () => { Audio.mood({ rest: 0 }); if (G.zone?.id === 'winterfold') Audio.music('winterfold'); });
+}
+on('bossRest', (kind, a) => {
+  const z = G.zone, A = z?.act12; if (!A || (kind !== 'arkouda' && kind !== 'cheimonas')) return; const F = G.hero.flags;
+  // (an echo's end: the sky it changed goes back; the fight's things, echo12Clear)
+  if (!a || a.echo) { if (kind === 'arkouda') { A.skyNow = ATMOS.almondsFight; sky12(z, 'almonds', 2.5); if (A.mask) A.mask.used = true; G.maskKBare = false; } else { if (A.branch) A.branch.used = true; G.branchKBare = false; A.hush = null; sky12(z, 'winterfoldDay', 2); } return; }
+  A.was = Object.assign(A.was || {}, kind === 'arkouda' ? { bear: true } : { winter: true });
+  if (kind === 'arkouda') { A.met = !done12(F); if (!F.bearRest) { F.bearRest = true; writeSave(); } bearUndone(z, a); } else if (!F.winterRest) { F.winterRest = true; writeSave(); }
+  rested12(z, kind);
 });
 // Winter gets up and goes (story.js, after his words): out of the Yard by its gap, a crocus in each footprint
 export function winterGoes12(z) { const A = z?.act12, a = z?.boss?.kind === 'cheimonas' ? z.boss : z?.actors.find((m) => m.kind === 'cheimonas' && m.spared); if (!A || !a || a.removed) return; const S = z.L.spots.arena, p = z.map.nearestFloor(S.x, S.z - S.r - 9, 4); a.avatar?.anim?.stop?.(0.6); a.leave = { x: p.x, z: p.z, t: 0, k: 0 }; A.steps = { a, x: a.x, z: a.z, n: 0 }; }
@@ -347,8 +367,9 @@ function bearUndone(z, a) {
   later(1.0, () => {
     if (G.zone !== z || a.removed) return; const x = a.x, zz = a.z; for (let i = 0; i < 34; i++) { const g = Math.random() * 6.283, u = Math.random() * 1.8; P({ add: false, x: x + Math.cos(g) * u, y: 0.4 + Math.random() * 2, z: zz + Math.sin(g) * u, vx: Math.cos(g) * 1.8, vy: 0.8 + Math.random() * 1.5, vz: Math.sin(g) * 1.8, life: 1.6, size: 0.3 + Math.random() * 0.4, size1: 0.9, color: i % 3 ? 0x4a3828 : 0xf0f4fa, alpha: 0.7, alpha1: 0, drag: 1.2 }); }
     glowBurst(x, 1.2, zz, 0xfff0d8, 30, 3, 0.4, 1); a.remove(); const p = z.map.nearestFloor(x, zz, 3) || { x, z: zz }; person(z, 'argyris', { x: p.x, z: p.z, rot: 0, idle: 'kneel' }, 'argyris', 'villager1');
-    const m = z.act12.npcs.morfo; if (m) { const d = Math.hypot(m.a.x - p.x, m.a.z - p.z) || 1; walk12(z, 'morfo', p.x + ((m.a.x - p.x) / d) * 1.1, p.z + ((m.a.z - p.z) / d) * 1.1); }
-    emit('bearUndone12', z);
+    // (she runs to him, there in six seconds wherever she stood; and only then a word is said)
+    const m = z.act12.npcs.morfo, d = m ? Math.hypot(m.a.x - p.x, m.a.z - p.z) || 1 : 1, told = () => { if (G.zone === z) emit('bearUndone12', z); };
+    if (m && d < 40) walk12(z, 'morfo', p.x + ((m.a.x - p.x) / d) * 1.1, p.z + ((m.a.z - p.z) / d) * 1.1, told, clamp(d / 5.5, 2.1, 6)); else { if (m) person(z, 'morfo', { x: p.x + 1.1, z: p.z, rot: -1.57 }, 'morfo', 'villager2'); later(2, told); }
   });
 }
 
@@ -372,10 +393,10 @@ export function echo12Clear(z, k) {
 
 // ---------- co-op (§13): what the host's snapshot says of the zone, laid on a guest's page ----------
 // o.c12 = [clock in tenths, drum ready 1 | mirror ready 2, the yard trees (2 bits a tree its rings, 16 | 32 ready), the mask
-// bare, the branch bare, the firs without their load (bits), the young trees open (4 bits a field)]
+// bare, the branch bare, the firs without their load, or letting it go (bits), the young trees open (4 bits a field)]
 export function snap12(z) {
   const A = z.act12; if (!A) return null; const on1 = (it) => !!(it && it.ready && !it.used);
-  return [Math.round(A.clock * 10) % 100000, (on1(A.drum) ? 1 : 0) | (on1(A.mirror) ? 2 : 0), A.trees.reduce((m, q) => m | (Math.min(3, q.n) << ((q.k - 1) * 2)) | (q.ready ? 8 << q.k : 0), 0), A.mask && !A.mask.used ? 1 : 0, A.branch && !A.branch.used ? 1 : 0, A.firs.reduce((m, f) => (f.load < 0.95 ? m | (1 << f.i) : m), 0), A.fields.reduce((m, it) => it.young.reduce((v, q) => (q.on ? v | (1 << ((it.k - 1) * 4 + q.i - 1)) : v), m), 0)];
+  return [Math.round(A.clock * 10) % 100000, (on1(A.drum) ? 1 : 0) | (on1(A.mirror) ? 2 : 0), A.trees.reduce((m, q) => m | (Math.min(3, q.n) << ((q.k - 1) * 2)) | (q.ready ? 8 << q.k : 0), 0), A.mask && !A.mask.used ? 1 : 0, A.branch && !A.branch.used ? 1 : 0, A.firs.reduce((m, f) => (f.load < 0.95 || f.falling ? m | (1 << f.i) : m), 0), A.fields.reduce((m, it) => it.young.reduce((v, q) => (q.on ? v | (1 << ((it.k - 1) * 4 + q.i - 1)) : v), m), 0)];
 }
 export function guest12(z, c) {
   const A = z?.act12; if (!A || !Array.isArray(c)) return; const [clk, dm, tr, mk, br, fr, yg] = c;
@@ -390,7 +411,13 @@ export function act12Presence(z) {
   const A = z?.act12; if (!A) return; const F = G.hero.flags;
   for (const it of A.fields) if (F['field12_' + it.k] && !it.done) wakeField(z, it);
   for (const it of A.heralds) { const on1 = !!F['wake12_' + it.k]; if (on1 !== !!it.used) { heraldLook(it, on1, true); if (on1) heraldFx(z, it); } }
-  for (const it of A.naps) napLook(it, true); people(z);
+  for (const it of A.naps) napLook(it, true);
+  // (co-op, a guest who was here when it happened: his mask off, the old man where the Bear fell and Morfo running to him;
+  // the sun coming up on Winter's Yard. The words are the host's: net/coop.js 'say')
+  const pup = (k) => z.actors.find((m) => m.kind === k && m.puppet && !m.removed), was = A.was || (A.was = {});
+  if (z.id === 'almonds' && resting(F, 'arkouda') && !was.bear && !done12(F)) { was.bear = true; rested12(z, 'arkouda'); A.met = true; const a = pup('arkouda'); if (a) bearUndone(z, a); }
+  if (z.id === 'winterfold' && resting(F, 'cheimonas') && !was.winter) { was.winter = true; rested12(z, 'cheimonas'); }
+  people(z);
 }
 
 // (the tests' handle, shared with ai.js's: tools/act12.mjs)

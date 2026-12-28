@@ -2,7 +2,7 @@
 // One headless browser, two to four pages in one context (LocalTransport: BroadcastChannel), each with its own save
 // (?slot=). Every page is ?net=local&norender: the game runs, nothing is drawn (but for the screenshots).
 // Names: join, pack, boss1..boss5, loot, revive, churn, hostleave, cheat, world, act5, scaling, four, ui, ux, access, act10,
-// act11
+// act11, act12a, act12b, act12c, act12d
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 const require = createRequire(import.meta.url);
@@ -1847,6 +1847,15 @@ const SC = {
       }
     }
   },
+  // Act XII with a friend (docs/act12-contract.md §13), in four parts, each a party of its own (run them side by side):
+  //   act12a  the Terraces: the guest's dodge rings her bells to the host: a young almond tree opens on both pages, a Snowman
+  //           cracks there; her hand wakes the field; her mask is seen by the host (and its foes), a Magpie's cry takes it off;
+  //           her hand wakes a sleepyhead
+  //   act12b  Winterfold: a fir the guest's bells shake is bare on both pages; the drowsiness of a host's blow is hers;
+  //           Winter's hush makes her bells dumb; his flock runs on her page; her hand wakes a herald
+  //   act12c  the Bear at his floor: the guest takes the mask off him; on her page too Argyris kneels there and Morfo comes
+  //   act12d  Old Winter: the guest rings a yard tree open and he stops; the branch from her hand; the sun comes up on both
+  async act12a() { await act12('a'); }, async act12b() { await act12('b'); }, async act12c() { await act12('c'); }, async act12d() { await act12('d'); },
   async act8() {
     // Act VIII with a friend: the Burn on the guest's page, a guest's hand on a banked fire, a hall's fire and its door,
     // the Great Hall's shutters and the Flame bare
@@ -2076,6 +2085,86 @@ const SC = {
     }
   }
 };
+
+// Act XII's four parts (see SC.act12a)
+async function act12(part) {
+  const F9 = 'act7,act8,act9,aithonRest,ember1,ember2,ember3,bank1,bank2,bank3,ragnaRest,flameWoken,call8,home8,call9,wind9,fire9_1,fire9_2,fire9_3,break9_1,break9_2,break9_3,mandraRest,crack1,crack2,crack3,chiefRest,dark9,home9';
+  const AL = F9 + ',call10,milk10,dance1,dance2,dance3,kyraRest,tricks10,dam1,dam2,dam3,drakosRest,act10,home10,call11,asta11,post11_1,post11_2,post11_3,masonRest,pier11_1,pier11_2,pier11_3,riverRest,act11,home11,call12,bells12,morfo12,mask12';
+  const FD = AL + ',field12_1,field12_2,field12_3', WF = FD + ',bearRest,camp12', HR = WF + ',wake12_1,wake12_2,wake12_3,dream12_1,dream12_2,dream12_3';
+  const Q = { a: ['almonds', AL, 82], b: ['winterfold', WF, 85], c: ['almonds', FD, 83], d: ['winterfold', HR, 86] }[part];
+  const { host, guests: [g] } = await party(Q[0], 1, { lvl: 70, glvl: 70, hq: '&flags=' + Q[1] + '&quest=' + Q[2] + '&nopacks&nostory' });
+  for (const pg of [host, g]) await ev(pg, async () => { window.__immortal = true; window.__W12 = await import('/src/game/world12.js'); window.__N12 = await import('/src/game/drowse12.js'); window.__C = await import('/src/game/combat.js'); window.__SK = await import('/src/game/skills.js'); window.__NS = await import('/src/net/state.js'); window.__BUS = await import('/src/ui/bus.js'); setInterval(() => { const pl = window.__G?.player; if (pl && !pl.dead && pl.hp < pl.hpMax * 0.5) pl.hp = pl.hpMax; }, 50); });
+  await sleep(1800);
+  ok(await ev(g, (id) => window.__G.zone.id === id && !!window.__G.zone.act12, Q[0]), 'the guest\'s ' + Q[0] + ' is the act\'s (z.act12)');
+  const put = async (pg, x, z) => { for (let k = 0; k < 4; k++) { const f = await place(pg, x, z); await sleep(900); const p = await ev(pg, () => ({ x: window.__G.player.x, z: window.__G.player.z })); if (Math.hypot(p.x - f.x, p.z - f.z) < 1.5) return true; } return false; };
+  const byIt = (w, r, what) => until(host, ([w, r]) => { const a = window.__NS.NET.remotes[0]; return a && Math.hypot(a.x - w.x, a.z - w.z) < r; }, [w, r], 20000, what);
+  // (her bells where she stands, as a dodge rings them)
+  const ringG = () => ev(g, () => { const G = window.__G, pl = G.player; window.__W12.ring12(pl.x, pl.z, pl); });
+  // (her hand on a thing of the act, tried until done(host) is true)
+  const hand = async (at, pick, done, what) => { for (let i = 0; i < 7; i++) { if (await ev(host, done)) return true; await put(g, at.x + 1.1, at.z + 0.3); await byIt(at, 3.4, 'stand-in by ' + what); await ev(g, pick); if (await until(host, done, null, 6000, what + ' on host')) return true; } return ev(host, done); };
+  const why = () => ev(host, () => window.__NET.S.stats.why);
+  if (part === 'a') {
+    const F = await ev(host, () => { const it = window.__G.zone.act12.fields[0]; return { x: it.x, z: it.z, young: it.young.map((q) => ({ x: q.x, z: q.z })) }; });
+    await put(g, F.young[0].x + 1.3, F.young[0].z + 0.4); await byIt(F.young[0], 3, 'stand-in by tree');
+    const d = await ev(g, async () => { const pl = window.__G.player, N = window.__N12; N.nap12.v = 60; pl.dodgeCd = 0; pl.act = null; window.__SK.dodge({}); await new Promise((r) => setTimeout(r, 900)); return { nap: Math.round(N.nap12.v) }; });
+    const on1 = await until(host, () => window.__G.zone.act12.fields[0].young[0].on, null, 8000, 'tree on host');
+    if (!on1) { await put(g, F.young[0].x + 1.3, F.young[0].z + 0.4); await ringG(); }
+    const both = await until(g, () => { const it = window.__G.zone.act12.fields[0]; return it.young[0].on && it.look.young[0].u > 0.95; }, null, 15000, 'tree on guest');
+    ok(both && d.nap <= 30, 'the guest\'s dodge rings her bells to the host: a young almond tree opens on both pages, and her own drowsiness goes down', { on1, d, why: await why() });
+    await put(host, F.x + 4, F.z + 4);
+    const cr = await ev(host, () => { const G = window.__G, h = window.__NS.NET.remotes[0], p = G.zone.map.nearestFloor(h.x + 2.5, h.z + 1, 3), m = window.__act12.spawnMonster('chionas', p.x, p.z, { level: 70 }); m.aggro = false; m.status.stun = 999; G.actors.push(m); window.__sn = m; return true; }); void cr;
+    await sleep(900); await ringG(); const ck = await until(host, () => window.__sn.crackT12 > 0, null, 6000, 'cracked on host'); ok(ck, 'her bells crack a Snowman\'s snow on the host', { why: await why() }); await ev(host, () => window.__C.kill(window.__sn, window.__G.player, { noLoot: true }));
+    for (let i = 1; i < 4; i++) for (let t = 0; t < 3 && !(await ev(host, (i) => window.__G.zone.act12.fields[0].young[i].on, i)); t++) { await put(g, F.young[i].x + 1.2, F.young[i].z + 0.4); await byIt(F.young[i], 3, 'stand-in by tree ' + i); await ringG(); await until(host, (i) => window.__G.zone.act12.fields[0].young[i].on, i, 4000, 'tree ' + i); }
+    const bare = await until(g, () => !window.__G.zone.act12.fields[0].used, null, 8000, 'field bare on guest');
+    const wk = bare && await hand(F, () => { const G = window.__G, it = G.zone.act12.fields[0]; G.player.act = null; G.player.blows = 0; G.player.iframes = 3; it.use(); }, () => !!window.__G.hero.flags.field12_1, 'field');
+    const gs = wk && await until(g, async () => { const it = window.__G.zone.act12.fields[0], B = await import('/src/world/build.js'); return !!window.__G.hero.flags.field12_1 && it.done && it.look.old.u > 0.95 && B.WAKE12.value[0].z > 13; }, null, 20000, 'field on guest');
+    ok(wk && gs, 'four rings and her hand on the old tree wake the field on the host; on her page its trees are in flower and the meadow is up', { bare, why: await why() });
+    // her mask: on her page, in her state's bits, on the host's stand-in
+    const mk = await until(g, () => window.__G.player.mask12, null, 25000, 'mask on guest'), hm = mk && await until(host, () => { const a = window.__NS.NET.remotes[0]; return !!a?.mask12 && !!a.avatar?.held?.mask12?.mesh.visible && window.__W12.sight12({ def: {} }, a) < 5; }, null, 8000, 'mask on host');
+    ok(mk && hm, 'her mask down on her face is seen by the host, and by its foes');
+    const cy = await ev(host, () => { const a = window.__NS.NET.remotes[0]; window.__BUS.emit('cry12', { x: a.x + 2, z: a.z, def: {} }); return true; }) && await until(g, () => !window.__G.player.mask12, null, 6000, 'mask off'); ok(cy, 'a Magpie\'s cry on the host takes it off on her page');
+    const N1 = await ev(host, () => { const it = window.__G.zone.act12.naps[0]; return { x: it.x, z: it.z }; });
+    const nw = await hand(N1, () => { const G = window.__G, it = G.zone.act12.naps[0]; G.player.act = null; G.player.blows = 0; G.player.iframes = 3; it.use(); }, () => !!window.__G.hero.flags.nap12_1, 'sleepyhead'); ok(nw && await until(g, () => !!window.__G.zone.act12.naps[0].look?.awake, null, 12000, 'sleepyhead on guest'), 'her hand wakes a Sleepyhead, up on both pages', { why: await why() });
+    await shot(g, 'act12a-guest.png');
+  }
+  if (part === 'b') {
+    const f = await ev(host, () => { const z = window.__G.zone, q = z.act12.firs.find((v) => [0, 1, 2, 3].every((k) => z.map.walkable(v.x + Math.sin(k * 1.57) * 2.4, v.z + Math.cos(k * 1.57) * 2.4))) || z.act12.firs[0]; return { x: q.x, z: q.z, i: q.i }; });
+    await put(g, f.x + 2.6, f.z + 0.5); await byIt(f, 3.6, 'stand-in by fir'); await ringG();
+    const hf = await until(host, (i) => window.__G.zone.act12.firs[i].load < 0.1, f.i, 8000, 'fir on host'), gf = await until(g, (i) => window.__G.zone.act12.firs[i].load < 0.1, f.i, 8000, 'fir on guest'); ok(hf && gf, 'a laden fir her bells shake lets its snow go on both pages', { why: await why() });
+    const nz = await ev(g, () => { window.__N12.nap12.v = 0; window.__G.player.iframes = 0; return true; }) && await ev(host, () => { const a = window.__NS.NET.remotes[0], G = window.__G; for (let i = 0; i < 3; i++) window.__C.damage({ x: a.x, z: a.z, team: 'hazard', def: {}, level: 70, radius: 0.5 }, a, 50, { nap: 12 }); void G; return true; }) && await until(g, () => window.__N12.nap12.v > 6, null, 6000, 'nap on guest'); ok(nz, 'the drowsiness a host\'s blow carries is hers to bear');
+    await ev(host, () => { const a = window.__NS.NET.remotes[0]; window.__BUS.emit('hush12', a.x, a.z, 9, 6); });
+    const hs = await until(g, () => !!window.__G.zone.act12.hush, null, 6000, 'hush on guest'), dumb = hs && await ev(g, () => { let n = 0; window.__BUS.on('ringGuest12', () => n++); const pl = window.__G.player; window.__W12.ring12(pl.x, pl.z, pl); return n === 0; }); ok(hs && dumb, 'Winter\'s hush lies on her page too: her bells are dumb in it');
+    await ev(host, () => { const a = window.__NS.NET.remotes[0]; window.__BUS.emit('flock12', [[a.x - 10, a.z + 2, 1.57, 20], [a.x - 10, a.z + 7, 1.57, 20]]); });
+    ok(await until(g, () => window.__act12.RUN12.length >= 2, null, 6000, 'flock on guest'), 'his flock runs its lanes on her page');
+    const H = await ev(host, () => { const it = window.__G.zone.act12.heralds[1]; return { x: it.x, z: it.z }; });
+    const hw = await hand(H, () => { const G = window.__G, it = G.zone.act12.heralds[1]; G.player.act = null; G.player.blows = 0; G.player.iframes = 3; it.use(); }, () => !!window.__G.hero.flags.wake12_2, 'herald'); ok(hw && await until(g, () => !!window.__G.zone.act12.heralds[1].look?.woken, null, 12000, 'herald on guest'), 'her hand wakes the bees, awake on both pages', { why: await why() });
+    await shot(g, 'act12b-guest.png');
+  }
+  if (part === 'c' || part === 'd') {
+    const kind = part === 'c' ? 'arkouda' : 'cheimonas', flag = part === 'c' ? 'bearRest' : 'winterRest';
+    const A = await ev(host, () => { const S = window.__G.zone.L.spots.arena; return { x: S.x, z: S.z }; });
+    await put(host, A.x, A.z - 5); const up = await until(host, (k) => { const a = window.__G.actors.find((m) => m.kind === k); return a?.awake ? true : null; }, kind, 30000, 'boss awake'); ok(up, 'the boss wakes for the host', kind);
+    ok(await until(g, (k) => window.__G.actors.some((m) => m.kind === k && m.puppet && m.aggro), kind, 15000, 'boss on guest'), 'and stands on the guest\'s page');
+    // (held where he stands: the party's hands are the test here, not his blows)
+    const hold = (k) => ev(host, (k) => { clearInterval(window.__hold); window.__hold = setInterval(() => { const a = window.__G.actors.find((m) => m.kind === k && !m.dead); if (a) { a.dazed = Math.max(a.dazed || 0, 2); a.move = null; a.dash = null; } for (const m of window.__G.actors) if (m.team === 'foe' && !m.boss && !m.dead) window.__C.kill(m, window.__G.player, { noLoot: true }); }, 60); }, k);
+    await hold(kind);
+    if (part === 'd') {
+      await ev(host, (k) => { const a = window.__G.actors.find((m) => m.kind === k); a.hp = a.hpMax * 0.6; }, kind);
+      const rd = await until(g, () => !!window.__G.zone.act12.trees[0].ready, null, 15000, 'tree ready on guest'), T = await ev(host, () => { const q = window.__G.zone.act12.trees[0]; return { x: q.x, z: q.z }; }); ok(rd, 'at 66% the yard\'s almond tree is ready on her page too');
+      for (let i = 0; i < 8 && rd && !(await ev(host, () => window.__G.zone.act12.trees[0].open)); i++) { await put(g, T.x + 1.5, T.z - 0.6); await byIt(T, 4, 'stand-in by yard tree'); await ringG(); await sleep(700); }
+      const op = await until(g, () => { const q = window.__G.zone.act12.trees[0]; return q.open && q.look.u > 0.95 && window.__G.zone.act12.sky === 'winterfold1'; }, null, 12000, 'yard tree on guest'), st = await ev(host, () => !!window.__act12.AI_LOG['cheimonas:stop']); ok(op && st, 'three rings of hers open it: in flower on both pages, the sky a step nearer morning, and he stops to look', { st, why: await why() });
+    }
+    // (a boss held in a daze does not know it has come to its floor: let go till it does)
+    await ev(host, (k) => { clearInterval(window.__hold); const a = window.__G.actors.find((m) => m.kind === k); a.dazed = 0; a.hp = a.hpMax * 0.05; }, kind); await until(host, (k) => !!window.__G.actors.find((m) => m.kind === k)?.floored, kind, 15000, 'at his floor'); await hold(kind);
+    const key = part === 'c' ? 'mask' : 'branch', fb = await until(g, (key) => !window.__G.zone.act12[key].used, key, 15000, 'bare on guest'); ok(fb, part === 'c' ? 'at his floor the mask is bare on her page' : 'at his floor she may put the branch in his hand');
+    const at = await ev(host, (k) => { const a = window.__G.actors.find((m) => m.kind === k); return { x: a.x, z: a.z }; }, kind), done = part === 'c' ? () => !!window.__G.hero.flags.bearRest : () => !!window.__G.hero.flags.winterRest;
+    const took = await hand(at, part === 'c' ? () => { const G = window.__G, it = G.zone.act12.mask; G.player.act = null; G.player.blows = 0; G.player.iframes = 3; it.use(); } : () => { const G = window.__G, it = G.zone.act12.branch; G.player.act = null; G.player.blows = 0; G.player.iframes = 3; it.use(); }, done, key);
+    ok(took, part === 'c' ? 'the guest takes the mask off him: he rests' : 'the branch from the guest\'s hand: he rests', { flag, why: await why() });
+    if (part === 'c') { const sc = await until(g, () => { const z = window.__G.zone, A = z.act12, a = A.npcs.argyris?.a, m = A.npcs.morfo?.a; return !!(a && m && Math.hypot(a.x - m.x, a.z - m.z) < 2.4 && !window.__G.actors.some((q) => q.kind === 'arkouda' && !q.removed)); }, null, 25000, 'scene on guest'); ok(!!sc, 'on her page too the great body goes, the old man kneels there and Morfo has run to him', sc); }
+    else { const sc = await until(g, () => { const A = window.__G.zone.act12; return A.sky === 'winterfoldDay' && A.trees.every((q) => q.open && q.look.u > 0.9) && !!window.__G.zone.lvl.act12.flock?.awake; }, null, 25000, 'morning on guest'); ok(!!sc, 'on her page too the sun comes up, the yard\'s trees are in flower and the flock is on its feet', await ev(g, () => ({ sky: window.__G.zone.act12.sky, trees: window.__G.zone.act12.trees.map((q) => q.open), flock: window.__G.zone.lvl.act12.flock?.awake }))); }
+    await shot(g, 'act12' + part + '-guest.png');
+  }
+}
 
 try {
   if (!SC[name]) throw new Error('no scenario ' + name);

@@ -213,7 +213,7 @@ const T = {
     beat('a Bell-man asleep in earshot wakes to them, one farther off sleeps on', r.slept && r.woke && r.far, { slept: r.slept, woke: r.woke, far: r.far });
     const s = await ev(async () => {
       const G = window.__G, p = window.__open({ r: 6 }), pl = G.player, B = window.__act12.BELLS12, out = { B: { packed: B.packed, take: B.crack.take } }; window.__at(p.x, p.z); window.__ifr = true;
-      const m = window.__foe('chionas', p.x + 3, p.z, { aggro: false }); m.status.stun = 999; const hit = () => { const h = m.hp; window.__C.damage(pl, m, m.hpMax * 0.05, {}); return +((h - m.hp) / (m.hpMax * 0.05)).toFixed(2); };
+      const m = window.__foe('chionas', p.x + 3, p.z, { aggro: false }); m.status.stun = 999; const hit = () => { const h = m.hp; window.__C.damage(pl, m, m.hpMax * 0.05, { crit: false }); return +((h - m.hp) / (m.hpMax * 0.05)).toFixed(2); };
       pl.mask12 = false; out.before = hit(); await window.__gwait(0.5); out.word = window.__toast('snowman12.first').shown; window.__ringAt(pl.x, pl.z); await window.__gwait(0.1); out.cracked = m.crackT12 > 0; out.after = hit(); await window.__gwait(B.crack.t + 0.4); out.again = hit(); window.__C.kill(m, pl, { noLoot: true }); window.__ifr = false; return out;
     });
     beat('a Snowman\'s packed snow takes a blow at about a third; cracked by a ring, at more than whole; packed again a while after', s.before < 0.6 && s.word && s.cracked && s.after > s.before * 2.5 && s.again < s.after * 0.5, s);
@@ -251,7 +251,7 @@ const T = {
     beat('six metres off a Bell-man looks through her; close, he sees her', r.six && r.close, { six: r.six, close: r.close });
     const s = await ev(async () => {
       const G = window.__G, pl = G.player, M = window.__act12.MASK12, out = {}, p = window.__open({ r: 7 }); window.__at(p.x, p.z); await window.__gwhen(() => pl.mask12, M.quiet + 4); out.on = pl.mask12;
-      const m = window.__foe('chionolykos', p.x + 5, p.z, { aggro: false }); m.status.stun = 999; const hit = () => { const h = m.hp; window.__C.damage(pl, m, m.hpMax * 0.05, {}); return (h - m.hp) / (m.hpMax * 0.05); };
+      const m = window.__foe('chionolykos', p.x + 5, p.z, { aggro: false }); m.status.stun = 999; const hit = () => { const h = m.hp; window.__C.damage(pl, m, m.hpMax * 0.05, { crit: false }); return (h - m.hp) / (m.hpMax * 0.05); };
       const a = hit(); out.off = !pl.mask12; await window.__gwait(M.window + 0.3); let b = 0; for (let i = 0; i < 3; i++) b = Math.max(b, hit()); out.first = +a.toFixed(2); out.then = +b.toFixed(2); window.__C.kill(m, pl, { noLoot: true }); return out;
     });
     beat('her first blow from behind it is the heavier, and takes it off', s.on && s.off && s.first >= s.then * 1.25, s);
@@ -339,10 +339,11 @@ const T = {
     const stand = () => ev(() => { window.__immortal = window.__tank = true; const A = window.__G.zone.L.spots.arena; window.__at(A.x, A.z - 6, 3); });
     await open('auto=almonds&lvl=70&flags=' + AL + ',morfo12,mask12,field12_1,field12_2&quest=82&q=0&nopacks'); await stand(); await gwait(5);
     beat('the Bear is held back while a field still sleeps', !(await ev(() => window.__G.actors.some((m) => m.kind === 'arkouda'))));
-    await ev(() => { window.__G.hero.flags.field12_3 = true; window.__G.hero.quest = 83; }); await stand();
+    // (the last field woken by the touch's own word, so Morfo goes down to the drum as in the game)
+    await ev(async () => { const z = window.__G.zone, it = z.act12.fields[2]; (await import('/src/ui/bus.js')).emit('field12', it, z); }); await gwait(0.5); await stand();
     const b = await until(() => { const a = window.__G.actors.find((m) => m.kind === 'arkouda'); return a && a.awake ? { hp: Math.round(a.hpMax), lvl: a.level, dmg: Math.round(a.dmg) } : null; }, null, 40000);
     beat('he wakes on the Dancing Ground once the three fields are up', !!b, b); await gwait(2); await shot('bear-fight');
-    const rung = await ev(async () => { const G = window.__G, a = G.zone.boss, pl = G.player, B = window.__act12.BELLS12.boss, hit = () => { const h = a.hp; window.__C.damage(pl, a, a.hpMax * 0.01, {}); return +((h - a.hp) / (a.hpMax * 0.01)).toFixed(2); }; await window.__gwhen(() => !a.dash && !(a.dazed > 0), 8); a.ringAgain12 = 0; let x0 = 0; for (let i = 0; i < 3; i++) x0 = Math.max(x0, hit()); const p = window.__at(a.x + 3, a.z, 2); void p; window.__ringAt(pl.x, pl.z); await window.__gwait(0.05); const out = { dazed: +(a.dazed || 0).toFixed(2), t: +(a.ringT12 || 0).toFixed(1), again: +(a.ringAgain12 || 0).toFixed(0) }; let x1 = 0; for (let i = 0; i < 3; i++) x1 = Math.max(x1, hit()); a.dazed = 0; window.__ringAt(pl.x, pl.z); out.twice = a.dazed > 0.3; return { ...out, x0, x1, take: B.take }; });
+    const rung = await ev(async () => { const G = window.__G, a = G.zone.boss, pl = G.player, B = window.__act12.BELLS12.boss, hit = () => { const h = a.hp; window.__C.damage(pl, a, a.hpMax * 0.01, { crit: false }); return +((h - a.hp) / (a.hpMax * 0.01)).toFixed(2); }; await window.__gwhen(() => !a.dash && !(a.dazed > 0), 8); a.ringAgain12 = 0; let x0 = 9; for (let i = 0; i < 3; i++) x0 = Math.min(x0, hit()); const p = window.__at(a.x + 3, a.z, 2); void p; window.__ringAt(pl.x, pl.z); const out = { dazed: +(a.dazed || 0).toFixed(2), t: +(a.ringT12 || 0).toFixed(1), again: +(a.ringAgain12 || 0).toFixed(0) }; let x1 = 9; for (let i = 0; i < 3; i++) x1 = Math.min(x1, hit()); a.dazed = 0; window.__ringAt(pl.x, pl.z); out.twice = a.dazed > 0.3; return { ...out, x0, x1, take: B.take }; });
     beat('a ring of the bells close to him puts him out of step and opens him to blows a while; not twice running', rung.dazed > 0.4 && rung.t > 1 && !rung.twice && rung.x1 > rung.x0 * 1.05, rung);
     await ev(() => { const a = window.__G.zone.boss; a.hp = a.hpMax * 0.6; });
     const r1 = await until(() => (window.__G.zone.act12.drum?.ready ? window.__toast('drum12.ready') : null), null, 12000); beat('at 66% Morfo\'s drum is ready, and she is told', r1?.shown, r1); await shot('bear-drum');

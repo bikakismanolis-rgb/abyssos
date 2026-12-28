@@ -5,7 +5,7 @@ import { R, addLight, removeLight } from '../gfx/gfx.js';
 import { makeCharMat, staticGeo, G as GEO } from '../gfx/rig.js';
 import * as M from '../gfx/models.js';
 import { Avatar } from '../gfx/anim.js';
-import { hasPerson, personModel } from '../gfx/people.js';
+import { hasPerson, personModel, PEOPLE } from '../gfx/people.js';
 import { hasCreature, creatureModel } from '../gfx/creatures.js';
 import { tex } from '../gfx/textures.js';
 import { MONSTERS, DIFFS, HAZ5, HAZ6, HAZ7, HAZ8, HAZ9, HAZ_ACT, zoneAct, monsterHP, monsterDmg, AFFIXES, CLASSES, SKILLS, PACK_DORMANT, PACK_LINE, COOP, RAGNA_DMG, RAGNA_HP, HAZ10, BOSS10_DMG, HAZ11, BOSS11_DMG, HAZ12, BOSS12_DMG } from './data.js';
@@ -588,17 +588,31 @@ function act12Spawn(id, def, a, av, o) {
     wear(av, 'neck_01', M.cape12Parts(def.mummer === 'white' ? [0xe8e2d6, 0xd8d0c0, 0xf4f0e8] : def.mummer === 'goat' ? [0x5a4632, 0x483828, 0x6e573e] : undefined, 0.5, 16), 0, 0, 0);
     const belt = new THREE.Mesh(staticGeo(M.bellBeltParts(def.mummer === 'white' ? 4 : 8, 0.2, def.mummer === 'shaggy' ? 1.35 : 1)), av.heldMat); if (attachUpright(av, 'pelvis', belt, 0, 0.02, 0)) av.held.belt12 = { mesh: belt };
   }
-  if (id === 'arkouda') { a.dazeClip = 'hit'; }
-  if (id === 'cheimonas') { winterLook(av); av.hold('R', null); const h = av.bones.hand_r, c = new THREE.Mesh(staticGeo(M.crook12Parts(1.5)), av.heldMat); if (h && attachUpright(av, 'hand_r', c, 0, 0, 0)) av.held.crook12 = { mesh: c }; a.dazeClip = 'Idle_Loop'; }
+  if (id === 'arkouda') {
+    a.dazeClip = 'hit'; const m = own12(av, 0xffc8a0, 0.25);
+    if (put12(av, 'RigHead_021', M.bearMask12Parts(), 0, 0, 0, m)) a.maskMesh = av.held['RigHead_02112'].mesh;
+    put12(av, 'RigNeck2_020', M.bearBells12Parts(), 0, -0.02, -0.06, m);
+  }
+  if (id === 'cheimonas') {
+    const m = own12(av, 0xbcd8ff, 0.5); av.hold('R', null); a.dazeClip = 'Idle_Loop';
+    put12(av, 'head', [...M.hoodParts(0xf0f5fb, 0.36, 1.35), ...M.beard12Parts()], 0, 'crown', 0, m); put12(av, 'neck_01', M.cape12Parts([0xf4f8fc, 0xe2ecf6, 0xffffff, 0xd4e2f0], 0.62, 20, 0.2), 0, 0, 0, m); put12(av, 'pelvis', M.winterRobe12Parts(), 0, 0, 0, m); put12(av, 'hand_r', M.crook12Parts(1.5), 0, 0, 0, m);
+  }
+  if (id === 'kissa') { const b = Object.keys(av.bones).find((n) => /spine|body|chest/i.test(n)); if (b) put12(av, b, M.magpie12Parts(), 0, 0, 0, own12(av, 0xe8f0ff, 0.3)); }
 }
-// Old Winter: a beard to the chest, a cape of snow, frost at his edges
-function winterLook(av) { onHead(av, M.beard12Parts(), 0.0); wear(av, 'neck_01', M.cape12Parts([0xf4f8fc, 0xe2ecf6, 0xffffff, 0xd4e2f0], 0.62, 20, 0.2), 0, 0, 0); }
-// the act's people (world12 person): Morfo an old woman in a dark kerchief, Argyris an old man in a clean shirt, the band with
-// its faces bare and the skins still on its shoulders
+// a piece of the act's worn on a bone (o y: 'crown', a head piece whose 0 is the crown), kept with the avatar under its bone's
+// name; own12: a material of its own colours, sharing the wearer's flash and its dissolve but not its tint
+const own12 = (av, rim, rimI) => { const m = makeCharMat({ rim, rimI }), u = av.mat?.userData?.u; if (u) { m.userData.u.uFlash = u.uFlash; m.userData.u.uDissolve = u.uDissolve; } return m; };
+function put12(av, bone, parts, x, y, z, mat) {
+  if (!av.bones[bone]) return null; const m = new THREE.Mesh(staticGeo(parts), mat || av.heldMat); if (!m.material) return null;
+  const at = attachUpright(av, bone, m, x, y === 'crown' ? 0 : y, z); if (!at) return null; if (y === 'crown') attachUpright(av, bone, m, x, headTop(av, at.y), z);
+  av.held[bone + '12'] = { mesh: m }; return m;
+}
+// the act's people (world12 person): Morfo an old woman in a dark kerchief, a shawl and a long skirt, Argyris an old man, white
+// haired, in the clean shirt she kept, the band with its faces bare and the skins still on its shoulders
 export function dressNpc12(kind, a) {
   const av = a.avatar; if (!av) return;
-  if (kind === 'morfo') { onHead(av, M.hoodParts(0x2a2228, 0.4, 1.7), 0.015); av.setTint(0x5a4a52, 0.35); av.stoop = 0.22; }
-  else if (kind === 'argyris') { av.setTint(0xf0ebe0, 0.5); wear(av, 'neck_01', M.collarFurParts(0xd8d0c4, 0.12), 0, 0, 0); av.stoop = 0.26; }
+  if (kind === 'morfo') { const m = own12(av, 0xffd0b0, 0.2); put12(av, 'head', M.scarf12Parts(), 0, 'crown', 0, m); put12(av, 'neck_01', M.shawl12Parts(), 0, 0, 0, m); put12(av, 'pelvis', M.skirt12Parts(), 0, 0, 0, m); av.setTint(0x6a5a5e, 0.45); av.stoop = 0.22; }
+  else if (kind === 'argyris') { const m = own12(av, 0xffe0c8, 0.2); put12(av, 'head', M.old12Parts(), 0, 'crown', 0, m); put12(av, 'neck_01', M.shirt12Parts(), 0, 0, 0, m); av.stoop = 0.26; }
   else if (kind === 'band12') { wear(av, 'neck_01', M.cape12Parts(undefined, 0.42, 14), 0, 0, 0); av.setTint(0x9a8468, 0.25); }
 }
 // the mask Morfo gave her: on her face (true), pushed up on her head (false), or not there at all (null). It goes with the
@@ -609,8 +623,8 @@ export function heroMask12(p, on) {
   if (!H) {
     if (!av.bones.head || !av.heldMat) return;
     const down = new THREE.Mesh(staticGeo(M.mask12Parts('hero')), av.heldMat), g = staticGeo(M.mask12Parts('hero')); g.translate(0, 0.06, -0.02); g.rotateX(-1.15); g.translate(0, 0.0, -0.03);
-    const up = new THREE.Mesh(g, av.heldMat), at = attachUpright(av, 'head', down, 0, 0, 0); if (!at) return;
-    const y = headTop(av, at.y); attachUpright(av, 'head', down, 0, y, 0); attachUpright(av, 'head', up, 0, y, 0); av.held.mask12 = { mesh: down }; av.held.mask12up = { mesh: up };
+    const up = new THREE.Mesh(g, av.heldMat), rest = restOf(av, 'Head'), at = attachUpright(av, 'head', down, 0, 0, 0, rest); if (!at) return;
+    const y = headTop(av, at.y); attachUpright(av, 'head', down, 0, y, 0, rest); attachUpright(av, 'head', up, 0, y, 0, rest); av.held.mask12 = { mesh: down }; av.held.mask12up = { mesh: up };
   }
   av.held.mask12.mesh.visible = !!on; av.held.mask12up.mesh.visible = !on;
 }
@@ -624,17 +638,24 @@ export function frozenLook(av) { av.setTint(0x9ac8e8, 1.75); av.setRim(0xd8f0ff,
 
 // attach obj to a bone so that it stands upright in the rest pose, offset (in metres, character space) from the bone
 const _ma = new THREE.Matrix4(), _pa = new THREE.Vector3(), _qa = new THREE.Quaternion(), _sa = new THREE.Vector3();
-export function attachUpright(av, boneName, obj, ox, oy, oz) {
+// (rest: the bone's matrix in the body's rest pose, restOf, for a body already moving; else it is read off the body as it stands)
+export function attachUpright(av, boneName, obj, ox, oy, oz, rest) {
   const bone = av.bones[boneName]; if (!bone) return null;
   const root = av.model.mesh;
-  root.updateMatrixWorld(true);
-  _ma.copy(root.matrixWorld).invert().multiply(bone.matrixWorld).decompose(_pa, _qa, _sa);
+  if (rest) _ma.copy(rest); else { root.updateMatrixWorld(true); _ma.copy(root.matrixWorld).invert().multiply(bone.matrixWorld); }
+  _ma.decompose(_pa, _qa, _sa);
   _qa.invert();
   obj.quaternion.copy(_qa);
   obj.position.set(ox, oy, oz).applyQuaternion(_qa).divideScalar(_sa.x);
   obj.scale.setScalar(1 / _sa.x);
   bone.add(obj);
   return _pa;
+}
+// a person's bone in the rest pose, from the template it was cloned from (never animated); null for any other body
+export function restOf(av, boneName) {
+  const tpl = av.model.kind === 'person' ? PEOPLE.scenes[av.model.mesh.name] : null; if (!tpl) return null;
+  let b = null; tpl.traverse((o) => { if (!b && o.isBone && o.name === boneName) b = o; }); if (!b) return null;
+  tpl.updateMatrixWorld(true); return new THREE.Matrix4().copy(tpl.matrixWorld).invert().multiply(b.matrixWorld);
 }
 const headTop = (av, headY) => (av.model.height || 1.8) - headY;
 // the Lady's crown of amber antler tines, sharing her hit flash and death dissolve
@@ -673,7 +694,7 @@ function veil(av, o = {}) {
 // herself a little see-through, as wind is (k: how solid). A stand-in body (no people set) wears none
 export function ladyLook(av, k = 0.9) {
   if (!av) return;
-  if (av.model?.kind === 'person' && av.bones?.head && !av.held?.veil) veil(av, { parts: M.hoodParts(0xf8f6f0, 0.46, 1.8), rim: 0xffffff, rimI: 0.9, opacity: 0.97, dy: 0.02 });
+  if (av.model?.kind === 'person' && av.bones?.head && !av.held?.veil) veil(av, { parts: M.hoodParts(0xf8f6f0, 0.46, 1.8).slice(0, 1), rim: 0xffffff, rimI: 0.9, opacity: 0.97, dy: 0.02 });
   for (const m of av.model?.mats || [av.mat]) { if (!m) continue; m.transparent = true; m.opacity = Math.min(m.opacity ?? 1, k); }
 }
 // Act XI: a Water-shade, a person's shadow risen off the river: its dark tint is its row's (data.js), and it is more

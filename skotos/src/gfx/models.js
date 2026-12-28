@@ -313,13 +313,21 @@ export function barnacleParts(n = 7) {
 export function hoodParts(color = 0x3a2c22, len = 0.3, open = 1.5) {
   const prof = [[0.0, 0.035], [0.07, 0.025], [0.112, -0.03], [0.124, -0.11], [0.128, -len * 0.7], [0.15, -len]];
   const g = new THREE.LatheGeometry(prof.map(([x, y]) => new THREE.Vector2(x, y)), 14, open / 2, Math.PI * 2 - open); g.translate(0, 0, -0.012);
-  return [{ geo: g, color }];
+  return cloth(g, color, true);
+}
+// cloth cut from a profile that runs from the top down: three.js turns such a surface's faces to its axis, so its outside is the
+// same shape turned about, and (inside) its lining is seen too, a shade darker
+function cloth(g, color, inside) {
+  const out = g.index ? g.toNonIndexed() : g.clone(), a = out.attributes;
+  for (const k of Object.keys(a)) for (let i = 0; i < a[k].count; i += 3) for (let c = 0; c < a[k].itemSize; c++) { const v = a[k].getComponent(i + 1, c); a[k].setComponent(i + 1, c, a[k].getComponent(i + 2, c)); a[k].setComponent(i + 2, c, v); }
+  out.computeVertexNormals();
+  return inside ? [{ geo: out, color }, { geo: g, color: new THREE.Color(color).multiplyScalar(0.55).getHex() }] : [{ geo: out, color }];
 }
 // a hood pushed back off the head: the cowl lying in folds round the back of the neck (head space, y = 0 at the crown)
 export function cowlParts(color = 0x2a3448) {
   const prof = [[0.1, -0.2], [0.15, -0.23], [0.17, -0.28], [0.16, -0.33], [0.12, -0.35]];
   const g = new THREE.LatheGeometry(prof.map(([x, y]) => new THREE.Vector2(x, y)), 12, 1.3, Math.PI * 2 - 2.6); g.translate(0, 0, -0.035);
-  return [{ geo: g, color }];
+  return cloth(g, color, true);
 }
 // a fur collar round the neck (neck space, +y up): a thick soft ruff of grey-brown fur in tufts
 export function collarFurParts(color = 0x6a5a48, r = 0.14) {
@@ -862,6 +870,57 @@ export function twig12Parts(k = 1) {
   for (let i = 0; i < 9; i++) { const a = i * 2.4, u = i / 9, x = (i % 2 ? 0.05 + 0.13 * u : 0.03 - 0.12 * u) * k, y = (0.12 + 0.36 * u) * k; for (let q = 0; q < 5; q++) { const b = a + q * 1.2566; p.push({ geo: G.ball(0.024 * k, 5, 4), color: q % 2 ? 0xffd6e2 : 0xfff0f4, o: { x: x + Math.sin(b) * 0.03 * k, y: y + Math.cos(b) * 0.03 * k, z: (0.02 + (i % 3) * 0.015) * k, glow: 0.12 } }); } p.push({ geo: G.ball(0.013 * k, 4, 3), color: 0xc83868, o: { x, y, z: (0.05 + (i % 3) * 0.015) * k } }); }
   return p;
 }
+// cloth hung round a body: a profile ([radius, y] from the top down) turned about it, its hem falling in folds, open in front by
+// `open` radians
+const drape12 = (prof, open = 0, folds = 9, amt = 0.06, seg = 22) => {
+  const g = new THREE.LatheGeometry(prof.map(([x, y]) => new THREE.Vector2(x, y)), seg, open / 2, Math.PI * 2 - open), q = g.attributes.position, y0 = prof[0][1], y1 = prof[prof.length - 1][1];
+  for (let i = 0; i < q.count; i++) { const x = q.getX(i), z = q.getZ(i), k = 1 + Math.sin(Math.atan2(x, z) * folds) * amt * ((y0 - q.getY(i)) / (y0 - y1)); q.setX(i, x * k); q.setZ(i, z * k); }
+  g.computeVertexNormals(); return g;
+};
+const hung = (o, ps) => ps.map((p) => ({ ...p, o }));
+// Morfo's: a dark kerchief knotted under the chin (head space), a shawl (neck space), a long skirt and an apron (pelvis space)
+export const scarf12Parts = (c = 0x1e1a22) => [...hoodParts(c, 0.3, 1.25), { geo: G.ball(0.03, 6, 5), color: c, o: { y: -0.262, z: 0.085 } }, ...[-1, 1].map((s) => ({ geo: G.cone(0.03, 0.13, 4), color: c, o: { x: s * 0.03, y: -0.33, z: 0.1, rx: Math.PI, rz: s * 0.3 } }))];
+export const shawl12Parts = (c = 0x3a2a3e) => [...hung({ sz: 0.86 }, cloth(drape12([[0.07, 0.03], [0.14, -0.02], [0.225, -0.12], [0.275, -0.28], [0.285, -0.42]], 0.7, 7, 0.05), c, true)), ...Array.from({ length: 14 }, (_, i) => { const a = 0.6 + (i / 13) * 5.08; return { geo: G.box(0.012, 0.07, 0.012), color: 0xb89a5a, o: { x: Math.sin(a) * 0.285, y: -0.45, z: Math.cos(a) * 0.245 } }; })];
+export const skirt12Parts = (c = 0x26202a, apron = 0xd8d0c0, wide = 1) => [...hung({ sx: wide, sz: 0.94 }, cloth(drape12([[0.155, 0.12], [0.195, 0.0], [0.25, -0.3], [0.31, -0.62], [0.345, -0.85]], 0, 10, 0.055, 26), c)), ...(apron ? [{ geo: G.box(0.25, 0.54, 0.014), color: apron, o: { y: -0.25, z: 0.245, rx: -0.17 } }, { geo: G.box(0.25, 0.03, 0.018), color: 0xb03028, o: { y: -0.46, z: 0.285, rx: -0.17 } }] : [])];
+// Argyris's: a man thirty winters older than he remembers, white hair and a short white beard (head space), a clean white shirt
+// with a red band, the one she kept washed (neck space)
+export function old12Parts() {
+  const W = [0xeceae4, 0xdcdad4, 0xf4f2ee], p = [{ geo: G.dome(0.122, 0.56, 10), color: W[0], o: { y: -0.098, z: -0.022, sy: 1.04, rx: -0.12 } }];
+  for (let i = 0; i < 9; i++) { const a = Math.PI + (i / 8 - 0.5) * 3.6; p.push({ geo: G.cone(0.034, 0.1, 4), color: W[i % 3], o: { x: Math.sin(a) * 0.112, y: -0.15, z: Math.cos(a) * 0.112 - 0.01, rx: Math.PI } }); }
+  for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * 2.4, l = 0.07 + 0.09 * Math.cos(a * 1.15); p.push({ geo: G.cone(0.03, l, 5), color: W[i % 3], o: { x: Math.sin(a) * 0.088, y: -0.185 - l * 0.42, z: 0.04 + Math.cos(a) * 0.066, rx: Math.PI - 0.1 } }); }
+  for (const s of [-1, 1]) p.push({ geo: G.cone(0.016, 0.07, 4), color: W[2], o: { x: s * 0.032, y: -0.168, z: 0.118, rz: s * 1.9 } });
+  return p;
+}
+export const shirt12Parts = (c = 0xf2eee4) => [...hung({ sz: 0.82 }, cloth(drape12([[0.075, 0.03], [0.14, -0.02], [0.222, -0.1], [0.218, -0.28], [0.205, -0.46], [0.235, -0.64]], 0.16, 8, 0.045), c)), ...[-1, 1].flatMap((s) => [0, 1, 2, 3].map((i) => ({ geo: G.box(0.016, 0.03, 0.01), color: i % 2 ? 0x3868a8 : 0xb03028, o: { x: s * 0.022, y: -0.07 - i * 0.04, z: 0.15 + i * 0.012, rz: 0.78 } }))), ...Array.from({ length: 24 }, (_, i) => { const a = (i / 24) * 6.283; return { geo: G.box(0.026, 0.026, 0.01), color: i % 2 ? 0x3868a8 : 0xb03028, o: { x: Math.sin(a) * 0.238, y: -0.6, z: Math.cos(a) * 0.196, ry: a, rz: 0.78 } }; })];
+// Old Winter's: a white hood, a robe of snow to the ground, icicles along its hem (pelvis space)
+export const winterRobe12Parts = () => [...hung({ sx: 1.22 }, cloth(drape12([[0.16, 0.14], [0.22, 0.0], [0.34, -0.34], [0.44, -0.66], [0.47, -0.86]], 0, 11, 0.06, 28), 0xeaf1fa)), ...Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * 6.283; return { geo: G.cone(0.022, 0.1 + (i % 3) * 0.03, 5), color: 0xbfe0ff, o: { x: Math.sin(a) * 0.565, y: -0.86, z: Math.cos(a) * 0.465, rx: Math.PI, glow: 0.12 } }; })];
+// the Bear's (the bear's own head space: the head bone between the ears' roots, +z the snout; about 0.3 wide there): a great
+// carved face of painted wood strapped over the beast's, with its teeth, its round eyes, a mane of goat hair and a crown of
+// ribbons; and a collar of cowbells round the neck (its neck bone)
+export function bearMask12Parts() {
+  const WOODC = 0xa8602c, p = [
+    { geo: G.ball(0.2, 14, 10), color: WOODC, o: { y: 0.015, z: 0.15, sx: 1.02, sy: 0.98, sz: 0.86 } }, { geo: G.cyl(0.085, 0.13, 0.26, 10), color: 0xd8a868, o: { y: -0.055, z: 0.37, rx: Math.PI / 2 } }, { geo: G.ball(0.05, 8, 6), color: 0x14100c, o: { y: -0.005, z: 0.5, sx: 1.25 } },
+    { geo: G.box(0.17, 0.05, 0.22), color: 0xb02820, o: { y: -0.16, z: 0.36, rx: 0.12 } }, { geo: G.box(0.13, 0.03, 0.2), color: 0x8a4a24, o: { y: -0.2, z: 0.34, rx: 0.16 } }, { geo: G.box(0.06, 0.016, 0.3), color: 0xc03028, o: { y: 0.11, z: 0.24, rx: 0.62 } }];
+  for (const s of [-1, 1]) {
+    p.push({ geo: G.ball(0.052, 9, 7), color: 0xf4ecd8, o: { x: s * 0.088, y: 0.065, z: 0.3, sz: 0.6 } }, { geo: G.ball(0.036, 8, 6), color: 0xf0b020, o: { x: s * 0.09, y: 0.067, z: 0.322, sz: 0.6, glow: 0.35 } }, { geo: G.ball(0.018, 6, 5), color: 0x0c0806, o: { x: s * 0.092, y: 0.067, z: 0.343, sz: 0.6 } },
+      { geo: G.box(0.12, 0.03, 0.05), color: 0xf0e6d0, o: { x: s * 0.095, y: 0.135, z: 0.275, rz: s * 0.35 } }, { geo: G.ball(0.036, 7, 5), color: 0xc03028, o: { x: s * 0.15, y: -0.03, z: 0.265, sz: 0.4 } },
+      { geo: G.ball(0.075, 9, 7), color: WOODC, o: { x: s * 0.175, y: 0.18, z: 0.08, sz: 0.5 } }, { geo: G.ball(0.045, 8, 6), color: 0xb03028, o: { x: s * 0.178, y: 0.18, z: 0.112, sz: 0.4 } });
+    for (let k = 0; k < 3; k++) p.push({ geo: G.cone(k ? 0.013 : 0.02, k ? 0.045 : 0.075, 5), color: 0xf6f0de, o: { x: s * (0.075 - (k % 2) * 0.01), y: -0.135, z: 0.44 - k * 0.055, rx: Math.PI } });
+  }
+  for (let i = 0; i < 17; i++) { const a = Math.PI + (i / 16 - 0.5) * 4.9, j = ((i * 53) % 17) / 17, l = 0.24 + j * 0.16; p.push({ geo: G.cone(0.05, l, 4), color: HAIR12[i % 4], o: { x: Math.sin(a) * (0.2 + j * 0.03), y: 0.05 - l * 0.3, z: 0.05 + Math.cos(a) * 0.17, rx: Math.PI + Math.cos(a) * -0.5, rz: Math.sin(a) * 0.55 } }); }
+  for (let i = 0; i < 11; i++) { const a = (i / 11) * 6.283; p.push({ geo: G.box(0.045, 0.3 + (i % 3) * 0.06, 0.008), color: RIBBON[i % 5], o: { x: Math.sin(a) * 0.13, y: 0.25, z: 0.08 + Math.cos(a) * 0.12, ry: a, rx: 1.1 } }); }
+  p.push({ geo: G.ball(0.055, 8, 6), color: 0xe0b030, o: { y: 0.25, z: 0.1 } });
+  return p;
+}
+export function bearBells12Parts(r = 0.27) {
+  const p = [{ geo: G.torus(r, 0.04, 6, 22), color: 0x5a2a1a, o: {} }, { geo: G.torus(r, 0.018, 5, 22), color: 0xe0b030, o: { z: 0.045 } }];
+  // (each hangs off the strap outward: turned about the neck with its place on it; none on top, a red woollen tuft there)
+  for (let i = -4; i <= 4; i++) { const M4 = new THREE.Matrix4().makeRotationZ(i * 0.52).multiply(new THREE.Matrix4().makeTranslation(0, -r, 0.02)); for (const q of bellParts(i % 2 ? 0.12 : 0.17)) { const g = q.geo.clone(); g.translate(q.o.x || 0, q.o.y || 0, q.o.z || 0); g.applyMatrix4(M4); p.push({ geo: g, color: q.color, o: { metal: q.o.metal, glow: q.o.glow } }); } }
+  for (let i = 0; i < 7; i++) p.push({ geo: G.cone(0.03, 0.16, 4), color: RIBBON[i % 5], o: { x: (i - 3) * 0.035, y: r + 0.06, z: 0.0, rz: (i - 3) * -0.25 } });
+  return p;
+}
+// a Magpie's black and white: white at the shoulders and the belly, a long black tail (the bird's own body space)
+export const magpie12Parts = () => [...[-1, 1].map((s) => ({ geo: G.ball(0.07, 8, 6), color: 0xf4f6fa, o: { x: s * 0.085, y: 0.03, z: 0.0, sx: 0.8, sy: 0.45, sz: 1.5 } })), { geo: G.box(0.07, 0.014, 0.4), color: 0x0c1018, o: { y: 0.012, z: -0.34 } }, { geo: G.box(0.035, 0.016, 0.36), color: 0x1a3050, o: { y: 0.018, z: -0.33 } }];
 // ---- the Snowman: three balls of packed snow, coal eyes, a carrot, stick arms, an old hat; it waddles, throws with its whole
 // arm, leans into its slam, and comes apart when it falls (its own animation, as the Heartroot's) ----
 export function buildSnowman() {

@@ -3907,7 +3907,7 @@ on('bossRest', (kind, a) => {
   if (kind === 'cheimonas') { if (!F.winterRest) { F.winterRest = true; writeSave(); } emit('quest'); emit('toast', t('q.winterRest'), 'big'); later(3.2, () => end12(G.zone)); }
 });
 // the mask off: an old man on his knees, and Morfo at his side (world12 bearUndone)
-on('bearUndone12', (z) => { if (G.hero.__real || G.zone !== z) return; later(3.0, () => { if (G.zone === z) tell11([['d.argyris.1', 'argyris'], ['d.argyris.2', 'argyris'], ['d.argyris.3', 'morfo'], ['d.argyris.4', 'argyris'], ['d.argyris.5', 'morfo'], ['d.argyris.6', 'argyris']], 'argyris'); }); });
+on('bearUndone12', (z) => { if (G.hero.__real || G.zone !== z) return; later(0.7, () => { if (G.zone === z) tell11([['d.argyris.1', 'argyris'], ['d.argyris.2', 'argyris'], ['d.argyris.3', 'morfo'], ['d.argyris.4', 'argyris'], ['d.argyris.5', 'morfo'], ['d.argyris.6', 'argyris']], 'argyris'); }); });
 // the end: he sees it. The sun comes up, he gets up and goes, and what the act has to say
 function end12(z) {
   const h = G.hero; if (!z || z.id !== 'winterfold' || G.zone !== z || !wRest12(h.flags) || h.flags.act12 || h.__real || z.end12) return;
