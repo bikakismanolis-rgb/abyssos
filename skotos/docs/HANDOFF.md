@@ -603,8 +603,9 @@ Sleepyheads (the act's blessing x1.25), two legendaries (Argyris's Bells, Winter
   areas). The page carries a `claude:search` line (index.html), which that server asks of every page.
 - **Opening the live site in a test browser**: shut the cloud's host off first (`page.route(/supabase\.co/, (r) => r.abort())`). A
   `?auto=` hero is kept, and a kept hero signs the browser in and is uploaded (`&cloud=off` stops the saves, not co-op's own
-  sign-in). v43's first check did not, and left two test players there (a warden of level 70 and one of 73, 28 December, about
-  12:56 UTC); harmless, and not removed: that is the owner's to ask for.
+  sign-in). v43's first check did not, and left two empty players in `skotos.save_players` (no hero had time to be written).
+  Removed the same day on the owner's word, the count in `skotos.save_quota` with them; the seven anonymous sign-ins of those
+  visits (`auth.users`, shared with his other projects) were left, as any visitor's are.
 - **The two places are published apart**: the artifact is the one he plays, `main` is the site. Ask for each by name; while only one
   has a release that moves the save format, a hero taken up there is refused in the other as a newer version's.
 - **Not done, not checked**: a real phone and a real graphics card; the music by ear; two real players; the bot in parties and on
