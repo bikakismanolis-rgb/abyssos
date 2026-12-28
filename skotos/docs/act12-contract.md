@@ -191,7 +191,7 @@ reads it from her state bits. A guest's touch on this act's kinds is done on the
 Built in one session on 28 December (`docs/act12-briefs/reports/stages-A-F.md`: tests, balance, the look, what was not
 checked). What differs from §1-14, as built:
 
-- **Formats.** `SAVE_FMT` 9 and co-op `VER` 14 are in the tree since the act's co-op stage; nothing is released yet.
+- **Formats.** `SAVE_FMT` 9 and co-op `VER` 14, released with v43 on 28 December.
 - **The numbers** (§1, §5, §9-10). `HAZ12` is Act XI's row x1.2 life and x1.25 blows from Warden up (first pass x1.08 /
   x1.06: the Terraces' packs fell in 1.6 s to a ranger); Wanderer's row is Act XI's own. The Bear 2450 life (was 2600), Old
   Winter 2680 (was 2900): on Nightmare a mage stood 280 s and more. `BELLS12`, `FIR12` and `MASK12` are world12.js's, `NAP12`

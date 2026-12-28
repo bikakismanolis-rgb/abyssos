@@ -3,7 +3,7 @@
 The owner asked to go on with the game («μπορείς σε παρακαλώ να συνεχίσεις με το σκότος;»), with v42 live and its fix list
 closed. Of the ideas kept on 14 December (the Gorgona, the Bells) the Bells was taken, with the rule of the house: build it
 whole without stopping to ask, say at the end what was done. One session in the cloud, on `claude/hopeful-shannon-0w9oy8`
-from `main` (eddc987, v42). **Nothing is published**: it waits for his word.
+from `main` (eddc987, v42). Published as v43 the same day on his word (the artifact; `docs/HANDOFF.md`).
 
 ## Built
 

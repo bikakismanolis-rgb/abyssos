@@ -563,8 +563,11 @@ together; where they differ, the older page keeps the old behaviour on its own s
 
 ## Act XII: where it stands (28 December)
 
-**Built, tested and pushed, NOT published**: it waits for the owner's word. Branch `claude/hopeful-shannon-0w9oy8`, from `main`
-(eddc987, v42). Save format 9, co-op protocol 14 (a v42 page refuses a hero this build has taken up, as 'newer', and does not
+**Published as v43 on 28 December** on the owner's word («ναι, ανέβασέ την σε παρακαλώ», to «να ανεβάσω τη νέα πράξη στο Σκότος
+που παίζεις;»): the artifact «Σκότος» updated in place, version `1798462111-0b42` (the page and 19 changed files sent, 19
+stale removed, 145 in all, capabilities kept), every live file the same, byte for byte, as the one tested under the strict
+CSP. **`main` was not moved**: the web build (Pages) is still v42, and waits for his word by name. Branch
+`claude/hopeful-shannon-0w9oy8`, from `main` (eddc987, v42). Save format 9, co-op protocol 14 (a v42 page refuses a hero this build has taken up, as 'newer', and does not
 list its games). The owner asked to go on with the game; the Bells was the idea recommended out of the two left (the Gorgona
 stays kept). Built in one session in the cloud. Not yet played by him.
 
@@ -592,9 +595,12 @@ Sleepyheads (the act's blessing x1.25), two legendaries (Argyris's Bells, Winter
   ready, nor the last touch at its floor (state.js `standing`/`fighting`, each act's enter), nor its bar, music and sky (bus
   `bossBack`); echoes likewise (the Lame Chief's could not be ended after a fall); hoods and cowls the right way out (models.js
   `cloth`); names over the world dark-edged, the goal's line on a dark strip over snow (`body.white`).
-- **To publish, on his word** (as v41 and v42): `main` fast-forwarded to the branch (the Pages deploy), and the artifact «Σκότος»
-  updated in place, never a new one: `npm run build:artifact`, the strict-CSP check (above), then every file of
-  `skotos/artifact/` to slug `311871d1-e3ea-4d73-b2e6-1a259cc66436` over its live version (`1797319677-2016` when this was
-  written), the stale ones removed, capabilities kept.
+- **Publishing from files** (the artifact server's `publish_files`): `npm run build:artifact`, the strict-CSP check, `list_files` of
+  slug `311871d1-e3ea-4d73-b2e6-1a259cc66436`, then only the files whose name or sha256 differ (all 145 together pass its 64 MiB
+  a call), the stale names in `remove`, over the live `base_version`, with `shared_live` public and the title. It serves the page
+  as sent, with no skeleton round it: `tools/make-artifact.mjs` now writes the whole page itself (doctype, viewport, a phone's safe
+  areas). The page carries a `claude:search` line (index.html), which that server asks of every page.
+- **Left for his word**: `main` fast-forwarded to the branch (the Pages deploy), so the web build has the act too. Until then a
+  hero taken up in the artifact is refused there as a newer version's, and the two do not list each other's games.
 - **Not done, not checked**: a real phone and a real graphics card; the music by ear; two real players; the bot in parties and on
   Skotos; the owner's play and his reading of the Greek.
