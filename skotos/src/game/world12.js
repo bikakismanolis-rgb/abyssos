@@ -422,4 +422,4 @@ export function act12Presence(z) {
 }
 
 // (the tests' handle, shared with ai.js's: tools/act12.mjs)
-if (import.meta.env?.DEV && typeof window !== 'undefined') window.__act12 = Object.assign(window.__act12 || {}, { BELLS12, FIR12, MASK12, NAP12, nap12, ring12, shakeFir, sight12, strike12, bossAt12, fields12, heralds12, naps12, sky12, winterGoes12, walk12 });
+if (import.meta.env?.DEV && typeof window !== 'undefined') window.__act12 = Object.assign(window.__act12 || {}, { BELLS12, FIR12, MASK12, NAP12, nap12, ring12, reach12, shakeFir, sight12, strike12, bossAt12, fields12, heralds12, naps12, sky12, winterGoes12, walk12 });

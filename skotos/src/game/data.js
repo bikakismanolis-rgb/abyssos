@@ -92,9 +92,10 @@ export const LOUD = { leap: 10, quake: 10, charge: 10, bulwark: 10, dawn: 10, cr
 // VII's fields, 3 with Act VIII's (`act8`, the act's flags and its zones), 4 with Act VIII's blessing (boons[7]: a page of
 // 3 refuses such a hero as 'newer') and the eighth Name, 5 with Act IX's (`act9`, its flags and its two zones), 6 with Act IX's blessing (boons[8]) and the ninth Name, 7 with Act X's
 // (`act10`, its flags and its two zones, its blessing boons[9]: a page of 6 refuses such a hero as 'newer'), 8 with Act XI's (`act11`, its flags and its two zones, its blessing
-// boons[10]: a page of 7 refuses such a hero as 'newer'). (No public build may write 2 before a public build refuses it: the bump waits for one that carries
+// boons[10]: a page of 7 refuses such a hero as 'newer'), 9 with Act XII's (`act12`, its flags and its two zones, its blessing boons[11]: a page of 8
+// refuses such a hero as 'newer'). (No public build may write 2 before a public build refuses it: the bump waits for one that carries
 // this check, docs/act6-contract.md, Saves. Here, not in save.js: data.js imports nothing, so state.js reads it too)
-export const SAVE_FMT = 8;
+export const SAVE_FMT = 9;
 
 // ---------- classes ----------
 // resource: fury builds on hit and fades; energy and mana regenerate
@@ -374,8 +375,8 @@ export const MONSTERS = {
   nystalouda: { model: 'amberMoth', hp: 0.45, dmg: 0.4, speed: 6.4, radius: 0.4, ai: 'bat', reach: 1.1, atk: 'bite', atkTime: 1.0, flesh: 'chitin', xp: 0.9, sfx: 'moth', float: true, feathers: true, nap: 16, look: { scale: 1.25, tint: 0xd4dcf8, tintAmt: 2.4, rim: 0xc8b8ff, rimI: 0.7 } },
   // the act's two bosses (§9-10), neither harmed. The Bear: a man thirty winters under his mask, on the bear's body, dark, a
   // collar of bells. Old Winter: the Wayfarer's hooded body twice a man, white, a cape of snow, a beard, a shepherd's crook
-  arkouda: { model: 'rimeBear', hp: 2600, dmg: 2.55, speed: 5.0, radius: 0.85, ai: 'arkouda', reach: 4.6, atk: 'attack', atkTime: 1.5, flesh: 'flesh', xp: 540, boss: true, big: true, spare: true, sfx: 'bear', dieClip: 'hit', look: { scale: 2.0, tint: 0x4a3424, tintAmt: 1.25, rim: 0xffc8a0, rimI: 0.45 } },
-  cheimonas: { model: 'wayfarer', hp: 2900, dmg: 2.55, speed: 3.2, radius: 0.6, ai: 'cheimonas', reach: 5.2, atk: 'smash', atkTime: 1.6, flesh: 'snow', xp: 580, boss: true, spare: true, style: 'heavy', sfx: 'golem', dieClip: 'hit', look: { scale: 2.0, tint: 0xdce6f4, tintAmt: 2.85, rim: 0xbcd8ff, rimI: 0.6 } }
+  arkouda: { model: 'rimeBear', hp: 2450, dmg: 2.55, speed: 5.0, radius: 0.85, ai: 'arkouda', reach: 4.6, atk: 'attack', atkTime: 1.5, flesh: 'flesh', xp: 540, boss: true, big: true, spare: true, sfx: 'bear', dieClip: 'hit', look: { scale: 2.0, tint: 0x4a3424, tintAmt: 1.25, rim: 0xffc8a0, rimI: 0.45 } },
+  cheimonas: { model: 'wayfarer', hp: 2680, dmg: 2.55, speed: 3.2, radius: 0.6, ai: 'cheimonas', reach: 5.2, atk: 'smash', atkTime: 1.6, flesh: 'snow', xp: 580, boss: true, spare: true, style: 'heavy', sfx: 'golem', dieClip: 'hit', look: { scale: 2.0, tint: 0xdce6f4, tintAmt: 2.85, rim: 0xbcd8ff, rimI: 0.6 } }
 };
 export const PACKS = {
   goblins: [['goblin', 5], ['goblinArcher', 2], ['goblinShaman', 0.8]],
@@ -732,9 +733,9 @@ export const HAZ11 = HAZ10.map((r) => ({ ...r, hp: +(r.hp * 1.1).toFixed(2), dmg
 // (stage E, the bot: on Warden the two came out gentler than Act X's pair, her lowest life 77-91% against 30-76%, while
 // on Hero and Nightmare they matched them; Warden's blows x1.2)
 export const BOSS11_DMG = [0.75, 1.2, 1, 1, 1, 1];
-// Act XII's rows: Act XI's as built, its creatures' life x1.08 and blows x1.06; its two bosses' own blows by difficulty, begun
-// from Act XI's (docs/act12-contract.md §1, first pass)
-export const HAZ12 = HAZ11.map((r) => ({ ...r, hp: +(r.hp * 1.08).toFixed(2), dmg: +(r.dmg * 1.06).toFixed(2) }));
+// Act XII's rows: Act XI's as built, its creatures' life x1.2 and blows x1.25 (the bot, first pass at x1.08 and x1.06: a Mage
+// walked the Terraces untouched), on Wanderer as Act XI's; its two bosses' own blows by difficulty, as Act XI's (§1)
+export const HAZ12 = HAZ11.map((r, d) => ({ ...r, hp: +(r.hp * (d ? 1.2 : 1)).toFixed(2), dmg: +(r.dmg * (d ? 1.25 : 1)).toFixed(2) }));
 export const BOSS12_DMG = [0.75, 1.2, 1, 1, 1, 1];
 export const HAZ_ACT = { 5: HAZ5, 6: HAZ6, 7: HAZ7, 8: HAZ8, 9: HAZ9, 10: HAZ10, 11: HAZ11, 12: HAZ12 };
 export const actHaz = (act, diff) => { const H = HAZ_ACT[act] || HAZ5; return H[diff ?? 1] || H[1]; };

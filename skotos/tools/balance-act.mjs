@@ -35,6 +35,12 @@
 //   --plan act11: the act's runs at Warden as Act X's plan1 (the warden, ranger and mage, three each: the Master Mason and
 //   the Reedbeds at 66 / Mastery 16, the Stoicheio and the Bridge at 69 / 18); --plan act11b: Wanderer, Hero and Nightmare
 //   as Act X's plan2 (Wanderer at the zones' levels 64 and 67, no Mastery; Nightmare at Mastery 24 and 26))
+//   node tools/balance-act.mjs --zone almonds --cls warden --lvl 72 --mlvl 20 --mast --runs 3 / --zone winterfold --lvl 75
+//   --mlvl 22 / --boss arkouda / --boss cheimonas   (Act XII, docs/act12-contract.md §14: Act XI done, &nostory; the Terraces
+//   with the bells and the mask, the fields asleep; Winterfold with the Bear at rest and the heralds asleep. The bot's Act
+//   XII lessons: a dodge is her bells, so a Snowman it stands by is cracked with one, and at 60 drowsy it rolls; Morfo's
+//   drum beaten, the mirror held up, a yard tree rung open, his mask taken, the branch given, each 6 s after it is ready.
+//   Measures: act12 { rings, cracked, nods, masks, nap }. --plan act12, --plan act12b: as act11's, the level band on)
 //
 // A job: { id, zone, boss, cls, lvl, diff, packs, seed, gearK, dmgK, mlvl, mast, skill, heat }. env BASE (default http://localhost:5199/), SIM (game
 // steps per frame, default 8), SKILL (the bot's chance to notice a telegraph, default 0.6), REACT (seconds before it does, 0.45),
@@ -56,19 +62,19 @@ const OUT = args.out || null;
 const GROUP = +(process.env.GROUP || 40);
 
 // the order the bosses fall in, where they live, and the story a normal hero has behind her when she meets them
-export const BOSSES = ['weaver', 'barrowLord', 'stonewarden', 'moltenKing', 'silverhorn', 'amaranthe', 'ivar', 'karthax', 'tower', 'skotos', 'ketos', 'shade', 'kallisto', 'kelados', 'aithon', 'ragna', 'mandra', 'chief', 'kyra', 'drakos', 'mastoras', 'stoicheio'];
-export const ZONES = { forest: 1, crypt: 4, pass: 10, halls: 13, weep: 16, heart: 19, ashfield: 22, forge: 25, coast: 28, farlight: 31, drained: 34, bottom: 37, thaw: 49, tarn: 49, tinder: 52, vigil: 54, ridge: 55, hollow: 57, floors: 61, gully: 63, reeds: 66, bridge: 69 };
-export const BOSS_ZONE = { weaver: 'forest', barrowLord: 'crypt', stonewarden: 'pass', moltenKing: 'halls', silverhorn: 'weep', amaranthe: 'heart', ivar: 'ashfield', karthax: 'forge', tower: 'coast', skotos: 'farlight', ketos: 'drained', shade: 'bottom', kallisto: 'thaw', kelados: 'tarn', aithon: 'tinder', ragna: 'vigil', mandra: 'ridge', chief: 'hollow', kyra: 'floors', drakos: 'gully', mastoras: 'reeds', stoicheio: 'bridge' };
-const ACT = { forest: 1, crypt: 1, pass: 2, halls: 2, weep: 3, heart: 3, ashfield: 4, forge: 4, coast: 5, farlight: 5, drained: 6, bottom: 6, thaw: 7, tarn: 7, tinder: 8, vigil: 8, ridge: 9, hollow: 9, floors: 10, gully: 10, reeds: 11, bridge: 11 };
+export const BOSSES = ['weaver', 'barrowLord', 'stonewarden', 'moltenKing', 'silverhorn', 'amaranthe', 'ivar', 'karthax', 'tower', 'skotos', 'ketos', 'shade', 'kallisto', 'kelados', 'aithon', 'ragna', 'mandra', 'chief', 'kyra', 'drakos', 'mastoras', 'stoicheio', 'arkouda', 'cheimonas'];
+export const ZONES = { forest: 1, crypt: 4, pass: 10, halls: 13, weep: 16, heart: 19, ashfield: 22, forge: 25, coast: 28, farlight: 31, drained: 34, bottom: 37, thaw: 49, tarn: 49, tinder: 52, vigil: 54, ridge: 55, hollow: 57, floors: 61, gully: 63, reeds: 66, bridge: 69, almonds: 72, winterfold: 75 };
+export const BOSS_ZONE = { weaver: 'forest', barrowLord: 'crypt', stonewarden: 'pass', moltenKing: 'halls', silverhorn: 'weep', amaranthe: 'heart', ivar: 'ashfield', karthax: 'forge', tower: 'coast', skotos: 'farlight', ketos: 'drained', shade: 'bottom', kallisto: 'thaw', kelados: 'tarn', aithon: 'tinder', ragna: 'vigil', mandra: 'ridge', chief: 'hollow', kyra: 'floors', drakos: 'gully', mastoras: 'reeds', stoicheio: 'bridge', arkouda: 'almonds', cheimonas: 'winterfold' };
+const ACT = { forest: 1, crypt: 1, pass: 2, halls: 2, weep: 3, heart: 3, ashfield: 4, forge: 4, coast: 5, farlight: 5, drained: 6, bottom: 6, thaw: 7, tarn: 7, tinder: 8, vigil: 8, ridge: 9, hollow: 9, floors: 10, gully: 10, reeds: 11, bridge: 11, almonds: 12, winterfold: 12 };
 // Act XI's runs as Act X's (docs/act10-briefs/balance plan1, plan2), a level band later: --plan act11 the Warden rows (the
 // three classes, three runs each), --plan act11b the other difficulties' (the warden: Wanderer at the zones' own levels with
 // no Mastery, Hero at the band, Nightmare at the band with eight Mastery more; and the two zones on Hero)
 const BAND11 = { mastoras: ['reeds', 66, 16, 64], stoicheio: ['bridge', 69, 18, 67], reeds: ['reeds', 66, 16, 64], bridge: ['bridge', 69, 18, 67] };
-const PLANS = {
-  act11: () => ['mastoras', 'stoicheio', 'reeds', 'bridge'].flatMap((k) => ['warden', 'ranger', 'mage'].flatMap((cls) => [0, 1, 2].map((r) => { const [zone, lvl, mlvl] = BAND11[k], boss = BOSS_ZONE[k] ? k : null; return { id: `${k}-${cls}-L${lvl}-d1-r${r}`, cls, lvl, diff: 1, mlvl, mast: true, seed: 1000 + r, ...(boss ? { boss } : { packs: 8 }), zone }; }))),
-  act11b: () => [...['mastoras', 'stoicheio'].flatMap((k) => { const [zone, lvl, mlvl, low] = BAND11[k]; return [[0, low, 0, 2000], [2, lvl, mlvl, 2100], [3, lvl, mlvl + 8, 2200]].flatMap(([diff, L, m, s]) => [0, 1].map((r) => ({ id: `${k}-warden-L${L}-d${diff}-p2-r${r}`, cls: 'warden', lvl: L, diff, mlvl: m, mast: m > 0, seed: s + r, boss: k, zone }))); }),
-    ...['reeds', 'bridge'].flatMap((k) => { const [zone, lvl, mlvl] = BAND11[k]; return [0, 1].map((r) => ({ id: `${k}-warden-L${lvl}-d2-p2-r${r}`, cls: 'warden', lvl, diff: 2, mlvl, mast: true, seed: 2300 + r, zone, packs: 8 })); })]
-};
+const BAND12 = { arkouda: ['almonds', 72, 20, 70], cheimonas: ['winterfold', 75, 22, 73], almonds: ['almonds', 72, 20, 70], winterfold: ['winterfold', 75, 22, 73] };
+const planA = (B) => Object.keys(B).flatMap((k) => ['warden', 'ranger', 'mage'].flatMap((cls) => [0, 1, 2].map((r) => { const [zone, lvl, mlvl] = B[k], boss = BOSS_ZONE[k] ? k : null; return { id: `${k}-${cls}-L${lvl}-d1-r${r}`, cls, lvl, diff: 1, mlvl, mast: true, seed: 1000 + r, ...(boss ? { boss } : { packs: 8 }), zone }; })));
+const planB = (B) => [...Object.keys(B).filter((k) => BOSS_ZONE[k]).flatMap((k) => { const [zone, lvl, mlvl, low] = B[k]; return [[0, low, 0, 2000], [2, lvl, mlvl, 2100], [3, lvl, mlvl + 8, 2200]].flatMap(([diff, L, m, s]) => [0, 1].map((r) => ({ id: `${k}-warden-L${L}-d${diff}-p2-r${r}`, cls: 'warden', lvl: L, diff, mlvl: m, mast: m > 0, seed: s + r, boss: k, zone }))); }),
+  ...Object.keys(B).filter((k) => !BOSS_ZONE[k]).flatMap((k) => { const [zone, lvl, mlvl] = B[k]; return [0, 1].map((r) => ({ id: `${k}-warden-L${lvl}-d2-p2-r${r}`, cls: 'warden', lvl, diff: 2, mlvl, mast: true, seed: 2300 + r, zone, packs: 8 })); })];
+const PLANS = { act11: () => planA(BAND11), act11b: () => planB(BAND11), act12: () => planA(BAND12), act12b: () => planB(BAND12) };
 // Act VII: each run's fixture (tools/fixtures7.mjs, the last flag of the chain it stands at). A zone run starts past its gates
 // (the thaw with the three weirs open: the Race at 0.3, the whole zone in reach); a boss run at its own door
 const A7UP = { thaw: 'weir3', tarn: 'tarnSeen', kallisto: 'weir3', kelados: 'keladosWake' };
@@ -105,7 +111,7 @@ async function installBot(cfg) {
     for (const id of PRIO[cls]) { if (!sk[id]) continue; while (pts > 0 && sk[id] < 5) { sk[id]++; pts--; } }
     return { sk, pts };
   }
-  const BOSS_LV = { weaver: 3, barrowLord: 7, stonewarden: 12, moltenKing: 16, silverhorn: 18, amaranthe: 22, ivar: 24, karthax: 28, tower: 30, skotos: 33, ketos: 36, shade: 40, kallisto: 50, kelados: 50, aithon: 52, ragna: 54, mandra: 55, chief: 57, kyra: 61, drakos: 63, mastoras: 66, stoicheio: 69 };
+  const BOSS_LV = { weaver: 3, barrowLord: 7, stonewarden: 12, moltenKing: 16, silverhorn: 18, amaranthe: 22, ivar: 24, karthax: 28, tower: 30, skotos: 33, ketos: 36, shade: 40, kallisto: 50, kelados: 50, aithon: 52, ragna: 54, mandra: 55, chief: 57, kyra: 61, drakos: 63, mastoras: 66, stoicheio: 69, arkouda: 72, cheimonas: 75 };
   const BEFORE = { forest: [], crypt: ['weaver'], pass: ['weaver', 'barrowLord'], halls: ['weaver', 'barrowLord', 'stonewarden'], weep: ['weaver', 'barrowLord', 'stonewarden', 'moltenKing'], heart: ['weaver', 'barrowLord', 'stonewarden', 'moltenKing', 'silverhorn'], ashfield: ['weaver', 'barrowLord', 'stonewarden', 'moltenKing', 'silverhorn', 'amaranthe'], forge: ['weaver', 'barrowLord', 'stonewarden', 'moltenKing', 'silverhorn', 'amaranthe', 'ivar'], coast: ['weaver', 'barrowLord', 'stonewarden', 'moltenKing', 'silverhorn', 'amaranthe', 'ivar', 'karthax'], farlight: ['weaver', 'barrowLord', 'stonewarden', 'moltenKing', 'silverhorn', 'amaranthe', 'ivar', 'karthax', 'tower'] };
   BEFORE.drained = Object.keys(BOSS_LV).slice(0, 10); BEFORE.bottom = [...BEFORE.drained, 'ketos'];
   // (Act VII: the Shade beaten before the Meltwaters, Kallisto before the Hanging Lake: her Claw worn there and never before)
@@ -115,6 +121,8 @@ async function installBot(cfg) {
   BEFORE.floors = [...BEFORE.hollow, 'chief']; BEFORE.gully = [...BEFORE.floors, 'kyra'];
   // (Act XI: the Drakos beaten before the Reedbeds, the Master Mason before the Bridge: his Plumb-line worn there)
   BEFORE.reeds = [...BEFORE.gully, 'drakos']; BEFORE.bridge = [...BEFORE.reeds, 'mastoras'];
+  // (Act XII: the Stoicheio before the Terraces, the Bear before Winterfold)
+  BEFORE.almonds = [...BEFORE.bridge, 'stoicheio']; BEFORE.winterfold = [...BEFORE.almonds, 'arkouda'];
   // per slot: the best (by damage x toughness) of K drops round the item level a normal player wears there (job.ilvl, +-2;
   // default L-4..L), one of them an elite's, and the first-kill legendary of every boss already beaten (at that boss's
   // level: job.legLv, else BOSS_LV)
@@ -189,7 +197,10 @@ async function installBot(cfg) {
     // Waters open to the hand) and the three posts still standing (a zone run fights the packs, the Master Mason held), the
     // Bridge with the posts pulled, the Master Mason at rest and the three piers unread (the lanes of the River's Stones
     // awake, the Stoicheio still in its pool)
-    ...(cfg.act7 ? (() => { const x10 = { ...on(cfg.act7.kelados.flags), keladosRest: true, aithonRest: true, ragnaRest: true, flameWoken: true, call9: true, wind9: true, fire9_1: true, fire9_2: true, fire9_3: true, break9_1: true, break9_2: true, break9_3: true, mandraRest: true, crack1: true, crack2: true, crack3: true, chiefRest: true, dark9: true, act9: true, home9: true, call10: true, milk10: true, muteSeen: true, whirlSeen: true, eyeSeen: true, dance1: true, dance2: true, dance3: true, kyraRest: true, tricks10: true, dam1: true, dam2: true, dam3: true, drakosRest: true, act10: true, home10: true, call11: true, asta11: true }; return { reeds: { quest: 74, acts: 10, flags: x10 }, bridge: { quest: 77, acts: 10, flags: { ...x10, post11_1: true, post11_2: true, post11_3: true, masonRest: true } } }; })() : {})
+    ...(cfg.act7 ? (() => { const x10 = { ...on(cfg.act7.kelados.flags), keladosRest: true, aithonRest: true, ragnaRest: true, flameWoken: true, call9: true, wind9: true, fire9_1: true, fire9_2: true, fire9_3: true, break9_1: true, break9_2: true, break9_3: true, mandraRest: true, crack1: true, crack2: true, crack3: true, chiefRest: true, dark9: true, act9: true, home9: true, call10: true, milk10: true, muteSeen: true, whirlSeen: true, eyeSeen: true, dance1: true, dance2: true, dance3: true, kyraRest: true, tricks10: true, dam1: true, dam2: true, dam3: true, drakosRest: true, act10: true, home10: true, call11: true, asta11: true }, x11 = { ...x10, post11_1: true, post11_2: true, post11_3: true, masonRest: true, pier11_1: true, pier11_2: true, pier11_3: true, riverRest: true, act11: true, home11: true, call12: true, bells12: true, morfo12: true, mask12: true, bellSeen12: true, maskSeen12: true, maskHit12: true, napSeen12: true, firSeen12: true }; return { reeds: { quest: 74, acts: 10, flags: x10 }, bridge: { quest: 77, acts: 10, flags: { ...x10, post11_1: true, post11_2: true, post11_3: true, masonRest: true } },
+      // Act XII: Act XI done, the bells on her and the mask on her face; the Terraces' fields asleep (a zone run fights the
+      // packs, the Bear held), Winterfold with the Bear at rest and the three heralds asleep (Old Winter held)
+      almonds: { quest: 82, acts: 11, flags: x11 }, winterfold: { quest: 85, acts: 11, flags: { ...x11, field12_1: true, field12_2: true, field12_3: true, bearRest: true, camp12: true } } }; })() : {})
   };
   const BFLAGS = {
     tower: { quest: 27, flags: { light_grey: true, mem_i1: true, light_wreck: true, mem_i2: true, light_fall: true, mem_i3: true, lights5: ['grey', 'wreck', 'fall'], towerWake: true } },
@@ -215,7 +226,10 @@ async function installBot(cfg) {
     // Drakos's act10: after the act no lane of the River's Stones wakes, and the arena's lanes are part of its fight; its
     // rest may close the act once the run is over, so setupHero puts act11 back for the next run)
     mastoras: { quest: 75, flags: { post11_1: true, post11_2: true, post11_3: true, masonRest: false } },
-    stoicheio: { quest: 78, flags: { pier11_1: true, pier11_2: true, pier11_3: true, riverRest: false } }
+    stoicheio: { quest: 78, flags: { pier11_1: true, pier11_2: true, pier11_3: true, riverRest: false } },
+    // (Act XII: the Bear with the three fields awake, Old Winter with the three heralds up; not act12, as Act XI's)
+    arkouda: { quest: 83, flags: { field12_1: true, field12_2: true, field12_3: true, bearRest: false } },
+    cheimonas: { quest: 86, flags: { wake12_1: true, wake12_2: true, wake12_3: true, winterRest: false } }
   };
   const BOONS = ['ember', 'forge', 'amber', 'lantern', 'einar', 'bearer'];
 
@@ -246,7 +260,7 @@ async function installBot(cfg) {
     for (let a = 1; a <= 6; a++) { h['act' + a] = a <= zf.acts ? 1 : -1; if (a <= zf.acts) h.flags['act' + a] = true; }
     h.act7 = zf.acts >= 7 ? 1 : -1; if (zf.acts >= 7) h.flags.act7 = true; h.act8 = zf.acts >= 8 ? 1 : -1; if (zf.acts >= 8) h.flags.act8 = true; h.act9 = -1; G.great9Bare = false; G.selnaBack = false; G.shadeRetry = null; G.flame8Bare = false;
     // (Act XI's runs: Act X done; no run's hero has Act XI done, whatever the run before it closed)
-    h.act10 = zf.acts >= 10 ? 1 : -1; if (zf.acts >= 10) h.flags.act10 = true; h.act11 = -1;
+    h.act10 = zf.acts >= 10 ? 1 : -1; if (zf.acts >= 10) h.flags.act10 = true; h.act11 = zf.acts >= 11 ? 1 : -1; h.act12 = -1;
     // (no Names in runs A-C: none said, so none of their rules runs; no lookout's rank)
     if (zf.acts >= 6) { h.names = { learnt: (h.names?.learnt || []).slice(), said: [null, null, null], deep: [], slots: 1, free: 0 }; h.fires = []; h.rest = 0; }
     h.boons = BOONS.slice(0, zf.acts);
@@ -254,6 +268,8 @@ async function installBot(cfg) {
     if (zf.acts >= 9) { h.boons[6] ||= 'thaw'; h.boons[7] ||= 'ashlid'; h.boons[8] ||= 'windbreak'; }
     // (Act XI's: Act X's too, the Plane Tree's Shade)
     if (zf.acts >= 10) h.boons[9] ||= 'shade10';
+    // (Act XII's: Act XI's too)
+    if (zf.acts >= 11) h.boons[10] ||= 'name11b';
     h.seeds = {};
     h.inv = new Array(32).fill(null);
     const g = gear(h, job); h.equip = g.equip;
@@ -754,6 +770,13 @@ async function installBot(cfg) {
         if (map.walkable(p.x, p.z) && !danger(T, p.x, p.z)) { goal = { x: p.x, z: p.z, near: 0.5, fight: true, fightIn: 0.7 }; st.shadeS11 = (st.shadeS11 || 0) + dt; }
       }
     }
+    // Act XII (docs/act12-contract.md §6, §8), as a player who has read the act: her dodge is her bells. A Snowman she is
+    // fighting, its snow still packed, is cracked with one from beside it; 60 drowsy, she rolls (world12 ring12)
+    if (G.zone.act12 && pl.dodgeCd <= 0 && !(pl.act && pl.act.name !== 'basic')) {
+      const N = window.__nap12?.nap12, pk = tg && live(tg) && tg.def?.packed12 && !(tg.crackT12 > 0) && Math.hypot(tg.x - pl.x, tg.z - pl.z) < 4.2;
+      st.packT = pk ? (st.packT || 0) + dt : 0; if (N) st.napMax12 = Math.max(st.napMax12 || 0, N.v);
+      if ((pk && st.packT > st.react) || (N && N.v > 62 && !(N.nod > 0))) { const a = pk ? angleTo(pl.x, pl.z, tg.x, tg.z) + (Math.random() < 0.5 ? 1.7 : -1.7) : rnd(0, 6.28); const x = pl.x + Math.sin(a) * 4, z = pl.z + Math.cos(a) * 4; if (G.zone.map.walkable(x, z) && !danger(T, x, z)) { IN.mx = Math.sin(a); IN.mz = Math.cos(a); push({ t: 'dodge' }); st.dodges++; st.bellDodges = (st.bellDodges || 0) + 1; return; } }
+    }
     // Act VII, the Icebound: a pack still in its blue ice (statues woken by sun, a blow, fire or the Cradle, never by her
     // walking near): 6 s beside it for the sun to do it, then the Cradle held to the block (world.js iceMelt7, 1.5 s)
     if (!goal && tg && tg.icebound && tg.dormant && !tg.dead) {
@@ -906,6 +929,8 @@ async function installBot(cfg) {
   bus.on('measured11', () => { const st = B.st; if (st?.counting) st.measured11 = (st.measured11 || 0) + 1; });
   bus.on('pinned11', () => { const st = B.st; if (st?.counting) st.pins11 = (st.pins11 || 0) + 1; });
   bus.on('stones11', () => { const st = B.st; if (st?.counting) st.stones11 = (st.stones11 || 0) + 1; });
+  // Act XII's books (world12's and drowse12's bus): her rings, the times she nodded off, the mask down on her face
+  for (const [e, k] of [['ring12', 'rings12'], ['nod12', 'nods12'], ['mask12', 'masks12']]) bus.on(e, (v) => { const st = B.st; if (st?.counting && v) st[k] = (st[k] || 0) + 1; });
 
   // keep the game moving: dialogs advanced, the death panel and any other panel closed
   setInterval(() => {
@@ -1159,6 +1184,10 @@ async function installBot(cfg) {
         // stone is bare: each touch done as a co-op guest's is on the host, emit(kind, it, zone))
         if (b.kind === 'mastoras' && b.awake && !b.dead) { const A = G.zone.act11, it = [A?.ring, A?.bread].find((q) => q && q.ready && !q.used); if (it) { st.ringT = (st.ringT || 0) + dt; if (st.ringT > 6) { st.ringT = 0; bus.emit(it.kind, it, G.zone); } } else st.ringT = 0; const rk = A?.reed; if (rk && !rk.used) { st.reedT = (st.reedT || 0) + dt; if (st.reedT > 6) { st.reedT = -1e9; bus.emit('reedK', rk, G.zone); } } }
         if (b.kind === 'stoicheio' && b.awake && !b.dead) { const A = G.zone.act11, it = (A?.lamps || []).find((q) => q.ready && !q.used); if (it) { st.lampT = (st.lampT || 0) + dt; if (st.lampT > 6) { st.lampT = 0; bus.emit('lamp11', it, G.zone); } } else st.lampT = 0; const nm = A?.name; if (nm && !nm.used) { st.nameT = (st.nameT || 0) + dt; if (st.nameT > 6) { st.nameT = -1e9; bus.emit('name11', nm, G.zone); } } }
+        // (Act XII: Morfo's drum beaten, the mirror held up and a yard tree rung open 6 s after each is ready; his mask taken,
+        // the branch given 6 s after his floor)
+        if (b.kind === 'arkouda' && b.awake && !b.dead) { const A = G.zone.act12, it = [A?.drum, A?.mirror].find((q) => q && q.ready && !q.used); if (it) { st.drumT = (st.drumT || 0) + dt; if (st.drumT > 6) { st.drumT = 0; bus.emit(it.kind, it, G.zone); } } else st.drumT = 0; const mk = A?.mask; if (mk && !mk.used) { st.maskT = (st.maskT || 0) + dt; if (st.maskT > 6) { st.maskT = -1e9; bus.emit('maskK', mk, G.zone); } } }
+        if (b.kind === 'cheimonas' && b.awake && !b.dead) { const A = G.zone.act12, q = (A?.trees || []).find((v) => v.ready && !v.open); if (q) { st.treeT = (st.treeT || 0) + dt; if (st.treeT > 6) { st.treeT = 5.2; if (!A.hush) window.__act12.reach12(G.zone, q.x, q.z, G.player); } } else st.treeT = 0; const br = A?.branch; if (br && !br.used) { st.brT = (st.brT || 0) + dt; if (st.brT > 6) { st.brT = -1e9; bus.emit('branchK', br, G.zone); } } }
         if (b.kind === 'ragna' && b.floored && !b.dead) { st.flameT = (st.flameT || 0) + dt; const it = G.zone.act8?.flame; if (it && !it.used && st.flameT > 6) { st.flameT = -1e9; bus.emit('flame8', it, G.zone); } }
         // the Skotos waits under the ice edge until the Farthest Light is touched (story.js: it rises in a scene)
         if (st.job.boss === 'skotos' && !st.rose && G.mode === 'play' && G.zone.act5?.farIt) { st.rose = true; G.zone.act5.farIt.use(); }
@@ -1201,6 +1230,8 @@ async function installBot(cfg) {
       // (Act XI's measures: Measures landed on her, the reeds she walked to, her pins, the seconds she fought a Water-shade
       // from its shadow, the lanes told)
       ...(z.act11 ? { act11: { measured: st.measured11 || 0, reedGoals: st.reedGoals11 || 0, pins: st.pins11 || 0, shadeS: +(st.shadeS11 || 0).toFixed(1), stones: st.stones11 || 0 } } : {}),
+      // (Act XII's: her rings (and those rung for a Snowman or the sleep), the times she nodded, the mask down, the drowsiest she was)
+      ...(z.act12 ? { act12: { rings: st.rings12 || 0, bells: st.bellDodges || 0, nods: st.nods12 || 0, masks: st.masks12 || 0, nap: Math.round(st.napMax12 || 0) } } : {}),
       ...(job.boss ? { killed: !!st.killed, killS: st.killed ? +st.ct.toFixed(1) : null, bossLvl: st.bossLvl, bossHp: st.bossHp, bossDmg: st.bossDmg, bossLeft: b && !b.dead ? +(b.hp / b.hpMax).toFixed(3) : 0, phases: st.phases, byPhase: st.byPhase.map((v) => +(v || 0).toFixed(3)) } : { route: st.route, packList: st.packs, packsDone: st.packs.length + (st.passed || 0), walk: !!job.walk, walkS: +(st.walkS || 0).toFixed(1), passed: st.passed || 0 })
     };
     B.st = null;
@@ -1234,7 +1265,7 @@ try {
     page.on('pageerror', (e) => logs.push('pageerror: ' + e.message));
     page.on('console', (m) => { if (m.type() === 'error') logs.push('console: ' + m.text().slice(0, 200)); });
     // (Act VII: the page opens on the run's own fixture, with no story scene to hold the world)
-    const q = ACT[j0.zone] === 7 ? `${fx7(A7UP[j0.boss || j0.zone], j0.zone, { lvl: j0.lvl })}&cls=${j0.cls}&diff=${j0.diff}&sim=${SIM}&q=0&norender&nostory` : `auto=${j0.zone}&lvl=${j0.lvl}&cls=${j0.cls}&diff=${j0.diff}&sim=${SIM}&q=0&norender${ACT[j0.zone] === 8 ? '&nostory&flags=act7,aithonRest,ember1,ember2,ember3,bank1,bank2,bank3' : ACT[j0.zone] === 9 ? '&nostory&flags=act7,act8,call9,wind9,fire9_1,fire9_2,fire9_3,break9_1,break9_2,break9_3' + (j0.zone === 'hollow' ? ',mandraRest,crack1,crack2,crack3' : '') : ACT[j0.zone] === 10 ? '&nostory&flags=act7,act8,act9,aithonRest,ember1,ember2,ember3,bank1,bank2,bank3,ragnaRest,flameWoken,call9,wind9,fire9_1,fire9_2,fire9_3,break9_1,break9_2,break9_3,mandraRest,crack1,crack2,crack3,chiefRest,dark9,home9,call10,milk10,dance1,dance2,dance3' + (j0.zone === 'gully' ? ',kyraRest,tricks10,dam1,dam2,dam3' : '') : ACT[j0.zone] === 11 ? '&nostory&flags=act7,act8,act9,act10,aithonRest,ember1,ember2,ember3,bank1,bank2,bank3,ragnaRest,flameWoken,call9,wind9,fire9_1,fire9_2,fire9_3,break9_1,break9_2,break9_3,mandraRest,crack1,crack2,crack3,chiefRest,dark9,home9,call10,milk10,dance1,dance2,dance3,kyraRest,tricks10,dam1,dam2,dam3,drakosRest,home10,call11,asta11' + (j0.zone === 'bridge' ? ',post11_1,post11_2,post11_3,masonRest' : '') : ''}`;
+    const q = ACT[j0.zone] === 7 ? `${fx7(A7UP[j0.boss || j0.zone], j0.zone, { lvl: j0.lvl })}&cls=${j0.cls}&diff=${j0.diff}&sim=${SIM}&q=0&norender&nostory` : `auto=${j0.zone}&lvl=${j0.lvl}&cls=${j0.cls}&diff=${j0.diff}&sim=${SIM}&q=0&norender${ACT[j0.zone] === 8 ? '&nostory&flags=act7,aithonRest,ember1,ember2,ember3,bank1,bank2,bank3' : ACT[j0.zone] === 9 ? '&nostory&flags=act7,act8,call9,wind9,fire9_1,fire9_2,fire9_3,break9_1,break9_2,break9_3' + (j0.zone === 'hollow' ? ',mandraRest,crack1,crack2,crack3' : '') : ACT[j0.zone] === 10 ? '&nostory&flags=act7,act8,act9,aithonRest,ember1,ember2,ember3,bank1,bank2,bank3,ragnaRest,flameWoken,call9,wind9,fire9_1,fire9_2,fire9_3,break9_1,break9_2,break9_3,mandraRest,crack1,crack2,crack3,chiefRest,dark9,home9,call10,milk10,dance1,dance2,dance3' + (j0.zone === 'gully' ? ',kyraRest,tricks10,dam1,dam2,dam3' : '') : ACT[j0.zone] === 11 ? '&nostory&flags=act7,act8,act9,act10,aithonRest,ember1,ember2,ember3,bank1,bank2,bank3,ragnaRest,flameWoken,call9,wind9,fire9_1,fire9_2,fire9_3,break9_1,break9_2,break9_3,mandraRest,crack1,crack2,crack3,chiefRest,dark9,home9,call10,milk10,dance1,dance2,dance3,kyraRest,tricks10,dam1,dam2,dam3,drakosRest,home10,call11,asta11' + (j0.zone === 'bridge' ? ',post11_1,post11_2,post11_3,masonRest' : '') : ACT[j0.zone] === 12 ? '&nostory&flags=act7,act8,act9,act10,act11,aithonRest,ember1,ember2,ember3,bank1,bank2,bank3,ragnaRest,flameWoken,call9,wind9,fire9_1,fire9_2,fire9_3,break9_1,break9_2,break9_3,mandraRest,crack1,crack2,crack3,chiefRest,dark9,home9,call10,milk10,dance1,dance2,dance3,kyraRest,tricks10,dam1,dam2,dam3,drakosRest,home10,call11,asta11,post11_1,post11_2,post11_3,masonRest,pier11_1,pier11_2,pier11_3,riverRest,home11,call12,bells12,morfo12,mask12' + (j0.zone === 'winterfold' ? ',field12_1,field12_2,field12_3,bearRest,camp12' : '') : ''}`;
     await page.goto(`${BASE}?${q}`);
     await page.waitForFunction(() => window.__ready && window.__G?.player, null, { timeout: 240000 });
     await page.evaluate(installBot, cfg);
