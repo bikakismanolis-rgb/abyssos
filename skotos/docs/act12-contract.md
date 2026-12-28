@@ -188,4 +188,44 @@ reads it from her state bits. A guest's touch on this act's kinds is done on the
 
 ## 15. Built, and where it differs from the lines above
 
-(Filled in as the stages close.)
+Built in one session on 28 December (`docs/act12-briefs/reports/stages-A-F.md`: tests, balance, the look, what was not
+checked). What differs from §1-14, as built:
+
+- **Formats.** `SAVE_FMT` 9 and co-op `VER` 14 are in the tree since the act's co-op stage; nothing is released yet.
+- **The numbers** (§1, §5, §9-10). `HAZ12` is Act XI's row x1.2 life and x1.25 blows from Warden up (first pass x1.08 /
+  x1.06: the Terraces' packs fell in 1.6 s to a ranger); Wanderer's row is Act XI's own. The Bear 2450 life (was 2600), Old
+  Winter 2680 (was 2900): on Nightmare a mage stood 280 s and more. `BELLS12`, `FIR12` and `MASK12` are world12.js's, `NAP12`
+  drowse12.js's; `BELLS12.yard` 3 is a yard tree's rings, `MASK12.bird` 11 / `cry` 14 the Magpie's, `NAP12.fir` 12 the load's,
+  `NAP12.low` 60 the lids' first droop.
+- **Whitecliff** (§11). From the hook to the act's end it lies under snow at midday (world12 `townSnow12`, called last by
+  world.js `enterZone`): `WIND.uTown` whitens the ground's shader (`GROUND.town.white`: snow on the litter, the road's stones
+  walked bare) and everything else that faces up (build.js `whiteTown12` patches each lit material once, after its own
+  colours); `uSnow` does the trees and the waypoint; sky `ATMOS.townSnow`, ambient `townSnow`. Her first time home after the
+  act (87, before `home12`) is a morning (`townMorning`) with petals.
+- **Her blow against sleep** (§8). Any blow that lands on her while she nods wakes her (combat.js -> drowse12 `napHit12`);
+  before, only one worth 4% of her life did.
+- **What a fight has laid stays laid** (§9-10). A boss keeps its life over her fall (the game's rule), so `act12Enter` no
+  longer resets the drum, the mirror, the yard's trees, the sky or the last touch while `fight(kind)`; before, a fall at the
+  floor left the mask or the branch shut and the fight without an end. The same fault, older, is mended in Act VIII (the
+  Flame, the shutters), Act IX (the great crack, the pits, the High Fire), Act X (the kerchief, the Great Dam, the bowls and
+  boasts) and Act XI (the ring, the bread, the lamps).
+- **A cut move takes all of its tells with it** (ai.js `cut12`): `tele2` is one shape or a list (the flock's lanes).
+- **The Bear unmasked** (§9). The two stay where they stood (`A.met`): Morfo runs to him in 6 s at most, and only then
+  `bearUndone12` and the story's words.
+- **The look** (§3-5). Walls of round dry stones with a soft ridge of snow; drifts as seamless mounds in the ground's own
+  shade; both gone after the act (`A.setSpring`), the hut's roof turf. The Dancing Ground's floor is a worn ring at r 6.6,
+  not a disc. The mummers, the Bear (carved mask, a collar of bells), Old Winter (hood, robe, beard, crook), Morfo and
+  Argyris (scarf, shawl, skirt, waistcoat) are dressed in models.js, each piece in its own colour (actors.js `own12`), hung
+  from a bone's rest pose (`attachUpright(.., rest)`). Quality 0 draws lighter sheep, firs' loads and drifts.
+- **Cloth the right way out** (models.js `cloth`): the hoods and cowls of older acts were drawn from their inside only.
+- **On snow** the goal's line lies on a dark strip (`body.white`, set by world.js for a daylit zone with `uSnow`), and every
+  name over the world has a dark edge (overlay.js `inked`).
+- **The star** on the map and the arrow (`src/ui/goals.js` `laterGoal`): quests 31-87 had none, the goals of Acts VI to XII; now
+  the zone's own place, or the next exit on the way.
+- **Co-op** (§13). `o.c12 = [clock tenths % 100000, drum 1 | mirror 2, the yard's trees (2 bits of rings each, 8 << k ready),
+  the mask bare, the branch bare, the firs bare or letting go (bits), the young trees open (4 bits a field)]`. Events: `r12`
+  (a guest's ring, to the host), `w12` (the hush), `f12` (the flock), `y12` (the Magpie's cry). State bits 16 (her mask down)
+  and 32 (she has one). `nap` rides the hurt message, 40 at most. `ZONE_BOSS`, `USE12`, the mask and the branch follow their
+  boss (`reed11Follow`), the act's hints are the guest's own (`OWN_FLAG`).
+- **Tests** (§14) beside the list: `band`, `panels12`, `fall` (an outdir ending in W or B: one of the two fights);
+  `coop.mjs act12a|act12b|act12c|act12d`.
