@@ -610,7 +610,7 @@ function ambient(dt, cx, cz) {
       else if (wet && q < 0.62) P({ x, y: rr(0.1, 0.7), z, vx: rr(0.4, 1.2), vy: rr(0.5, 1.3), vz: rr(-0.3, 0.3), life: rr(0.5, 1.1), size: rr(0.03, 0.06), size1: 0.02, color: 0xdfe8f4, color1: 0x8aa0c0, alpha: 0.55, alpha1: 0, grav: 2.5 });
       else if (wet && q < 0.74) P({ add: false, x, y: rr(0.05, 0.4), z, vx: rr(0.4, 0.9), vy: 0.01, vz: rr(-0.08, 0.08), life: rr(5, 8), size: rr(1.8, 2.6), size1: rr(3.4, 4.6), color: 0x9aacc4, alpha: 0.08, alpha1: 0 });
       else P({ add: false, x, y: rr(0.3, 2.4), z, vx: rr(-0.05, 0.05), vy: rr(-0.03, 0.03), vz: rr(-0.05, 0.05), life: rr(4, 7), size: rr(0.03, 0.05), size1: 0.03, color: 0x8a9ab4, alpha: 0.5, alpha1: 0 });
-    } else if (k === 'almonds' || k === 'winterfold') {
+    } else if (k === 'almonds' || k === 'winterfold' || k === 'townSnow') {
       // (Act XII before the morning: a few slow flakes over the terraces, a steady quiet fall in the fold; nothing driven, the
       // snow of someone tucking in; a breath of mist low over it)
       if (Math.random() < 0.94) P({ add: false, x: x - 1.5, y: rr(3.5, 7.5), z, vx: rr(0.05, 0.35), vy: rr(-0.75, -0.45), vz: rr(-0.12, 0.16), life: rr(6, 9), size: rr(0.05, 0.1), size1: 0.06, color: k === 'almonds' ? 0xfdf4f4 : 0xe8f0ff, alpha: 0.9, alpha1: 0 });

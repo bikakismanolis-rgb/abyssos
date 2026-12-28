@@ -110,6 +110,8 @@ function frostTick(dt, act) {
   st.opacity = f.opacity; st.setProperty('--fi', f.inner + '%'); st.setProperty('--fo', f.outer + '%');
 }
 
+// a name over the world, dark-edged as the numbers are: pale letters on snow or on threshed straw were lost
+function inked(g, s, x, y, col) { g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = 'rgba(0,0,0,0.72)'; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); }
 export function drawOverlay(dt) {
   const g = OV.g, d = OV.dpr;
   g.setTransform(d, 0, 0, d, 0, 0);
@@ -142,9 +144,8 @@ export function drawOverlay(dt) {
     bar(g, sp.x, sp.y, w, a.elite ? 5 : 4, a.hp / a.hpMax, a.elite === 'rare' ? '#e8b030' : a.elite === 'champion' ? '#5a80ff' : '#c02a20');
     if (a.elite && (a.name || a.elite === 'champion')) {
       g.font = `700 12px ${FONT}`;
-      g.fillStyle = a.elite === 'rare' ? '#f2d24a' : '#8ab0ff';
-      g.fillText(a.name || t('elite.champion'), sp.x, sp.y - 10);
-      if (a.affixes.length) { g.font = `500 10px ${FONT}`; g.fillStyle = 'rgba(230,220,200,0.85)'; g.fillText(a.affixes.map((k) => t('aff.' + k)).join(' · '), sp.x, sp.y - 23); }
+      inked(g, a.name || t('elite.champion'), sp.x, sp.y - 10, a.elite === 'rare' ? '#f2d24a' : '#8ab0ff');
+      if (a.affixes.length) { g.font = `500 10px ${FONT}`; inked(g, a.affixes.map((k) => t('aff.' + k)).join(' · '), sp.x, sp.y - 23, 'rgba(236,228,210,0.92)'); }
     }
   }
   // NPC names and interaction prompt
@@ -153,9 +154,8 @@ export function drawOverlay(dt) {
     if (a.team !== 'npc' || !a.avatar || a.noName) continue;
     toScreen(a.x, 2.35, a.z, sp); if (!sp.vis) continue;
     const nm = npcName(a.npc);
-    g.font = `700 12px ${FONT}`; g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillText(nm, sp.x + 1, sp.y + 1);
-    g.fillStyle = a.npc === 'villager' || a.npc === 'shorefolk' || a.npc === 'reaper' ? '#c8c0a8' : '#f0d890'; g.fillText(nm, sp.x, sp.y);
-    if (a.quest) { g.font = `800 20px ${FONT}`; g.fillStyle = '#ffcc40'; g.fillText('!', sp.x, sp.y - 20 + Math.sin(performance.now() / 200) * 3); }
+    g.font = `700 12px ${FONT}`; inked(g, nm, sp.x, sp.y, a.npc === 'villager' || a.npc === 'shorefolk' || a.npc === 'reaper' ? '#c8c0a8' : '#f0d890');
+    if (a.quest) { g.font = `800 20px ${FONT}`; inked(g, '!', sp.x, sp.y - 20 + Math.sin(performance.now() / 200) * 3, '#ffcc40'); }
   }
   // floating numbers
   for (let i = OV.nums.length - 1; i >= 0; i--) {

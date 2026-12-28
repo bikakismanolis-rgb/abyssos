@@ -16,7 +16,7 @@ import { t } from '../i18n/i18n.js';
 import { writeSave } from './save.js';
 import { NET, heroes } from '../net/state.js';
 import { touch, takeExit, echoAt } from './world.js';
-import { setWake12, clearWake12, setThaw } from '../world/build.js';
+import { setWake12, clearWake12, setThaw, WIND, setTown12, whiteTown12 } from '../world/build.js';
 import { tick12, petals12, crocusMesh } from '../world/build12.js';
 import { nap12, napAdd12, napTick12, NAP12 } from './drowse12.js';
 import { sunEnter, sunTick } from './sun7.js';
@@ -49,6 +49,14 @@ export function almondPath(z) {
   L.exits.push(e); z.interact.push({ kind: 'exit', to: e.to, x: e.x, z: e.z, r: 2.4, prompt: e.label, use: () => takeExit(z, e) });
 }
 on('quest', () => { const z = G.zone; if (z?.id === 'town') almondPath(z); });
+// Whitecliff on every entry (world.js, after its own look; true: the sky is this act's, no aurora): from Act XI's end to this
+// one's, midday and snow over everything (the hook comes a moment after she is in); the first time home after it, morning
+export function townSnow12(z) {
+  const h = G.hero, F = h.flags, fin = done12(F), on1 = !fin && (h.quest >= 80 || !!F.call12 || (h.quest === 79 && ((h.act11 ?? -1) >= 0 || !!F.act11)));
+  setTown12(on1 ? 1 : 0); if (!on1 && !(fin && !F.home12 && h.quest === 87)) return false;
+  if (on1) { whiteTown12(z.lvl?.group); WIND.uSnow.value = 1; }
+  setAtmosphere(ATMOS[on1 ? 'townSnow' : 'townMorning']); setAmbient(on1 ? 'townSnow' : 'almondsDay'); return true;
+}
 
 // ---------- building a zone (once) ----------
 // where each boss waits (and its echo rises: story.js 'echo')

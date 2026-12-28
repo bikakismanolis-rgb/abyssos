@@ -23,7 +23,7 @@ import { act6Level, instDef6, drownDef, drownMat } from './build6.js';
 // Act VII: uThaw, the thaw's own blend (a ground config's dryLayer, groundMat; setThaw(k) sets it and nothing else: the
 // First Autumn's uAutumn is never touched); uOccA, how much of a prop between the camera and the hero the screen-door
 // takes at most (0.82 as it always was; less by day, when the dither's grain shows on pale ground: OCC_DAY)
-export const WIND = { uTime: { value: 0 }, uHero: { value: new THREE.Vector3(0, 0, -999) }, uSnow: { value: 0 }, uWind: { value: 1 }, uEdge: { value: new THREE.Vector2(0, 0) }, uAutumn: { value: 0 }, uOcc5: { value: 0 }, uThaw: { value: 0 }, uOccA: { value: 0.82 } };
+export const WIND = { uTime: { value: 0 }, uHero: { value: new THREE.Vector3(0, 0, -999) }, uSnow: { value: 0 }, uTown: { value: 0 }, uWind: { value: 1 }, uEdge: { value: new THREE.Vector2(0, 0) }, uAutumn: { value: 0 }, uOcc5: { value: 0 }, uThaw: { value: 0 }, uOccA: { value: 0.82 } };
 const OCC_NIGHT = 0.82, OCC_DAY = 0.6;
 onDay((on) => { WIND.uOccA.value = on ? OCC_DAY : OCC_NIGHT; });
 SEA.uTime = WIND.uTime; // (Act V's sea runs on the same clock)
@@ -1127,7 +1127,7 @@ function addProp(B, I, p, L, rng, out) {
 const GROUND = {
 // dual: read the layer twice (two scales/angles) to hide its repeat - only for organic scans; paving would ghost
   forest: { A: 'leaves', B: 'mud', P: 'trail', s: [3.4, 2.1, 2.6], r: [0.95, 0.82, 0.9], ns: 1.0, tint: 0x9a9a8e, dual: [1, 1] },
-  town: { A: 'leaves', B: 'mud', P: 'cobble', s: [3.4, 2.1, 1.9], r: [0.95, 0.82, 0.68], ns: 1.0, tint: 0xaaa8a0, dual: [1, 0], aur: true },
+  town: { A: 'leaves', B: 'mud', P: 'cobble', s: [3.4, 2.1, 1.9], r: [0.95, 0.82, 0.68], ns: 1.0, tint: 0xaaa8a0, dual: [1, 0], aur: true, white: true },
   crypt: { A: 'flags', B: 'mud', P: 'mcobble', s: [2.4, 2.1, 2.4], r: [0.72, 0.85, 0.8], ns: 1.1, tint: 0xe6e2da, dual: [0, 0] },
   pass: { A: 'snow', B: 'scree', P: 'dslab', s: [3.2, 3.6, 3.2], r: [0.55, 0.9, 0.8], ns: 1.0, tint: 0xe2e6ee, dual: [1, 0] },
   halls: { A: 'dslab', B: 'cave', P: 'herring', s: [3.6, 2.6, 2.2], r: [0.68, 0.9, 0.72], ns: 1.1, tint: 0xd6cec4, dual: [0, 0] },
@@ -1237,6 +1237,27 @@ function ground11(type) {
 // code-made gravel at the foot of the rock and the crag, lifted for daylight, on its faces. `rings`: the fields the hero has
 // woken, WAKE12, four circles (x, z, radius, how awake 0-1) in the shader: inside one the meadow stands instead of the snow
 export const ACT12 = new Set(['almonds', 'winterfold']);
+// Whitecliff while the act runs lies under snow at midday (world12 townSnow12): the ground's shader has it (cfg.white), the
+// trees and the waypoint's stones by uSnow; here everything else that stands there (roofs, sheds, carts, barrels): each lit
+// material patched once, the first time the town is seen so, whitened where it faces up. Shared with other zones, where
+// uTown is 0 (world.js enterZone)
+export function setTown12(k) { WIND.uTown.value = k; }
+const TOWN12 = new WeakSet();
+export function whiteTown12(group) {
+  group?.traverse((o) => { if (!o.isMesh || o.isSkinnedMesh) return; for (const m of [].concat(o.material || [])) {
+    if (!m || TOWN12.has(m) || !(m.isMeshLambertMaterial || m.isMeshStandardMaterial)) continue; TOWN12.add(m);
+    const prev = m.onBeforeCompile, own = Object.hasOwn(m, 'customProgramCacheKey') ? m.customProgramCacheKey : null;
+    m.onBeforeCompile = function (sh, r) {
+      prev?.call(this, sh, r); if (sh.uniforms.uSnow || sh.uniforms.uTown || !sh.fragmentShader.includes('#include <alphahash_fragment>') || !sh.vertexShader.includes('#include <project_vertex>')) return;
+      sh.uniforms.uTown = WIND.uTown;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTw;').replace('#include <project_vertex>', '#include <project_vertex>\n  { vec4 tw = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n  tw = instanceMatrix * tw;\n#endif\n  vTw = (modelMatrix * tw).xyz; }');
+      // (after everything a material does to its own colour, its vertex grey's gain with it: worldMat)
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTown; varying vec3 vTw;').replace('#include <alphahash_fragment>', '#include <alphahash_fragment>\n  if (uTown > 0.001) { float upT = abs(normalize(cross(dFdx(vTw), dFdy(vTw))).y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.66, 0.74), uTown * smoothstep(0.34, 0.66, upT) * 0.94); }');
+    };
+    // (its key: its own, or what it was patched with, as three keys an unnamed patch)
+    m.customProgramCacheKey = function () { return (own ? own.call(this) : String(prev)) + '|tw12'; }; m.needsUpdate = true;
+  } });
+}
 export const WAKE12 = { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0)) };
 export function setWake12(i, x, z, r, k) { const v = WAKE12.value[i]; if (v) v.set(x, z, r, k); }
 export function clearWake12() { for (const v of WAKE12.value) v.set(0, 0, 0, 0); }
@@ -1653,6 +1674,8 @@ function groundMat(cfg, type) {
   // (Act XII: the fields woken, WAKE12)
   const RG = X.dry && DL && !!cfg.rings;
   if (RG) uni.uWk = WAKE12;
+  // (Act XII: Whitecliff snowed in at midday, WIND.uTown: whiteTown12)
+  const WT = !!cfg.white; if (WT) uni.uTown = WIND.uTown;
   if (X.wall) { const W = lay(cfg.W); Object.assign(uni, { tW: { value: W.d }, tWn: { value: W.n }, uWS: { value: 1 / (cfg.ws || 2.4) } }); }
   // Act V (sea.js): the snow's glints (not on low quality), the wet sand behind the ebb, the aurora's light on the ground
   // Act VI (the X6 set, ground6): the coast's ground with only its wet rims (on quality 1 and up; quality 0 draws the dry
@@ -1692,7 +1715,7 @@ function groundMat(cfg, type) {
 uniform sampler2D tA; uniform sampler2D tB; uniform sampler2D tP; uniform sampler2D tAn; uniform sampler2D tBn; uniform sampler2D tPn;
 uniform vec3 uS; uniform vec3 uR; uniform float uNS;
 varying vec4 vLay; varying vec2 vGP; varying vec3 vGN;
-float gH(vec3 c) { return sqrt(dot(c, vec3(0.3, 0.55, 0.15))); }` + (X.sap ? '\nvarying float vSap;' : '') + (X.sat ? '\nuniform float uSat;' : '') + (cfg.hueA ? '\nuniform vec3 uHueA;' : '') + (X.dry ? '\nuniform sampler2D tD; uniform vec3 uDryTint; uniform float uAut;' : '') + (RG ? '\nuniform vec4 uWk[4];' : '') + (X.wall ? '\nuniform sampler2D tW; uniform sampler2D tWn; uniform float uWS; varying float vGY;' : '')
+float gH(vec3 c) { return sqrt(dot(c, vec3(0.3, 0.55, 0.15))); }` + (X.sap ? '\nvarying float vSap;' : '') + (X.sat ? '\nuniform float uSat;' : '') + (cfg.hueA ? '\nuniform vec3 uHueA;' : '') + (X.dry ? '\nuniform sampler2D tD; uniform vec3 uDryTint; uniform float uAut;' : '') + (RG ? '\nuniform vec4 uWk[4];' : '') + (WT ? '\nuniform float uTown;' : '') + (X.wall ? '\nuniform sampler2D tW; uniform sampler2D tWn; uniform float uWS; varying float vGY;' : '')
       + (X5.hueB ? '\nuniform vec3 uHueB;' : '') + (cfg.hueP ? '\nuniform vec3 uHueP;' : '') + (cfg.hueW ? '\nuniform vec3 uHueW;' : '') + (X5.win ? '\nuniform vec2 uWin[8];' : '') + (X5.wet ? '\nvarying float vBed; varying float vBay; varying float vBedW; uniform float uWetLevel; uniform float uLevel; uniform float uBayLevel; uniform float uFzG;' : '') + (X5.edge ? '\nvarying float vWat;' : '')
       + (X5.any ? SEA_GLSL() + '\nvarying vec3 vGW; uniform vec3 uMoonD; uniform vec3 uMoonC; uniform vec3 uHeroP; uniform vec3 uHeroC;\nvec3 gEm = vec3(0.0);' : '') + (X5.aur ? '\nvarying vec3 vGAur; varying float vGAurK;' : ''))
       .replace('#include <map_fragment>', (X5.win ? `
@@ -1892,7 +1915,9 @@ float gH(vec3 c) { return sqrt(dot(c, vec3(0.3, 0.55, 0.15))); }` + (X.sap ? '\n
   // curtains pass over the land as slow bands
   // (light: the coast's ground gives it back by its whiteness, so on the dark flats it is no green spotlight)
   gEm += vGAur` + (X5.v5 ? ` * clamp(dot(gc, vec3(0.3, 0.59, 0.11)) * 1.6, 0.12, 1.0)` : '') + `;
-  gc *= 1.0 - 0.16 * vGAurK;` : '') + `
+  gc *= 1.0 - 0.16 * vGAurK;` : '') + (WT ? `
+  // (fresh snow over the leaf litter; on the road's cobbles it lies in the joints, the stones walked bare)
+  if (uTown > 0.001) gc = mix(gc, vec3(0.6, 0.64, 0.72) * (0.86 + 0.26 * gh + 0.1 * (vLay.z - 0.5)) / max(diffuseColor.rgb, vec3(0.05)), uTown * mix(0.96, smoothstep(0.72, 0.3, gh) * 0.85 + 0.1, wP));` : '') + `
   diffuseColor.rgb *= gc * (0.82 + 0.36 * vLay.w);`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp(mix(mix(uR.x, uR.y, wB), uR.z, wP) * (1.12 - 0.25 * gh), 0.3, 1.0);` + (X.sap ? '\n  roughnessFactor = mix(roughnessFactor, 0.14, wS);' : '') + (X5.wet ? '\n  roughnessFactor = mix(roughnessFactor, 0.2, max(gWet, gPool * wB * 0.8));' : ''))
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + (X5.any ? '\n  totalEmissiveRadiance += gEm;' : ''))
@@ -1948,7 +1973,7 @@ float gH(vec3 c) { return sqrt(dot(c, vec3(0.3, 0.55, 0.15))); }` + (X.sap ? '\n
     diffuseColor.rgb *= clamp(1.0 + (dot(nR, Lr) - dot(gN, Lr)) * rk, 0.72, 1.28); }` : '') + `
 #endif`);
   };
-  m.customProgramCacheKey = () => 'groundPBR|' + type + (nrm ? '|n' : '') + '|q' + R.quality + (cfg.fake ? '|f' : '') + (RG ? '|rg' : '') + (cfg.hueB ? '|b' : '') + (cfg.edge ? '|e' : '') + (X5.win ? '|w' : '') + (cfg.hueA ? '|a' : '') + (cfg.hueP ? '|p' : '') + (cfg.hueW ? '|hw' : '') + (PA ? '|pa' : '') + (DL ? '|dl' + (cfg.dryFake ? 'f' : '') : '') + (cfg.rims ? '|rim' : '');
+  m.customProgramCacheKey = () => 'groundPBR|' + type + (nrm ? '|n' : '') + '|q' + R.quality + (cfg.fake ? '|f' : '') + (RG ? '|rg' : '') + (WT ? '|wt' : '') + (cfg.hueB ? '|b' : '') + (cfg.edge ? '|e' : '') + (X5.win ? '|w' : '') + (cfg.hueA ? '|a' : '') + (cfg.hueP ? '|p' : '') + (cfg.hueW ? '|hw' : '') + (PA ? '|pa' : '') + (DL ? '|dl' + (cfg.dryFake ? 'f' : '') : '') + (cfg.rims ? '|rim' : '');
   return m;
 }
 

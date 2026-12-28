@@ -97,6 +97,8 @@ ATMOS.tarnGold = { ...ATMOS.tarn, moon: 0xffd49a, moonI: 1.7, sky: 0xe8c8a0 };
 // the town's row: its zoom and the hero's reach; the light is the thaw's, a little under it (the town's ground is dark
 // leaf litter and cobble, its plaster pale)
 ATMOS.townMorning = { ...ATMOS.town, fog: 0xa8b8c4, density: 0.012, sky: 0xc4d8ee, ground: 0x5a5440, hemi: 1.15, moon: 0xffe8c4, moonI: 2.0, exposure: 1.0, heroI: 0, sun: [-20, 20, 8], day: true };
+// (Act XII: midday, and snow: a low white sky, no shadow to speak of, the lamps still lit because nobody got up to put them out)
+ATMOS.townSnow = { ...ATMOS.town, fog: 0xc2cad8, density: 0.0155, sky: 0xd4deee, ground: 0x8a90a0, hemi: 1.2, moon: 0xf4f0ea, moonI: 0.95, exposure: 0.98, heroI: 0, sun: [-8, 24, 10], day: true };
 ATMOS.townDusk = { ...ATMOS.town, fog: 0xb09a84, density: 0.013, sky: 0xe8c8a0, ground: 0x4a3c30, hemi: 1.0, moon: 0xffc888, moonI: 1.8, exposure: 1.0, heroI: 0, sun: [-26, 13, 6], day: true };
 // Act X (docs/act10-design.md, The look): the brightest rows of the game. High noon in high summer: a pale hot sky, the sun
 // nearly overhead (short hard shadows), the ground's bounce straw-gold on the Floors and pale stone in the gully; no hero

@@ -19,7 +19,7 @@ import { act11Level } from '../world/build11.js';
 import { act11Zone, act11Enter, act11Tick, riverRoad, posts11, piers11 } from './world11.js';
 import { genAlmonds, genWinterfold } from '../world/gen12.js';
 import { act12Level } from '../world/build12.js';
-import { act12Zone, act12Enter, act12Tick, almondPath, fields12, heralds12 } from './world12.js';
+import { act12Zone, act12Enter, act12Tick, almondPath, townSnow12, fields12, heralds12 } from './world12.js';
 import { N7call, N7rt, N7WHY } from './names7.js';
 import { act8Level } from '../world/build8.js';
 import { genRidge, genHollow } from '../world/gen9.js';
@@ -425,6 +425,7 @@ export function enterZone(id, o = {}) {
   // (a zone whose atmosphere is not in yet sets its own stand-in: act6Enter)
   const atm = ATMOS[Z.atmos + (act3 ? v : '')]; if (atm) setAtmosphere(atm);
   WIND.uSnow.value = id === 'pass' || Z.act === 5 || id === 'tarn' || (Z.act === 12 && !G.hero.flags.act12) ? 1 : 0;
+  WIND.uTown.value = 0;   // (Whitecliff's own snow, Act XII: world12 townSnow12)
   SEA.sky = Z.act === 5;
   WIND.uWind.value = act3 && !aut ? 0 : 1;
   setAutumn(aut ? 1 : 0);
@@ -444,7 +445,9 @@ export function enterZone(id, o = {}) {
   else if (Z.act === 10) act10Enter(z);
   else if (Z.act === 11) act11Enter(z);
   else if (Z.act === 12) act12Enter(z);
-  else if (id === 'town') { ridgePath(z); harvestRoad(z); riverRoad(z); almondPath(z); townFires(z); if (G.hero.flags.seaLit) { setAtmosphere(ATMOS.townAurora); SEA.sky = true; } }
+  else if (id === 'town') { ridgePath(z); harvestRoad(z); riverRoad(z); almondPath(z); townFires(z); if (G.hero.flags.seaLit) { setAtmosphere(ATMOS.townAurora); SEA.sky = true; } if (townSnow12(z)) SEA.sky = false; }
+  // (snow under daylight: the goal's line on a dark strip, ui/style.css body.white)
+  document.body.classList.toggle('white', WIND.uSnow.value > 0 && Z.act !== 5 && id !== 'pass');
   // (a phone draws Act V's zones at a lower resolution: gfx.js heavyZone)
   heavyZone(z.light >= 2 ? 2 : Z.act === 5 || !!Z.heavy || diagHeavy(id) > 0);
   // (Act XI's shadows are drawn, never the shadow map's: a phone with no shadows plays the same act, world11.js)
